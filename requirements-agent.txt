@@ -1,0 +1,12 @@
+# What the laptop agent (agents/windows/) needs. requirements.txt includes this file.
+# On a laptop that only runs the agent, such as the Yoga, install just this:
+#   .\.venv\Scripts\python.exe -m pip install -r requirements-agent.txt
+
+# Data models and config
+pydantic==2.14.4
+pydantic-settings==2.16.4
+python-dotenv==1.2.4
+
+# System stats, and the WebSocket connection to the hub
+psutil==7.2.2
+websockets==17.4

@@ -1,18 +1,13 @@
 # Pinned top-level dependencies for the hub, agents and scripts.
 # Install:  .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 
+# Everything the laptop agent needs: pydantic, settings, psutil, websockets
+-r requirements-agent.txt
+
 # Web API
 fastapi==0.168.3
 uvicorn[standard]==0.58.0
 httpx==0.29.0
-
-# Data models and config
-pydantic==2.14.4
-pydantic-settings==2.16.4
-python-dotenv==1.2.4
-
-# System stats (laptop agent)
-psutil==7.2.2
 
 # Dev tools
 pytest==9.2.0
