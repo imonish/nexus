@@ -112,11 +112,15 @@ that pop-up, list the Python rules and remove the ones Windows made:
 Get-NetFirewallRule -Direction Inbound | Where-Object DisplayName -like "*python*" | Select-Object DisplayName, Action, Profile, Enabled
 ```
 
+Read the list first. If it shows only the rules Windows just made for the pop-up (usually named
+`python.exe` or `Python`), remove them in an **Administrator** PowerShell:
+
 ```powershell
 Get-NetFirewallRule -Direction Inbound | Where-Object DisplayName -like "*python*" | Remove-NetFirewallRule
 ```
 
-(Run these in an Administrator PowerShell. They only touch rules whose name contains "python".)
+If the list also has Python rules you want to keep (for example from another project), remove
+only the pop-up ones by name instead: `Remove-NetFirewallRule -DisplayName "<exact name>"`.
 
 - [ ] Firewall rule created.
 - [ ] Phone test in step 4 passes.
