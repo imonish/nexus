@@ -1,6 +1,154 @@
 # Nexus
 
-A personal, local-first AI agent hub: one phone app to monitor and control my laptops and
-phone, talk to a local LLM, and track daily life.
+**A personal, local-first AI agent hub: one phone app to monitor and control my laptops and
+phone, talk to a local LLM by voice, and track daily life, with all AI running on my own GPU.**
 
-Full README coming with NX-105.
+> **Status: Day 1 of 15.** Repo, environments and network set up. Hub health endpoint and
+> Ollama check working. See [docs/progress.md](docs/progress.md).
+
+## What it does
+
+- **One dashboard for all my devices:** live battery, CPU, RAM, storage and running apps for
+  two Windows laptops and an Android phone.
+- **Remote actions with a safety net:** lock, sleep, open or close apps and kill processes
+  from the phone; risky actions need a confirmation and everything is audit-logged.
+- **Voice commands to a local LLM:** speech is transcribed locally, and a small model decides
+  which tool to call through the Model Context Protocol (MCP).
+- **Life tracker:** log meals from a photo (vision model + nutrition table) and receipts (OCR),
+  with routines, reminders and daily check-ins.
+- **Searchable notes:** ask questions about my own notes with local retrieval (RAG).
+- **Private by design:** no paid APIs, no cloud AI, data stays on my devices, and devices talk
+  only over a private Tailscale network.
+
+## Architecture
+
+```mermaid
+flowchart TB
+    subgraph phone["Android phone"]
+        app["Nexus app<br/>Expo / React Native"]
+        aagent["Android agent"]
+    end
+
+    subgraph legion["Hub: Lenovo Legion, RTX 3060 6 GB"]
+        api["FastAPI backend<br/>REST + WebSockets"]
+        sec["Security<br/>pairing tokens, confirmations, audit log"]
+        db[("SQLite<br/>Postgres later")]
+        brain["Brain: qwen2.5:3b via Ollama<br/>always loaded"]
+        mcpc["MCP client"]
+        basket["Basket queue<br/>+ nightly batch"]
+        lagent["Windows agent"]
+        subgraph servers["MCP servers: models load on demand"]
+            device["device"]
+            speech["speech<br/>faster-whisper, Piper"]
+            notes["notes<br/>ChromaDB"]
+            receipt["receipt<br/>PaddleOCR"]
+            vision["vision<br/>small VLM"]
+            routine["routine"]
+        end
+    end
+
+    subgraph yoga["Lenovo Yoga"]
+        yagent["Windows agent"]
+    end
+
+    app <-->|"Tailscale"| api
+    aagent <-->|"Tailscale"| api
+    yagent <-->|"Tailscale"| api
+    lagent <--> api
+    api --- sec
+    api --> db
+    api --> brain
+    brain --> mcpc
+    mcpc --> servers
+    api --> basket
+    basket --> servers
+```
+
+The key constraint is **6 GB of VRAM**: only the small brain model stays loaded, and specialist
+models (speech, vision, OCR) load on demand one at a time. Component-by-component explanation
+and an end-to-end request walkthrough: [docs/architecture.md](docs/architecture.md).
+
+## Tech stack
+
+| Area | Technology | Why |
+|------|------------|-----|
+| Hub API | FastAPI, Uvicorn, Pydantic v2 | Typed, async, automatic API docs |
+| Config | pydantic-settings + `.env` | One typed source of settings, secrets stay out of git |
+| Database | SQLite via SQLModel / SQLAlchemy | Zero setup; Postgres later by changing one URL |
+| Brain | Ollama + `qwen2.5:3b` | Free, local, fits 6 GB with room for one specialist |
+| Tools | MCP Python SDK | Standard protocol for LLM tool calling |
+| Speech | faster-whisper, Piper | Fast local speech-to-text and text-to-speech |
+| Vision and OCR | Small vision-language model, PaddleOCR | Meal photos and receipts |
+| Notes search | ChromaDB | Local vector store for RAG |
+| Phone app | Expo / React Native (TypeScript) | One codebase, fast Android iteration |
+| Device agents | Python + psutil | Cross-platform system stats |
+| Network | Tailscale | Private encrypted network, no open router ports |
+| Quality | pytest, ruff | Tests and linting |
+
+## Getting started
+
+What works today: the hub's `/health` endpoint and the Ollama check script.
+
+**Prerequisites:** Windows, Python 3.11+, Git, [Ollama](https://ollama.com/download).
+Node.js is needed from Day 5 for the phone app.
+
+Clone the repo, then from its root in PowerShell:
+
+```powershell
+# 1. Python environment
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+
+# 2. Config (edit .env afterwards; never commit it)
+Copy-Item .env.example .env
+
+# 3. Tests
+.\.venv\Scripts\python.exe -m pytest
+
+# 4. Start the hub, then open http://localhost:8000/health
+.\scripts\run_hub.ps1
+```
+
+In a second terminal, check the brain model:
+
+```powershell
+ollama pull qwen2.5:3b
+.\.venv\Scripts\python.exe scripts\check_ollama.py
+```
+
+It prints the model's reply, the response time and the generation speed, or a clear error
+if Ollama is not running or the model is not pulled.
+
+To reach the hub from the phone over Tailscale, follow
+[docs/setup-tailscale.md](docs/setup-tailscale.md).
+
+## Project layout
+
+```
+hub/              FastAPI app, brain, scheduler, database
+mcp_servers/      one folder per MCP tool server
+agents/windows/   Python laptop agent
+mobile/           Expo React Native app (+ Android agent)
+models/           model configs only, never weights
+data/             nutrition table, evaluation test sets
+tests/            pytest tests
+docs/             architecture, decisions, progress, setup guides
+scripts/          setup and helper scripts
+```
+
+## Roadmap
+
+A 15-day build in three sprints.
+
+| Sprint | Days | Theme | Scope |
+|--------|------|-------|-------|
+| 1 | 1–5 | **Device hub** | Setup, laptop agent, hub backend, task manager and remote actions, mobile app v1 |
+| 2 | 6–10 | **Brain and voice** | Android agent, MCP + brain, voice pipeline, scenes and security pass, evaluation |
+| 3 | 11–15 | **Life tracker** | Basket and notes RAG, routines and check-ins, vision + OCR + nightly batch, reports and evaluation, launch |
+
+Progress is logged daily in [docs/progress.md](docs/progress.md); design choices are recorded
+in [docs/decisions.md](docs/decisions.md).
+
+## License
+
+[MIT](LICENSE)
