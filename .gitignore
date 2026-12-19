@@ -1,0 +1,49 @@
+# --- Secrets and local config ---
+.env
+.env.*
+!.env.example
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+build/
+dist/
+
+# --- Databases ---
+*.db
+*.db-journal
+*.sqlite
+*.sqlite3
+
+# --- Model weights (never commit these: models/ holds configs only) ---
+*.gguf
+*.bin
+*.safetensors
+*.pt
+*.pth
+*.onnx
+
+# --- Runtime data ---
+data/chroma/
+logs/
+*.log
+
+# --- Node / Expo ---
+node_modules/
+.expo/
+web-build/
+npm-debug.log*
+
+# --- Editors and OS ---
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store
