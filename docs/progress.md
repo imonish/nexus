@@ -93,11 +93,11 @@ Sprint 1 · Device hub
 | NX-202 | Running processes | ✅ Done | Name, PID, CPU (a share of the whole CPU, as in Task Manager) and memory. Sends the total count and the 15 busiest. |
 | NX-203 | Status JSON to the hub every 5 s | ✅ Done | WebSocket `/ws/agent` on the hub; shared message models in `hub/protocol.py`; per-device pairing tokens (`hub/security.py`, `scripts/pair_device.py`); `GET /devices` and `scripts/show_devices.py` to see the result. ADR-003, ADR-004. |
 | NX-204 | Auto-reconnect when the hub is offline | ✅ Done | Waits about 1, 2, 4 … at most 30 s between tries. Stops with a clear message if the hub refuses its token. Tested by killing and restarting the real hub. |
-| NX-205 | Unit tests for the status collector | ✅ Done | `tests/test_agent_collector.py`: 12 tests. 57 new tests today, 74 in total. |
+| NX-205 | Unit tests for the status collector | ✅ Done | `tests/test_agent_collector.py`: 12 tests. 60 new tests today, 77 in total. |
 
 ### Verified today
 
-- `pytest`: 74 passed in about 7 s. `ruff check` and `ruff format --check`: clean.
+- `pytest`: 77 passed in about 7 s. `ruff check` and `ruff format --check`: clean.
 - **End to end on the Legion**, with `run_hub.ps1`, `run_agent.ps1` and a throwaway secret:
   - the first report arrived 2.0 s after the agent started;
   - then one report every 4.96–5.00 s;
@@ -132,10 +132,17 @@ Sprint 1 · Device hub
 - [ ] The agent runs on the Yoga over Tailscale: needs Tailscale (NX-104) and the GitHub repo (NX-101)
 - [x] `docs/progress.md` updated
 
+### Running on the Legion
+
+- `.env` created from `.env.example` with a random `PAIRING_SECRET` (never printed), and the
+  Legion paired as `legion`. Git ignores `.env`.
+- The hub, the agent and `show_devices.py --watch` run in three terminal tabs; the live view
+  redraws every 5 s. The hub listens on `127.0.0.1` only for now. Once Tailscale and the
+  firewall rule are in place, start it with plain `.\scripts\run_hub.ps1` so the Yoga and the
+  phone can reach it.
+
 ### Blocked / waiting on the owner
 
-- **`.env` on the Legion with a real `PAIRING_SECRET`**, then pair the Legion: steps in
-  `agents/windows/README.md`. Nothing is paired yet; the tests used throwaway secrets.
 - Still open from Day 1: **Tailscale** on all three devices (NX-104) and the **GitHub repo**
   (NX-101). The Yoga needs both before it can run the agent.
 
