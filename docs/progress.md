@@ -78,3 +78,85 @@ Sprint 1 · Device hub · budget 5.5 h
 ### Next: Day 2
 
 Laptop agent (`agents/windows/`): read system status with `psutil` and report it to the hub.
+
+---
+
+## Day 2 (2026-12-20): Windows laptop agent
+
+Sprint 1 · Device hub
+
+### Tickets
+
+| Ticket | Title | Status | Notes |
+|--------|-------|--------|-------|
+| NX-201 | Battery, charging, CPU, RAM, uptime | ✅ Done | `agents/windows/collector.py`, plus disk use and the computer's name. psutil cannot tell "charging" from "plugged in and full", so the field is called `plugged_in`. |
+| NX-202 | Running processes | ✅ Done | Name, PID, CPU (a share of the whole CPU, as in Task Manager) and memory. Sends the total count and the 15 busiest. |
+| NX-203 | Status JSON to the hub every 5 s | ✅ Done | WebSocket `/ws/agent` on the hub; shared message models in `hub/protocol.py`; per-device pairing tokens (`hub/security.py`, `scripts/pair_device.py`); `GET /devices` and `scripts/show_devices.py` to see the result. ADR-003, ADR-004. |
+| NX-204 | Auto-reconnect when the hub is offline | ✅ Done | Waits about 1, 2, 4 … at most 30 s between tries. Stops with a clear message if the hub refuses its token. Tested by killing and restarting the real hub. |
+| NX-205 | Unit tests for the status collector | ✅ Done | `tests/test_agent_collector.py`: 12 tests. 57 new tests today, 74 in total. |
+
+### Verified today
+
+- `pytest`: 74 passed in about 7 s. `ruff check` and `ruff format --check`: clean.
+- **End to end on the Legion**, with `run_hub.ps1`, `run_agent.ps1` and a throwaway secret:
+  - the first report arrived 2.0 s after the agent started;
+  - then one report every 4.96–5.00 s;
+  - the hub was killed and kept down for 19 s; the agent kept trying and reported again 0.7 s
+    after the hub came back;
+  - the agent was killed, and the hub showed it offline 0.2 s later.
+- **Security checks in the same run:**
+  - `GET /devices` without a token: 401;
+  - the Yoga's name with the Legion's token: refused (HTTP 403, the agent stops with exit code 1);
+  - no token: the agent does not start (exit code 2) and says how to pair;
+  - **no secret or token in any log file**, with both programs at DEBUG level.
+- **Yoga setup rehearsed:** a fresh environment with only `requirements-agent.txt` (5 packages,
+  36 MB, no FastAPI) ran the agent, and `show_devices.py` showed its status.
+
+### Bugs found and fixed today
+
+- **The first report always said CPU 0%.** psutil remembers its last CPU reading *per thread*,
+  and the agent reads on a worker thread. The collector now measures CPU between its own
+  readings. A test reads from a worker thread to catch this.
+- **The token would have appeared in DEBUG logs.** The websockets library logs every handshake
+  header at DEBUG level. The agent now keeps that library at INFO. A test shows the leak
+  without the fix and checks that it is gone with it.
+- **Reports drifted to every 5.4 s** (0.4 s of reading, then a 5 s pause). Now it is 5 s from
+  the start of one reading to the start of the next.
+
+### Definition of done
+
+- [x] The agent reads battery, CPU, RAM, uptime and the running processes on Windows
+- [x] The hub receives a status report every 5 s from a paired agent
+- [x] The agent survives the hub going away and reconnects by itself
+- [x] Unit tests for the collector pass
+- [ ] The agent runs on the Yoga over Tailscale: needs Tailscale (NX-104) and the GitHub repo (NX-101)
+- [x] `docs/progress.md` updated
+
+### Blocked / waiting on the owner
+
+- **`.env` on the Legion with a real `PAIRING_SECRET`**, then pair the Legion: steps in
+  `agents/windows/README.md`. Nothing is paired yet; the tests used throwaway secrets.
+- Still open from Day 1: **Tailscale** on all three devices (NX-104) and the **GitHub repo**
+  (NX-101). The Yoga needs both before it can run the agent.
+
+### Measurements
+
+| Metric | Value |
+|--------|-------|
+| One status reading | about 0.44 s. Windows refuses direct access to 151 of ~265 processes, and psutil reads each of those through a slower fallback (~3 ms each) |
+| Report size | 1,446 bytes of JSON with 15 processes |
+| Agent cost | 8.4% of one core = 0.53% of the 16-core CPU; 39 MB of RAM |
+| Hub start-up | 1.7 s |
+| Reconnect after the hub came back | 0.7 s (worst case: the current wait, at most 30 s) |
+
+### Notes
+
+- The hub keeps only the latest report of each device, in memory, until the database (Day 3).
+- Do not start uvicorn with `--log-level debug` where logs are kept or shared: it prints the
+  handshake headers, tokens included (ADR-004). `run_hub.ps1` does not do this.
+- Ideas for later: send the process list less often to cut the agent's CPU use (ADR-003), and
+  a log filter that hides tokens, in the Day 9 security pass.
+
+### Next: Day 3
+
+Hub backend: keep devices, their status history and the audit log in SQLite instead of memory.
