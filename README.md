@@ -87,12 +87,15 @@ and an end-to-end request walkthrough: [docs/architecture.md](docs/architecture.
 
 ## Getting started
 
-What works today: the hub's `/health` endpoint and the Ollama check script.
+What works today: the hub's `/health` endpoint, and scripts that install and smoke-test every
+AI model.
 
 **Prerequisites:** Windows, Python 3.11+, Git, [Ollama](https://ollama.com/download).
 Node.js is needed from Day 5 for the phone app.
 
-Clone the repo, then from its root in PowerShell:
+Clone the repo to a **short path** such as `C:\dev\nexus`. Some AI packages (onnxruntime,
+PaddleOCR) fail to load their DLLs when the full path passes Windows' 260-character limit.
+Then, from the repo root in PowerShell:
 
 ```powershell
 # 1. Python environment
@@ -109,15 +112,20 @@ Copy-Item .env.example .env
 .\scripts\run_hub.ps1
 ```
 
-In a second terminal, check the brain model:
+On the hub laptop, install the AI models (about 10 GB in total; the list and the measured
+VRAM use are in [docs/models.md](docs/models.md)). Ollama must be running:
 
 ```powershell
-ollama pull qwen2.5:3b
+# 5. Model runtimes (speech, OCR, wake word), then the model weights
+.\.venv\Scripts\python.exe -m pip install -r requirements-ai.txt
+.\.venv\Scripts\python.exe scripts\download_models.py
+
+# 6. Smoke-test every model: time, VRAM, pass/fail
+.\.venv\Scripts\python.exe scripts\check_models.py
+
+# Quick check of just the brain: reply, response time, tokens/s
 .\.venv\Scripts\python.exe scripts\check_ollama.py
 ```
-
-It prints the model's reply, the response time and the generation speed, or a clear error
-if Ollama is not running or the model is not pulled.
 
 To reach the hub from the phone over Tailscale, follow
 [docs/setup-tailscale.md](docs/setup-tailscale.md).

@@ -114,11 +114,13 @@ app rather than as a separate program.
 
 ## VRAM budget (6 GB)
 
-| What | When it is loaded | Approx. VRAM |
-|------|-------------------|--------------|
-| Brain (`qwen2.5:3b`) | always | 2.5–3 GB |
-| One specialist (whisper, VLM, OCR) | on demand, then unloaded | up to ~3 GB |
-| Two specialists at once | **never** | n/a |
+Measured on Day 1 with `nvidia-smi` (details in [models.md](models.md)):
 
-Figures are estimates until measured with `nvidia-smi` and `ollama ps` (to be recorded in
-the evaluation docs).
+| What | When it is loaded | VRAM |
+|------|-------------------|------|
+| Windows and open apps | always | 0.9–1.6 GB |
+| Brain (`qwen2.5:3b`) | always | 2.1 GB |
+| Notes search (`nomic-embed-text`) | on demand; fits beside the brain | 0.4 GB |
+| Meal photos (`qwen2.5vl:3b`) | nightly batch; Ollama unloads the brain while it runs | 4.0 GB |
+| Speech (faster-whisper, Piper) and OCR (PaddleOCR) | on demand | none: CPU only (ADR-002) |
+| Two GPU specialists at once | **never** | n/a |
