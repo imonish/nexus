@@ -112,3 +112,120 @@ LLMs. Whisper understood the test sentence almost word for word.
   GPU (needs NVIDIA's cuBLAS and cuDNN 9 libraries and about 1 GB of VRAM).
 - OCR too slow: test an older PaddlePaddle (3.2.x) to see whether oneDNN works there, or
   switch to the much smaller PP-OCRv5 *mobile* models.
+
+---
+
+## ADR-003: Agents keep one WebSocket open to the hub
+
+**Date:** 2026-12-20 (Day 2, NX-203, NX-204)
+**Status:** Accepted
+
+### Context
+
+Each laptop must send its status to the hub every 5 seconds (NX-203) and keep trying when the
+hub is offline (NX-204). From Day 4, the hub must also send commands to a laptop (close an app,
+lock, shut down) the moment the owner taps a button.
+
+### Decision
+
+- The agent opens **one WebSocket** to the hub (`/ws/agent`) and keeps it open. It sends a
+  `StatusReport` (JSON, about 1.4 KB) every 5 seconds, counted from the start of one reading
+  to the start of the next. The hub will send commands back down the same connection.
+- Reconnecting uses the **websockets library's own retry loop** (`async for ... in
+  connect(...)`). We only choose the waits: a random part of 1 s first, then 1, 2, 4, 8, 16
+  and at most 30 s. A successful connection starts the waits from the beginning again.
+- If the hub refuses the token (HTTP 403), the agent **stops** with a clear message instead
+  of retrying, because the same token will never work.
+
+### Why
+
+1. **Both directions on one connection.** The laptop calls the hub, so the laptop needs no
+   open port of its own, and the hub can still push a command instantly. Plain HTTP would
+   need polling ("any commands for me?") or a second connection.
+2. **Cheap.** After the handshake, each report is one small message. HTTP would resend its
+   headers and the token with every report.
+3. **Less code to get wrong.** The library's retry loop is tested by its authors, and it knows
+   which errors are worth retrying (network errors, HTTP 5xx) and which are not (403).
+4. **Growing waits with a random start.** After a hub restart, the agents do not all knock in
+   the same second, and a laptop whose hub is off for hours tries only twice a minute.
+
+### Measured on the Legion
+
+Real hub and agent, started with `run_hub.ps1` and `run_agent.ps1`:
+
+| What | Result |
+|------|--------|
+| Time between reports | 4.96–5.00 s |
+| Hub killed | The agent noticed at its next report, 3.4 s later |
+| Hub down for 19 s | 4 tries, after waits of 0.6, 1, 2 and 4 s; the agent kept running |
+| Hub back | The agent reported again 0.7 s later |
+| Agent killed | The hub showed the laptop offline 0.2 s later |
+| Agent cost | 8.4% of one core (0.53% of the 16-core CPU), 39 MB of RAM |
+
+### Trade-offs we accept
+
+- A crashed hub is noticed only at the next report (up to 5 s later).
+- A network that vanishes without a goodbye (Wi-Fi off, laptop asleep) is noticed by the
+  WebSocket ping, which takes up to about 40 s. Until then the hub still shows the laptop online.
+- An offline laptop sends nothing, so there is no history of what happened while it was away.
+  The hub keeps only the latest report, in memory, until the database arrives (Day 3).
+- Reading ~265 processes every 5 s is most of the agent's cost: 0.44 s of CPU time per reading.
+
+### What we would try next
+
+- Send the process list less often, for example every 30 s, or only while the app is open.
+- A shorter ping interval if the dashboard must notice a sleeping laptop sooner.
+
+---
+
+## ADR-004: Per-device pairing tokens made with HMAC
+
+**Date:** 2026-12-20 (Day 2, NX-203)
+**Status:** Accepted for now; to be replaced by stored tokens once the database exists
+
+### Context
+
+The project rule is that every device proves who it is with a pairing token. Day 2 has no
+database yet (that comes on Day 3), so the hub has nowhere to keep a list of tokens.
+
+### Decision
+
+- A device's token is an **HMAC-SHA256 of its name, keyed with `PAIRING_SECRET`**, for example
+  `HMAC(secret, "nexus-device-token:v1:yoga")`. Only the hub knows the secret, and
+  `scripts/pair_device.py` prints the token for one device.
+- The agent sends it in the **headers** of the WebSocket handshake:
+  `Authorization: Bearer <token>` and `X-Nexus-Device: yoga`. Never in the URL.
+- The hub makes the token again from the name and compares the two with
+  `hmac.compare_digest`. A wrong token closes the connection before it opens (HTTP 403).
+  `GET /devices` answers 401.
+- While `PAIRING_SECRET` is shorter than 32 characters or still the example value, the hub
+  refuses every device.
+
+### Why
+
+1. **One token per device.** A token copied from the Legion does not work for the Yoga
+   (tested end to end: the hub answers 403 and the agent stops).
+2. **Nothing stored, so nothing to steal from storage.** The hub checks a token by making it again.
+3. **Every wrong guess takes the same time.** `compare_digest` does not stop at the first wrong
+   character, so response times do not reveal how much of a guess was right.
+4. **Headers, not the URL.** URLs end up in access logs, browser history and screenshots.
+5. **Safe by default.** Forgetting to set the secret locks every device out instead of letting
+   every device in.
+
+### Trade-offs we accept
+
+- **One device's token cannot be cancelled on its own.** Changing `PAIRING_SECRET` cancels all
+  tokens, and every device must be paired again.
+- Tokens never expire.
+- Over `ws://`, Nexus does not encrypt the token itself. Inside Tailscale, WireGuard encrypts
+  all traffic. This is one more reason never to open the hub's port to the internet.
+- At DEBUG level, the websockets library logs every handshake header, the token included. The
+  agent always keeps that library at INFO, and a test checks this. The hub is safe with
+  `LOG_LEVEL=DEBUG`, but **do not start uvicorn with `--log-level debug`** where logs are kept
+  or shared: uvicorn then prints `authorization: Bearer <token>` (checked on Day 2).
+
+### What we would try next (Day 3 onwards)
+
+Random tokens per device, stored **hashed** in the database, with a "remove device" button and
+a last-used time; pairing through a one-time code shown in the phone app; and a log filter that
+hides `Authorization` values, in the Day 9 security pass.

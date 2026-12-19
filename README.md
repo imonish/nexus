@@ -3,8 +3,9 @@
 **A personal, local-first AI agent hub: one phone app to monitor and control my laptops and
 phone, talk to a local LLM by voice, and track daily life, with all AI running on my own GPU.**
 
-> **Status: Day 1 of 15.** Repo, environments and network set up. Hub health endpoint and
-> Ollama check working. See [docs/progress.md](docs/progress.md).
+> **Status: Day 2 of 15.** The laptop agent sends CPU, RAM, battery, disk and the busiest
+> processes to the hub every 5 seconds, signed with a per-device pairing token, and reconnects
+> by itself. All AI models are installed and tested. See [docs/progress.md](docs/progress.md).
 
 ## What it does
 
@@ -81,14 +82,14 @@ and an end-to-end request walkthrough: [docs/architecture.md](docs/architecture.
 | Vision and OCR | Small vision-language model, PaddleOCR | Meal photos and receipts |
 | Notes search | ChromaDB | Local vector store for RAG |
 | Phone app | Expo / React Native (TypeScript) | One codebase, fast Android iteration |
-| Device agents | Python + psutil | Cross-platform system stats |
+| Device agents | Python, psutil, websockets | System stats over one live connection to the hub |
 | Network | Tailscale | Private encrypted network, no open router ports |
 | Quality | pytest, ruff | Tests and linting |
 
 ## Getting started
 
-What works today: the hub's `/health` endpoint, and scripts that install and smoke-test every
-AI model.
+What works today: the hub (`/health`, the agent WebSocket `/ws/agent` and `GET /devices`), the
+Windows laptop agent, and scripts that install and smoke-test every AI model.
 
 **Prerequisites:** Windows, Python 3.11+, Git, [Ollama](https://ollama.com/download).
 Node.js is needed from Day 5 for the phone app.
@@ -112,15 +113,30 @@ Copy-Item .env.example .env
 .\scripts\run_hub.ps1
 ```
 
+Then, in a second PowerShell window, connect this laptop's agent. It needs a real
+`PAIRING_SECRET` in `.env` first (the full steps, also for the Yoga, are in
+[agents/windows/README.md](agents/windows/README.md)):
+
+```powershell
+# 5. Make this laptop's token, and copy the two lines it prints into .env
+.\.venv\Scripts\python.exe scripts\pair_device.py legion
+
+# 6. Start the agent; it sends a status report every 5 seconds
+.\scripts\run_agent.ps1
+
+# 7. In a third window: what the hub has received
+.\.venv\Scripts\python.exe scripts\show_devices.py
+```
+
 On the hub laptop, install the AI models (about 10 GB in total; the list and the measured
 VRAM use are in [docs/models.md](docs/models.md)). Ollama must be running:
 
 ```powershell
-# 5. Model runtimes (speech, OCR, wake word), then the model weights
+# 8. Model runtimes (speech, OCR, wake word), then the model weights
 .\.venv\Scripts\python.exe -m pip install -r requirements-ai.txt
 .\.venv\Scripts\python.exe scripts\download_models.py
 
-# 6. Smoke-test every model: time, VRAM, pass/fail
+# 9. Smoke-test every model: time, VRAM, pass/fail
 .\.venv\Scripts\python.exe scripts\check_models.py
 
 # Quick check of just the brain: reply, response time, tokens/s
