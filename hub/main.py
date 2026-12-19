@@ -11,6 +11,9 @@ from pydantic import BaseModel
 
 from hub import __version__
 from hub.config import get_settings
+from hub.devices import DeviceRegistry
+from hub.devices import router as devices_router
+from hub.security import secret_is_set
 
 logger = logging.getLogger("nexus.hub")
 
@@ -32,11 +35,15 @@ def create_app() -> FastAPI:
     )
 
     app = FastAPI(title="Nexus Hub", version=__version__)
+    app.state.devices = DeviceRegistry()
+    app.include_router(devices_router)
 
     @app.get("/health", response_model=HealthResponse, tags=["system"])
     def health() -> HealthResponse:
         return HealthResponse(status="ok", service="nexus-hub", version=__version__)
 
+    if not secret_is_set(settings.pairing_secret):
+        logger.warning("PAIRING_SECRET is not set in .env: no device can connect until it is")
     logger.info("Nexus hub %s ready (brain model: %s)", __version__, settings.brain_model)
     return app
 
