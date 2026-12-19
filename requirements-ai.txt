@@ -1,0 +1,18 @@
+# AI model runtimes for the hub (the Legion only). The laptop agent on the
+# Yoga needs only requirements.txt, so these heavy packages stay separate.
+# Install:  .\.venv\Scripts\python.exe -m pip install -r requirements-ai.txt
+# Then download the weights:  .\.venv\Scripts\python.exe scripts\download_models.py
+-r requirements.txt
+
+# Speech to text (CTranslate2 build of Whisper)
+faster-whisper==1.2.1
+
+# Text to speech
+piper-tts==1.9.2
+
+# Receipt and screenshot OCR (CPU build of PaddlePaddle)
+paddleocr==3.8.0
+paddlepaddle==3.3.1
+
+# Wake word (optional, Day 8)
+openwakeword==0.6.0

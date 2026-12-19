@@ -9,10 +9,12 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
-from pydantic import SecretStr
+from pydantic import SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
+# Model weights that Ollama and Hugging Face do not manage live here, outside the repo.
+DEFAULT_PIPER_VOICE = Path.home() / ".cache" / "piper" / "en_US-lessac-medium.onnx"
 
 LogLevel = Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"]
 
@@ -29,12 +31,27 @@ class Settings(BaseSettings):
 
     hub_host: str = "0.0.0.0"
     hub_port: int = 8000
-    ollama_url: str = "http://localhost:11434"
+    # 127.0.0.1, not localhost: on Windows, localhost tries IPv6 first and every
+    # request to Ollama (IPv4 only) waited ~2 s for that to fail.
+    ollama_url: str = "http://127.0.0.1:11434"
     brain_model: str = "qwen2.5:3b"
+    embed_model: str = "nomic-embed-text"
+    vision_model: str = "qwen2.5vl:3b"
+    # Speech runs on the CPU (int8) so the GPU stays free for the LLMs.
+    whisper_model: str = "small"
+    whisper_device: Literal["cpu", "cuda"] = "cpu"
+    whisper_compute_type: str = "int8"
+    piper_voice: Path = DEFAULT_PIPER_VOICE
     # SecretStr hides the value in logs and error messages.
     pairing_secret: SecretStr = SecretStr("change-me")
     database_url: str = "sqlite:///./data/nexus.db"
     log_level: LogLevel = "INFO"
+
+    @field_validator("piper_voice")
+    @classmethod
+    def _expand_home(cls, value: Path) -> Path:
+        """Allow `~` in .env paths, e.g. PIPER_VOICE=~/.cache/piper/voice.onnx."""
+        return value.expanduser()
 
 
 @lru_cache

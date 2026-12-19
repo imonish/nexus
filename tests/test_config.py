@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import pytest
 from pydantic import ValidationError
 
@@ -22,6 +24,14 @@ def test_secret_is_hidden_when_printed(monkeypatch: pytest.MonkeyPatch) -> None:
     settings = Settings(_env_file=None)
 
     assert "test-secret" not in repr(settings)
+
+
+def test_piper_voice_path_expands_home(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("PIPER_VOICE", "~/voices/test.onnx")
+
+    settings = Settings(_env_file=None)
+
+    assert settings.piper_voice == Path.home() / "voices" / "test.onnx"
 
 
 def test_invalid_log_level_is_rejected(monkeypatch: pytest.MonkeyPatch) -> None:
