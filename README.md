@@ -124,8 +124,8 @@ Then, in a second PowerShell window, connect this laptop's agent. It needs a rea
 # 6. Start the agent; it sends a status report every 5 seconds
 .\scripts\run_agent.ps1
 
-# 7. In a third window: what the hub has received
-.\.venv\Scripts\python.exe scripts\show_devices.py
+# 7. In a third window: what the hub receives, redrawn every 5 seconds (Ctrl+C stops)
+.\.venv\Scripts\python.exe scripts\show_devices.py --watch
 ```
 
 On the hub laptop, install the AI models (about 10 GB in total; the list and the measured

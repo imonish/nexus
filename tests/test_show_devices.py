@@ -2,6 +2,7 @@
 
 from datetime import UTC, datetime, timedelta
 
+import httpx
 import pytest
 from fastapi.testclient import TestClient
 from pydantic import SecretStr
@@ -33,15 +34,50 @@ def test_device_without_a_report_yet() -> None:
     assert show_devices.describe(device, now=SEEN) == "legion (online): no report yet"
 
 
-def test_fetches_the_devices_from_the_hub(report: StatusReport) -> None:
+def hub_with_yoga(report: StatusReport) -> TestClient:
     app = create_app()
     app.dependency_overrides[get_settings] = lambda: Settings(_env_file=None, pairing_secret=SECRET)
     app.state.devices.connected("yoga")
     app.state.devices.report("yoga", report)
+    return TestClient(app)
 
-    [yoga] = show_devices.fetch_devices(TestClient(app), show_devices.cli_headers(SECRET))
+
+def broken_hub(failure: Exception | int) -> httpx.Client:
+    """A client whose hub raises `failure`, or answers with that HTTP status."""
+
+    def answer(request: httpx.Request) -> httpx.Response:
+        if isinstance(failure, Exception):
+            raise failure
+        return httpx.Response(failure)
+
+    return httpx.Client(base_url="http://legion:8000", transport=httpx.MockTransport(answer))
+
+
+def test_fetches_the_devices_from_the_hub(report: StatusReport) -> None:
+    [yoga] = show_devices.fetch_devices(hub_with_yoga(report), show_devices.cli_headers(SECRET))
 
     assert (yoga.device_id, yoga.online, yoga.status) == ("yoga", True, report)
+
+
+def test_render_shows_every_device(report: StatusReport) -> None:
+    ok, text = show_devices.render(hub_with_yoga(report), show_devices.cli_headers(SECRET))
+
+    assert ok
+    assert text.startswith("yoga (online, last report")
+
+
+def test_render_explains_a_hub_that_is_not_running() -> None:
+    ok, text = show_devices.render(broken_hub(httpx.ConnectError("refused")), {})
+
+    assert not ok
+    assert text.startswith("Cannot reach the hub at http://legion:8000.")
+
+
+def test_render_explains_a_refused_token() -> None:
+    ok, text = show_devices.render(broken_hub(401), {})
+
+    assert not ok
+    assert "HTTP 401" in text
 
 
 def test_refuses_while_the_secret_is_the_example_value(

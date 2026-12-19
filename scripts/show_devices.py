@@ -3,13 +3,17 @@
 A quick look until the phone app exists (Day 5). Run it on the hub laptop while the hub is
 running. It makes its own token from PAIRING_SECRET in .env, as the device "cli":
 
-    .\\.venv\\Scripts\\python.exe scripts\\show_devices.py
+    .\\.venv\\Scripts\\python.exe scripts\\show_devices.py           # once
+    .\\.venv\\Scripts\\python.exe scripts\\show_devices.py --watch   # every 5 s, until Ctrl+C
 """
 
 import argparse
+import os
 import sys
+import time
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import NoReturn
 
 import httpx
 from pydantic import SecretStr, TypeAdapter
@@ -23,6 +27,7 @@ from hub.security import PairingSecretMissing, device_token  # noqa: E402
 
 DEVICE_ID = "cli"
 DEVICE_LIST = TypeAdapter(list[DeviceSummary])
+WATCH_SECONDS = 5
 
 
 def cli_headers(secret: SecretStr) -> dict[str, str]:
@@ -66,39 +71,57 @@ def describe(device: DeviceSummary, now: datetime) -> str:
     )
 
 
+def render(client: httpx.Client, headers: dict[str, str]) -> tuple[bool, str]:
+    """The text to print: every device, or why the hub could not be read. True if it worked."""
+    hub = str(client.base_url).rstrip("/")
+    try:
+        devices = fetch_devices(client, headers)
+    except httpx.TransportError:  # not running, not reachable, or restarted mid-request
+        return False, f"Cannot reach the hub at {hub}. Start it with .\\scripts\\run_hub.ps1"
+    except httpx.HTTPStatusError as exc:
+        return False, (
+            f"The hub answered HTTP {exc.response.status_code}. "
+            "Was it started with the PAIRING_SECRET in this .env?"
+        )
+    if not devices:
+        return True, "No devices yet. Start an agent with .\\scripts\\run_agent.ps1"
+    now = datetime.now(UTC)
+    return True, "\n\n".join(describe(device, now) for device in devices)
+
+
+def watch(client: httpx.Client, headers: dict[str, str]) -> NoReturn:
+    """Redraw every few seconds until Ctrl+C. Keeps going while the hub is away."""
+    while True:
+        _, text = render(client, headers)  # read first, then clear: less flicker
+        os.system("cls" if os.name == "nt" else "clear")
+        stamp = datetime.now().strftime("%H:%M:%S")
+        print(f"Nexus devices at {stamp}. Refreshes every {WATCH_SECONDS} s; Ctrl+C stops.")
+        print(f"\n{text}", flush=True)
+        time.sleep(WATCH_SECONDS)
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Show every device the hub knows.")
     parser.add_argument("--url", help="the hub's address (default: http://127.0.0.1:HUB_PORT)")
+    parser.add_argument("--watch", action="store_true", help="refresh every 5 s until Ctrl+C")
     args = parser.parse_args(argv)
     settings = get_settings()
-    url = args.url or f"http://127.0.0.1:{settings.hub_port}"
-
     try:
         headers = cli_headers(settings.pairing_secret)
     except PairingSecretMissing:
         print("PAIRING_SECRET in .env is missing or still the example value.", file=sys.stderr)
         return 1
-    try:
-        with httpx.Client(base_url=url, timeout=5) as client:
-            devices = fetch_devices(client, headers)
-    except httpx.ConnectError:
-        print(
-            f"Cannot reach the hub at {url}. Start it with .\\scripts\\run_hub.ps1", file=sys.stderr
-        )
-        return 1
-    except httpx.HTTPStatusError as exc:
-        print(
-            f"The hub answered HTTP {exc.response.status_code}. "
-            "Was it started with the PAIRING_SECRET in this .env?",
-            file=sys.stderr,
-        )
-        return 1
 
-    if not devices:
-        print("No devices yet. Start an agent with .\\scripts\\run_agent.ps1")
-    now = datetime.now(UTC)
-    print("\n\n".join(describe(device, now) for device in devices))
-    return 0
+    url = args.url or f"http://127.0.0.1:{settings.hub_port}"
+    with httpx.Client(base_url=url, timeout=5) as client:
+        if args.watch:
+            try:
+                watch(client, headers)
+            except KeyboardInterrupt:
+                return 0
+        ok, text = render(client, headers)
+    print(text, file=sys.stdout if ok else sys.stderr)
+    return 0 if ok else 1
 
 
 if __name__ == "__main__":

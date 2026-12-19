@@ -81,11 +81,11 @@ If one leaks, change `PAIRING_SECRET` and pair every device again.
 .\scripts\run_agent.ps1
 ```
 
-It logs `Connected to ws://... as yoga`. Stop it with Ctrl+C. To see what the hub received,
-run this on the Legion:
+It logs `Connected to ws://... as yoga`. Stop it with Ctrl+C. To watch what the hub receives,
+run this on the Legion (it redraws every 5 seconds; leave out `--watch` to print once):
 
 ```powershell
-.\.venv\Scripts\python.exe scripts\show_devices.py
+.\.venv\Scripts\python.exe scripts\show_devices.py --watch
 ```
 
 ## When something goes wrong
