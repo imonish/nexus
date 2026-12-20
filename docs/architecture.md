@@ -110,9 +110,12 @@ also answers commands on the same connection: list processes, close one, open an
 own `AGENT_APPS` list. The hub decides; the agent still refuses anything unsafe on its own. It
 starts at logon through a Task Scheduler task (`scripts/install_agent_task.ps1`).
 
-**Android agent (inside `mobile/`).** The phone also reports its own status (battery, storage,
-network) to the hub, so it shows up on the dashboard like the laptops. It lives inside the Expo
-app rather than as a separate program.
+**Android agent (inside `mobile/`).** The phone also reports its own status (battery, charging,
+location) to the hub, so it shows up on the dashboard like the laptops, and it rings when the hub
+says so (find a lost phone). It lives inside the Expo app rather than as a separate program: a
+device of kind `phone` reports *and* controls with one token. While the app is open it uses
+`/ws/agent` like a laptop; a background task (our own app build only) posts a report about every
+15 minutes ([ADR-009](decisions.md#adr-009-the-phone-as-a-device-its-own-kind-its-own-reports-ring-and-map)).
 
 ## One request, end to end
 

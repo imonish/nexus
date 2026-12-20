@@ -1,7 +1,7 @@
 # Nexus: full project context (for a new Claude chat)
 
 > **For Claude:** this file hands over the whole Nexus project as it stood on **2026-12-20, at
-> the end of Day 5 of 15**. Read all of it before you answer. It is a snapshot: before you change
+> the end of Day 6 of 15**. Read all of it before you answer. It is a snapshot: before you change
 > anything, check the real state (`git log`, `pytest`, `docs/progress.md`).
 
 ## 0. How to work with the owner
@@ -444,7 +444,42 @@ Refresh button.
 **Sprint 1 review:** the device hub works end to end; what is left is manual (GitHub, Tailscale,
 Yoga, phone test, demo clip).
 
-## 12. Where things stand now (2026-12-20, end of Day 5)
+## 11b. Day 6 (2026-12-20): Android phone agent (Sprint 2 starts)
+
+| Ticket | Result |
+|---|---|
+| NX-601 Phone battery and charging status to hub (1 h, P0) | ✅ tested on the OnePlus (90 %, on battery) |
+| NX-602 Location to hub, shown on a map in the app (2 h, P0) | ✅ within 13 m, OpenStreetMap map + "Open in Maps" |
+| NX-603 Ring my phone: loud sound on command from a laptop (1.5 h, P0) | ✅ rung from the Legion; heard; Stop worked |
+| NX-604 Background updates when the app is closed (1.5 h, P1) | 🟡 code ready (`mobile/src/background.ts`); blocked: needs our own app build |
+
+**Design (ADR-009):** new device kind `phone` = the Nexus app on the Android phone; it reports
+itself *and* reads/controls with one token (`app` stays control-only, e.g. a browser; `laptop`
+only reports). `PhoneReport` (type `phone_status`: model, os_version, battery {percent, state in
+charging/full/not_charging/unplugged/unknown, low_power_mode}, location {lat, lon, accuracy_m,
+located_at} or null, background) goes into a new `phone_status` table. New routes: `GET /me`
+(the caller's name and kind) and `POST /agent/report` (one report over HTTP for the background
+task; does not mark online). New action `ring_phone` (5–120 s, not risky, runs at once; the app
+asks the PIN first). Kind checks: ring only to phones, kill/open/process list only to laptops,
+else 400 + `action.refused`. The laptop agent refuses "ring".
+
+**App:** `src/phoneAgent.ts` (`usePhoneAgent`: `/ws/agent` with headers, report on open, every
+60 s and on charger change, answers `ring`, backoff 1→30 s; location watch: balanced, 60 s /
+25 m), `src/phoneStatus.ts`, `src/ringer.ts` (expo-audio loop of our generated `assets/ring.wav`
++ vibration; plays on the media stream), `src/PhoneCard.tsx`, `src/PlaceMap.tsx` (WebView) and
+`PlaceMap.web.tsx` (iframe), `src/background.ts` (TaskManager + expo-background-task, every
+~15 min; loads those modules only outside Expo Go). `App.tsx` calls `me()`; kind phone on
+Android starts the agent; a full-screen "Stop ringing" modal shows on every screen. The connect
+screen suggests `phone --kind phone` (or `browser --kind app` on web). New packages: expo-audio,
+expo-background-task, expo-battery, expo-device, expo-location, expo-task-manager, expo-asset,
+react-native-webview. `app.json` has the expo-location plugin (while-in-use only).
+
+**Verified:** 159 pytest + 37 jest, tsc and ruff clean, expo-doctor 20/20, Android bundle
+builds. Browser test with a pretend phone (throwaway `test-phone`, removed). Real phone over
+Tailscale: paired as `phone`, reports arrive, the Legion rang it. Fixed: background modules
+could crash Expo Go at start (now lazy, with a test).
+
+## 12. Where things stand now (2026-12-20, end of Day 6)
 
 - **Location:** the project is in `OneDrive\Documents\New folder` on the Legion (a short path,
   about 45 characters, which avoids problem 1 above). All work is committed **locally**; there
@@ -457,7 +492,9 @@ Yoga, phone test, demo clip).
   in Expo Go: start the hub (`run_hub.ps1`), the agent, then in `mobile/`
   `$env:REACT_NATIVE_PACKAGER_HOSTNAME="100.97.141.3"; npx expo start`, and open
   `exp://100.97.141.3:8081` in Expo Go. Hub address in the app: `http://100.97.141.3:8000`.
-  `phone-app` (kind app) is paired; its token lives only on the phone.
+  `phone` (kind phone) is paired and is what the phone uses now; its token lives only on the
+  phone. Old devices still paired: `phone-app` (kind app, Day 5, no longer used) and `browser`
+  (kind app, the Day 6 browser test on the Legion).
 - **Tailscale:** installed on the Legion (Tailscale name `nova`, 100.97.141.3) and the phone
   (`oneplus-11`, 100.126.219.50), same account. Firewall rule "Nexus Hub (Tailscale only)"
   allows TCP 8000 and 8081 from 100.64.0.0/10 on the Tailscale adapter. The Yoga is not on it yet.
@@ -479,12 +516,16 @@ Yoga, phone test, demo clip).
    `install_agent_task.ps1`).
 4. **Optional on the Legion:** `.\scripts\install_agent_task.ps1` so its agent starts at logon.
 5. **Tracker:** NX-102, NX-103, NX-105, NX-201 to NX-205, NX-301 to NX-305, NX-401 to NX-404
-   and NX-501 to NX-505 are Done; NX-101, NX-104 and NX-405 stay open until steps 1–3 are done.
+   NX-501 to NX-505 and NX-601 to NX-603 are Done; NX-101, NX-104 and NX-405 stay open until
+   steps 1–3 are done; NX-604 waits for step 6.
+6. **NX-604 (owner decision):** our own Android build of the app, so background reports run:
+   EAS Build (free Expo account, you sign in) or a local build (Android Studio + JDK, a system
+   install).
 
 If Windows ever shows a "blocked some features of Python" pop-up, its Cancel button makes Block
 rules that beat the Allow rule: list the Python rules, read them, remove only the pop-up ones.
 
-**Next: Day 6 (Sprint 2 starts): the Android agent** (the phone reports its own status). Planned
+**Next: Day 7: MCP and the brain** (the small LLM calls tools on the hub). Planned
 later: pairing through a one-time code shown in the phone app; token expiry or last-used checks;
 a log filter that hides tokens (Day 9 security pass); biometrics for the app; sending the process
 list less often; Alembic migrations when a table must change.
@@ -567,6 +608,10 @@ cd mobile; npm test; npm run typecheck; npx expo start              # phone app 
             docs: day 5 log, ADR-008, phone checklist and project context (NX-501 to NX-505)
             docs: sprint 1 demo clip, phone tested over tailscale (NX-503, NX-505)
             docs: session log for days 3 to 5 in the project context
+            feat(hub): phone reports, ring command and background report route (NX-601 to NX-604)
+            feat(mobile): phone agent with battery, location map and ring (NX-601 to NX-604)
+            fix(mobile): load background task modules only in our own build (NX-604)
+            docs: day 6 log, ADR-009 and project context (NX-601 to NX-604)
 ```
 
 ## 15. Small known issues
@@ -574,6 +619,9 @@ cd mobile; npm test; npm run typecheck; npx expo start              # phone app 
 - pytest shows one warning from Starlette about the `httpx` test client being deprecated in
   favour of `httpx2`. Harmless for now; revisit when test dependencies change.
 - The Mermaid diagrams were never rendered locally; check them on GitHub after the first push.
+- `tests/test_live.py::test_the_app_gets_a_snapshot_then_every_update_as_it_happens` failed once
+  in 75 runs (`CancelledError` in `websocket_connect`): TestClient timing, not hub logic.
+- The ring sound uses the media volume; at zero only the vibration works.
 
 ## 16. Session log: 2026-12-20, Days 3 to 5 (one Claude Code session)
 

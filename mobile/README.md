@@ -1,7 +1,7 @@
 # mobile/: the Nexus phone app
 
 The Expo / React Native (TypeScript) phone app: the one remote control for Nexus. It reaches
-the hub only over Tailscale. Later the Android agent (Day 6) lives here too.
+the hub only over Tailscale. On the Android phone it is also the **phone agent** (Day 6).
 
 **Version 1 (Day 5)** has four screens:
 
@@ -12,7 +12,14 @@ the hub only over Tailscale. Later the Android agent (Day 6) lives here too.
 | Devices | One card per laptop/phone: online dot, battery, CPU and RAM bars, last report. Live. | NX-501 |
 | Task manager | Every process of a laptop, sort by CPU/memory/name, search by name or PID, **Close** button, buttons for the laptop's allowed apps. | NX-502 |
 
-Every control action (Close, Open app) asks for the PIN first. Closing a process is also a
+**Day 6, the phone agent.** Paired as kind `phone`, the app on the phone also reports itself:
+battery and charging (NX-601) and its location (NX-602), every minute and when the charger
+changes. Each phone gets a card with a map (OpenStreetMap) and **Open in Maps**. **Ring**
+(NX-603) asks for the PIN, then the phone plays a loud alarm and vibrates for 30 s, with a
+full-screen **Stop ringing**. Background reports when the app is closed (NX-604) need our own
+app build; Expo Go cannot run them, and the app says so at the top of the Devices screen.
+
+Every control action (Close, Open app, Ring) asks for the PIN first. Closing a process is also a
 **risky action** on the hub: the hub answers "needs confirmation", the PIN sheet is that
 confirmation, and only then does the app call `POST /actions/{id}/confirm` (ADR-007, ADR-008).
 
@@ -28,7 +35,12 @@ src/storage.ts       connection + PIN in SecureStore (Android Keystore); localSt
 src/pin.ts           salted SHA-256 PIN hash; 5 wrong tries -> 30 s lock
 src/ui.tsx           colours and small shared components
 src/SetupScreens.tsx, DevicesScreen.tsx, ProcessesScreen.tsx, ConfirmSheet.tsx
-src/__tests__/       jest tests (logic, PIN, API client)
+src/phoneAgent.ts    Day 6: the phone agent (/ws/agent, reports, answers "ring")
+src/phoneStatus.ts   reads battery, model and location
+src/ringer.ts        the alarm sound + vibration (assets/ring.wav, our own sound)
+src/PhoneCard.tsx, PlaceMap.tsx (+ .web.tsx)   phone card with map and Ring
+src/background.ts    NX-604 background task (own build only)
+src/__tests__/       jest tests (logic, PIN, API client, phone, background)
 ```
 
 ## Run it
@@ -36,7 +48,7 @@ src/__tests__/       jest tests (logic, PIN, API client)
 ```powershell
 cd mobile
 npm install          # once
-npm test             # 24 jest tests
+npm test             # 37 jest tests
 npm run typecheck    # TypeScript check
 ```
 
@@ -66,7 +78,7 @@ Do these by hand; they need your phone and your accounts.
    `docs/setup-tailscale.md` (once).
 4. **Pair the app** on the Legion; it prints a token once, so keep the window open:
    ```powershell
-   .\.venv\Scripts\python.exe scripts\pair_device.py phone-app --kind app
+   .\.venv\Scripts\python.exe scripts\pair_device.py phone --kind phone
    ```
 5. **Start the hub and an agent** on the Legion:
    ```powershell
@@ -80,11 +92,17 @@ Do these by hand; they need your phone and your accounts.
    ```powershell
    cd mobile; $env:REACT_NATIVE_PACKAGER_HOSTNAME = "<legion>"; npx expo start
    ```
-   Open Expo Go on the phone and scan the QR code.
+   Open Expo Go on the phone and scan the QR code, or use **Enter URL** with
+   `exp://<legion>:8081`. Port **8081** (the app) goes in Expo Go; port **8000** (the hub) goes
+   inside the Nexus app.
 7. **Turn Wi-Fi OFF on the phone** (mobile data only), then in the app: hub address
-   `http://<legion>:8000`, device id `phone-app`, and the token from step 4. Choose a PIN.
+   `http://<legion>:8000`, device id `phone`, and the token from step 4. Choose a PIN. Allow
+   location (**Precise**, **While using the app**).
 8. Check: the Legion's card shows battery and CPU; open its task manager; open Notepad on the
-   Legion from the phone and close it again (PIN each time).
+   Legion from the phone and close it again (PIN each time). The top line says "This phone:
+   reporting to the hub · location on", and the phone's card shows battery and a map.
+9. **Ring test (NX-603):** turn the media volume up, then tap **Ring** on the phone's card from
+   the app on the Legion (or another phone). Tap **Stop ringing** on the phone.
 
 If it says **"Cannot reach the hub"**: is Tailscale on (on both)? Is the hub running? Does
 `http://<legion>:8000/health` open in the phone's browser? If not, check the firewall rule.
@@ -102,5 +120,5 @@ and link to it (for example in a GitHub release) from `docs/progress.md`.
 ## Forget the hub
 
 *Devices → Forget this hub* deletes the saved token and PIN from the phone. To make a token
-useless on the hub side too, unpair the device there (`DELETE /devices/phone-app` with the
+useless on the hub side too, unpair the device there (`DELETE /devices/phone` with the
 owner key).

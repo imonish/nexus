@@ -347,3 +347,46 @@ a browser on the Legion.
 ### Next: Day 6
 
 Sprint 2 starts: the Android agent (the phone reports its own battery and storage).
+
+## Day 6 (2026-12-20): Android phone agent (Sprint 2 starts)
+
+Goal: the phone reports itself and can be found when lost.
+
+| Ticket | Title | Status | Notes |
+|---|---|---|---|
+| NX-601 | Phone battery and charging status to hub | ✅ Done | Tested on the OnePlus: 90 %, "on battery", reported every minute and when the charger changes. |
+| NX-602 | Location to hub, shown on a map in the app | ✅ Done | Shared within 13 m; OpenStreetMap map with a pin and "Open in Maps". |
+| NX-603 | Ring my phone: loud sound on command from a laptop | ✅ Done | Rung from the app on the Legion (PIN first); the owner heard it and Stop worked. |
+| NX-604 | Background updates when the app is closed | 🟡 Code ready, blocked | Needs our own app build; Expo Go cannot run background tasks on Android. Owner decision: EAS Build (free Expo account) or a local build (Android Studio + JDK). |
+
+**Hub:** device kind `phone` (reports + controls), `PhoneReport` and the `phone_status` table,
+`GET /me`, `POST /agent/report`, the `ring_phone` action, and kind checks for every action
+(ADR-009). **App:** `src/phoneAgent.ts` (socket, reports, ring), `src/ringer.ts`,
+`src/phoneStatus.ts`, `src/PhoneCard.tsx`, `src/PlaceMap.tsx` (+ `.web.tsx`),
+`src/background.ts`, a full-screen "Stop ringing" screen.
+
+### Verified today
+
+- `pytest`: **159 passed** (16 new). `ruff` clean. App: **37 jest tests**, `tsc` clean,
+  `expo-doctor` 20/20, the Android bundle builds (658 modules, ring sound included).
+- In a browser on the Legion with a pretend phone script: battery, map with pin, Ring refused
+  with a wrong PIN, then "Ringing for 30 s"; audit line `action.ring_phone` ok.
+- **On the real phone (Expo Go, over Tailscale):** paired as `phone` (kind phone) by the owner,
+  location allowed; the hub got reports (OnePlus, Android 16, 90 %, place within 13 m); the
+  Legion rang it and Stop worked.
+
+### Bugs found and fixed today
+
+- The background modules load Android native parts on import, which Expo Go may lack: the app
+  could crash at start. They now load only in our own build; a test fakes the missing modules
+  (it fails on the old code).
+- On the phone, the hub address was typed into Expo Go's URL box (port 8000 instead of the app
+  server's 8081). Not a code bug; the checklist now says which address goes where.
+
+### Blocked
+
+- **NX-604:** needs a development build (see above), the owner's choice.
+
+### Next: Day 7
+
+MCP and the brain: the small LLM on Ollama calls tools on the hub.

@@ -433,3 +433,56 @@ want to try it quickly in a browser on the Legion while building it.
 - Opening an app is not "risky" on the hub, so its PIN check lives only in the app.
 - The browser preview polls every 5 s instead of being live.
 - HTTP (not HTTPS) inside Tailscale: Tailscale already encrypts the traffic end to end.
+
+## ADR-009: The phone as a device: its own kind, its own reports, ring and map
+
+**Date:** 2026-12-20 (Day 6, NX-601 to NX-604)
+**Status:** Accepted
+
+### Context
+
+Day 6 makes the Android phone report itself (battery, place) and makes it findable when lost
+(ring it from a laptop). The same Expo app is already the remote control. A phone has no CPU,
+RAM or process list, and Expo Go (our sprint runtime) cannot run background tasks on Android.
+
+### Decision
+
+- **A new device kind `phone`:** the Nexus app on the Android phone. It reports itself *and*
+  may read and control, with one pairing and one token. Kind `app` stays remote-control only
+  (for example a browser); a `laptop` only reports.
+- **Its own report and table:** `PhoneReport` (model, Android version, battery with 5 states,
+  optional location, `background` flag) goes into a new `phone_status` table, not into the
+  laptops' `status` table. `create_all` adds the table; no migration needed.
+- **Same transport as the laptops:** while the app is open it keeps `/ws/agent` open and sends a
+  report every minute and when the charger goes in or out. For background work there is
+  `POST /agent/report` (one report over HTTP; it does not mark the device online).
+- **Ring (NX-603):** a new action `ring_phone` (5 to 120 s). Not risky, so no hub confirmation,
+  but the app asks for the PIN first (ADR-008). Actions are checked against the device kind:
+  ring goes only to phones, close/open apps only to laptops (otherwise 400 and an
+  `action.refused` audit line). The sound is our own generated alarm (`assets/ring.wav`) plus
+  vibration, and a full-screen Stop button.
+- **Map (NX-602):** OpenStreetMap's embed page in a WebView (an iframe on web), plus an "Open in
+  Maps" link. No API key, nothing to pay.
+- **Location:** only "while using the app", balanced accuracy (every minute or 25 m), only if
+  the owner allows it.
+- **Background (NX-604):** an Expo background task (Android WorkManager, about every 15 min)
+  that sends one report. It needs our own app build; in Expo Go the app says so, and the
+  background modules are not even loaded (they would crash Expo Go at start).
+
+### Why
+
+1. **One token per real device** keeps the security model simple: the phone is one device that
+   can do two jobs.
+2. **Separate tables** keep each report's columns honest instead of half-empty rows.
+3. **Kind checks on the hub**, not just in the app, so a wrong client cannot ring a laptop or
+   kill a process on a phone.
+4. **Free and local-first:** OpenStreetMap needs no key; our own sound has no copyright question.
+
+### Trade-offs we accept
+
+- **Privacy:** the map tiles are fetched from OpenStreetMap, which therefore sees the area being
+  shown (not who we are). The coordinates themselves stay on our hub.
+- Android plays the alarm on the media stream: with media volume at zero only the vibration
+  works.
+- Until we make our own build, the phone reports only while the app is open.
+- Background reports come when Android allows (15 min at best, later with battery saver).
