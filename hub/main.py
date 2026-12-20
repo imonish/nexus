@@ -1,21 +1,39 @@
 """FastAPI entry point for the Nexus hub.
 
 Run with:  .\\scripts\\run_hub.ps1   (or: python -m uvicorn hub.main:app)
+API docs:  http://localhost:8000/docs
 """
 
+import asyncio
 import logging
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from typing import Literal
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
 from hub import __version__
-from hub.config import get_settings
-from hub.devices import DeviceRegistry
-from hub.devices import router as devices_router
+from hub.agents import router as agents_router
+from hub.api import router as api_router
+from hub.config import Settings, get_settings
+from hub.live import LiveFeed, Presence
+from hub.live import router as live_router
 from hub.security import secret_is_set
+from hub.store import Store
 
 logger = logging.getLogger("nexus.hub")
+
+DESCRIPTION = """
+The hub of Nexus: devices, their live status and the audit log.
+
+**Sign in** with the *Authorize* button: put `PAIRING_SECRET` in **HTTPBearer** and leave
+**X-Nexus-Device** empty. A device signs in with its own token and its id instead.
+
+**Live updates:** connect a WebSocket to `/ws/live` with the same headers. Agents send their
+status to `/ws/agent`. Swagger cannot show WebSockets.
+"""
 
 
 class HealthResponse(BaseModel):
@@ -26,24 +44,48 @@ class HealthResponse(BaseModel):
     version: str
 
 
-def create_app() -> FastAPI:
+def create_app(settings: Settings | None = None) -> FastAPI:
     """Build the FastAPI app. A factory keeps setup in one place and easy to test."""
-    settings = get_settings()
+    settings = settings or get_settings()
     logging.basicConfig(
         level=settings.log_level,
         format="%(asctime)s %(levelname)s %(name)s: %(message)s",
     )
+    store = Store.from_settings(settings)
 
-    app = FastAPI(title="Nexus Hub", version=__version__)
-    app.state.devices = DeviceRegistry()
-    app.include_router(devices_router)
+    @asynccontextmanager
+    async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+        await asyncio.to_thread(store.create_tables)
+        logger.info("Database ready: %s", store.engine.url.render_as_string(hide_password=True))
+        yield
+        store.engine.dispose()
+
+    app = FastAPI(
+        title="Nexus Hub", version=__version__, description=DESCRIPTION, lifespan=lifespan
+    )
+    app.state.settings = settings
+    app.state.store = store
+    app.state.presence = Presence()
+    app.state.feed = LiveFeed()
+    app.include_router(api_router)
+    app.include_router(agents_router)
+    app.include_router(live_router)
 
     @app.get("/health", response_model=HealthResponse, tags=["system"])
     def health() -> HealthResponse:
         return HealthResponse(status="ok", service="nexus-hub", version=__version__)
 
+    @app.exception_handler(Exception)
+    async def unexpected_error(request: Request, exc: Exception) -> JSONResponse:
+        """Any bug answers with the same JSON shape as other errors, without inner details."""
+        logger.error("Unexpected error on %s %s: %r", request.method, request.url.path, exc)
+        return JSONResponse(
+            status_code=500,
+            content={"detail": "Internal error in the hub; the details are in its log"},
+        )
+
     if not secret_is_set(settings.pairing_secret):
-        logger.warning("PAIRING_SECRET is not set in .env: no device can connect until it is")
+        logger.warning("PAIRING_SECRET is not set in .env: the owner cannot sign in until it is")
     logger.info("Nexus hub %s ready (brain model: %s)", __version__, settings.brain_model)
     return app
 

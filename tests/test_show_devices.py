@@ -7,14 +7,14 @@ import pytest
 from fastapi.testclient import TestClient
 from pydantic import SecretStr
 
-from hub.config import Settings, get_settings
-from hub.devices import DeviceSummary
-from hub.main import create_app
+from hub.config import Settings
 from hub.protocol import StatusReport
+from hub.schemas import DeviceSummary
 from scripts import show_devices
+from tests.helpers import SECRET, pair, wait_until
 
-SECRET = SecretStr("s" * 40)
 SEEN = datetime(2026, 12, 20, 9, 0, tzinfo=UTC)
+OWNER = show_devices.owner_headers(SecretStr(SECRET))
 
 
 def test_describes_a_laptop_on_battery(report: StatusReport) -> None:
@@ -29,17 +29,9 @@ def test_describes_a_laptop_on_battery(report: StatusReport) -> None:
 
 
 def test_device_without_a_report_yet() -> None:
-    device = DeviceSummary(device_id="legion", online=True)
+    device = DeviceSummary(device_id="legion", online=False)
 
-    assert show_devices.describe(device, now=SEEN) == "legion (online): no report yet"
-
-
-def hub_with_yoga(report: StatusReport) -> TestClient:
-    app = create_app()
-    app.dependency_overrides[get_settings] = lambda: Settings(_env_file=None, pairing_secret=SECRET)
-    app.state.devices.connected("yoga")
-    app.state.devices.report("yoga", report)
-    return TestClient(app)
+    assert show_devices.describe(device, now=SEEN) == "legion (offline): no report yet"
 
 
 def broken_hub(failure: Exception | int) -> httpx.Client:
@@ -53,17 +45,25 @@ def broken_hub(failure: Exception | int) -> httpx.Client:
     return httpx.Client(base_url="http://legion:8000", transport=httpx.MockTransport(answer))
 
 
-def test_fetches_the_devices_from_the_hub(report: StatusReport) -> None:
-    [yoga] = show_devices.fetch_devices(hub_with_yoga(report), show_devices.cli_headers(SECRET))
+def test_reads_every_device_from_a_real_hub(client: TestClient, report: StatusReport) -> None:
+    yoga = pair(client, "yoga")
+    with client.websocket_connect("/ws/agent", headers=yoga) as agent:
+        agent.send_text(report.model_dump_json())
+        wait_until(lambda: show_devices.fetch_devices(client, OWNER)[0].status is not None)
 
-    assert (yoga.device_id, yoga.online, yoga.status) == ("yoga", True, report)
-
-
-def test_render_shows_every_device(report: StatusReport) -> None:
-    ok, text = show_devices.render(hub_with_yoga(report), show_devices.cli_headers(SECRET))
+        [device] = show_devices.fetch_devices(client, OWNER)
+        assert (device.device_id, device.online, device.status) == ("yoga", True, report)
+        ok, text = show_devices.render(client, OWNER)
 
     assert ok
     assert text.startswith("yoga (online, last report")
+
+
+def test_render_with_no_devices_says_how_to_pair_one(client: TestClient) -> None:
+    ok, text = show_devices.render(client, OWNER)
+
+    assert ok
+    assert "pair_device.py" in text
 
 
 def test_render_explains_a_hub_that_is_not_running() -> None:

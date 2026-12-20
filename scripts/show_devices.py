@@ -1,7 +1,7 @@
 """Print every device the hub knows, with its latest status.
 
 A quick look until the phone app exists (Day 5). Run it on the hub laptop while the hub is
-running. It makes its own token from PAIRING_SECRET in .env, as the device "cli":
+running. It signs in as the owner, with PAIRING_SECRET from .env:
 
     .\\.venv\\Scripts\\python.exe scripts\\show_devices.py           # once
     .\\.venv\\Scripts\\python.exe scripts\\show_devices.py --watch   # every 5 s, until Ctrl+C
@@ -21,18 +21,16 @@ from pydantic import SecretStr, TypeAdapter
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from hub.config import get_settings  # noqa: E402
-from hub.devices import DeviceSummary  # noqa: E402
-from hub.protocol import DEVICE_HEADER  # noqa: E402
-from hub.security import PairingSecretMissing, device_token  # noqa: E402
+from hub.schemas import DeviceSummary  # noqa: E402
+from hub.security import secret_is_set  # noqa: E402
 
-DEVICE_ID = "cli"
 DEVICE_LIST = TypeAdapter(list[DeviceSummary])
 WATCH_SECONDS = 5
 
 
-def cli_headers(secret: SecretStr) -> dict[str, str]:
-    """Headers that sign this script in. Raises PairingSecretMissing if the secret is unset."""
-    return {"Authorization": f"Bearer {device_token(secret, DEVICE_ID)}", DEVICE_HEADER: DEVICE_ID}
+def owner_headers(secret: SecretStr) -> dict[str, str]:
+    """Headers that sign this script in as the owner."""
+    return {"Authorization": f"Bearer {secret.get_secret_value()}"}
 
 
 def fetch_devices(client: httpx.Client, headers: dict[str, str]) -> list[DeviceSummary]:
@@ -84,7 +82,7 @@ def render(client: httpx.Client, headers: dict[str, str]) -> tuple[bool, str]:
             "Was it started with the PAIRING_SECRET in this .env?"
         )
     if not devices:
-        return True, "No devices yet. Start an agent with .\\scripts\\run_agent.ps1"
+        return True, "No devices yet. Pair one with: scripts\\pair_device.py <name>"
     now = datetime.now(UTC)
     return True, "\n\n".join(describe(device, now) for device in devices)
 
@@ -106,11 +104,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--watch", action="store_true", help="refresh every 5 s until Ctrl+C")
     args = parser.parse_args(argv)
     settings = get_settings()
-    try:
-        headers = cli_headers(settings.pairing_secret)
-    except PairingSecretMissing:
+    if not secret_is_set(settings.pairing_secret):
         print("PAIRING_SECRET in .env is missing or still the example value.", file=sys.stderr)
         return 1
+    headers = owner_headers(settings.pairing_secret)
 
     url = args.url or f"http://127.0.0.1:{settings.hub_port}"
     with httpx.Client(base_url=url, timeout=5) as client:
