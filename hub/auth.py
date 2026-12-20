@@ -7,7 +7,8 @@ Two ways to sign in, both in headers (never in the URL, which ends up in logs):
 
 What each may do:
 - the owner: everything;
-- an "app" device (the phone app): read devices, status and the live feed;
+- an "app" device (the phone app): read devices, status and the live feed, and since
+  Day 4 control laptops (list processes, close a process, open an app);
 - a "laptop" or "phone" device: only send its own status on /ws/agent.
 """
 
@@ -38,6 +39,10 @@ class Caller:
 
     @property
     def can_read(self) -> bool:
+        return self.is_owner or self.kind == "app"
+
+    @property
+    def can_control(self) -> bool:
         return self.is_owner or self.kind == "app"
 
     @property
@@ -99,6 +104,12 @@ def current_caller(
 
 def require_reader(caller: Annotated[Caller, Depends(current_caller)]) -> Caller:
     if not caller.can_read:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "This device may only send its status")
+    return caller
+
+
+def require_controller(caller: Annotated[Caller, Depends(current_caller)]) -> Caller:
+    if not caller.can_control:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "This device may only send its status")
     return caller
 

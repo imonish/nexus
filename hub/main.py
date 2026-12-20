@@ -8,6 +8,7 @@ import asyncio
 import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from datetime import timedelta
 from typing import Literal
 
 from fastapi import FastAPI, Request
@@ -15,8 +16,11 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
 from hub import __version__
+from hub.actions import PendingActions
+from hub.actions import router as actions_router
 from hub.agents import router as agents_router
 from hub.api import router as api_router
+from hub.commands import CommandBus
 from hub.config import Settings, get_settings
 from hub.live import LiveFeed, Presence
 from hub.live import router as live_router
@@ -26,7 +30,10 @@ from hub.store import Store
 logger = logging.getLogger("nexus.hub")
 
 DESCRIPTION = """
-The hub of Nexus: devices, their live status and the audit log.
+The hub of Nexus: devices, their live status, remote actions and the audit log.
+
+**Risky actions** (closing a process) are not run straight away: the answer is 202 with an
+`action_id`, and nothing happens until you confirm it with `POST /actions/{action_id}/confirm`.
 
 **Sign in** with the *Authorize* button: put `PAIRING_SECRET` in **HTTPBearer** and leave
 **X-Nexus-Device** empty. A device signs in with its own token and its id instead.
@@ -67,7 +74,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.store = store
     app.state.presence = Presence()
     app.state.feed = LiveFeed()
+    app.state.commands = CommandBus(settings.command_timeout_seconds)
+    app.state.pending = PendingActions(timedelta(seconds=settings.action_confirm_seconds))
     app.include_router(api_router)
+    app.include_router(actions_router)
     app.include_router(agents_router)
     app.include_router(live_router)
 

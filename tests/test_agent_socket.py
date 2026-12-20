@@ -24,9 +24,13 @@ def test_a_paired_agent_reports_and_the_hub_saves_it(
         assert device["online"] is True
         assert StatusReport.model_validate(device["status"]) == report
 
+    def actions() -> list[str]:
+        return [entry["action"] for entry in client.get("/actions", headers=OWNER).json()]
+
     wait_until(lambda: summaries(client)[0]["online"] is False)
-    actions = [entry["action"] for entry in client.get("/actions", headers=OWNER).json()]
-    assert actions[:2] == ["agent.disconnected", "agent.connected"]
+    # The hub writes the audit line just after it marks the device offline.
+    wait_until(lambda: actions()[0] == "agent.disconnected")
+    assert actions()[:2] == ["agent.disconnected", "agent.connected"]
 
 
 @pytest.mark.parametrize("who", ["wrong token", "other device's token", "app", "owner"])

@@ -39,6 +39,10 @@ def errors(*codes: int) -> dict[int | str, dict[str, Any]]:
         403: "Signed in, but not allowed to do this",
         404: "No such device, or no report yet",
         409: "That device is already paired",
+        410: "The confirmation expired; ask again",
+        502: "The agent answered, but could not do it",
+        503: "The device is offline: its agent is not connected",
+        504: "The agent did not answer in time",
     }
     return {code: {"model": ErrorResponse, "description": meaning[code]} for code in codes}
 

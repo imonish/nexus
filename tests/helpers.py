@@ -3,6 +3,7 @@
 import time
 from collections.abc import Callable
 from pathlib import Path
+from typing import Any
 
 from fastapi.testclient import TestClient
 from pydantic import SecretStr
@@ -14,11 +15,12 @@ SECRET = "s" * 40
 OWNER = {"Authorization": f"Bearer {SECRET}"}
 
 
-def hub_settings(folder: Path, secret: str = SECRET) -> Settings:
+def hub_settings(folder: Path, secret: str = SECRET, **overrides: Any) -> Settings:
     return Settings(
         _env_file=None,
         pairing_secret=SecretStr(secret),
         database_url=f"sqlite:///{(folder / 'nexus.db').as_posix()}",
+        **overrides,
     )
 
 

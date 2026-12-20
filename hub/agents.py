@@ -1,6 +1,7 @@
 """The WebSocket that laptop and phone agents send their status to (NX-203, NX-304).
 
-Each report is saved in SQLite and pushed to every app watching /ws/live.
+Each report is saved in SQLite and pushed to every app watching /ws/live. Since Day 4 the
+hub also sends commands down this connection, and the agent's answers come back on it.
 """
 
 import asyncio
@@ -11,7 +12,7 @@ from pydantic import ValidationError
 
 from hub.auth import client_address, identify
 from hub.database import utc_now
-from hub.protocol import DEVICE_HEADER, StatusReport
+from hub.protocol import AGENT_MESSAGE_ADAPTER, DEVICE_HEADER, CommandResult
 from hub.schemas import LivePresence, LiveStatus
 
 logger = logging.getLogger("nexus.hub.agents")
@@ -38,6 +39,7 @@ async def agent_socket(websocket: WebSocket) -> None:
     await websocket.accept()
     if state.presence.connected(device_id, websocket):
         state.feed.publish(LivePresence(device_id=device_id, online=True, at=utc_now()))
+    state.commands.attach(device_id, websocket)
     logger.info("Agent %s connected from %s", device_id, address)
     await asyncio.to_thread(
         state.store.log, device_id, "agent.connected", device_id, detail=f"from {address}"
@@ -46,11 +48,14 @@ async def agent_socket(websocket: WebSocket) -> None:
         while True:
             message = await websocket.receive_text()
             try:
-                report = StatusReport.model_validate_json(message)
+                report = AGENT_MESSAGE_ADAPTER.validate_json(message)
             except ValidationError as exc:
                 logger.warning(
                     "Ignored a bad message from %s: %d problem(s)", device_id, exc.error_count()
                 )
+                continue
+            if isinstance(report, CommandResult):
+                state.commands.resolve(device_id, report)
                 continue
             received_at = utc_now()
             try:
@@ -76,7 +81,12 @@ async def agent_socket(websocket: WebSocket) -> None:
     except (WebSocketDisconnect, RuntimeError):  # RuntimeError: the hub closed it already
         pass
     finally:
+        state.commands.detach(device_id, websocket)
         if state.presence.disconnected(device_id, websocket):
             state.feed.publish(LivePresence(device_id=device_id, online=False, at=utc_now()))
         logger.info("Agent %s disconnected", device_id)
-        await asyncio.to_thread(state.store.log, device_id, "agent.disconnected", device_id)
+        # shield: if this handler is being cancelled (the server is closing the socket),
+        # the audit line is still written in the background instead of being lost.
+        await asyncio.shield(
+            asyncio.to_thread(state.store.log, device_id, "agent.disconnected", device_id)
+        )

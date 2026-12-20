@@ -1,19 +1,48 @@
-"""The messages agents send to the hub, shared by both sides.
+"""The messages agents and the hub send each other, shared by both sides.
 
-Agents build these Pydantic models and send them as JSON; the hub parses the JSON back
-into the same models. Because both sides import this one file, a field cannot be renamed
-on one side only. The Android agent (TypeScript, Sprint 2) will mirror these fields.
+Agent -> hub: a StatusReport every few seconds, and a CommandResult for each command.
+Hub -> agent (Day 4): commands such as "list processes" or "close this process".
+
+Both sides build these Pydantic models and send them as JSON over one WebSocket. Because
+both import this one file, a field cannot be renamed on one side only. The Android agent
+(TypeScript, Sprint 2) will mirror these fields.
 """
 
 from datetime import datetime
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, StringConstraints, TypeAdapter
 
 # HTTP header in which an agent says which device it is; its pairing token proves it.
 DEVICE_HEADER = "X-Nexus-Device"
 # Device ids: lowercase letters, digits and dashes, e.g. "legion", "yoga", "phone".
 DEVICE_ID_PATTERN = r"^[a-z0-9][a-z0-9-]{0,31}$"
+# Names of the apps an agent may open (its AGENT_APPS list), e.g. "notepad", same shape.
+APP_NAME_PATTERN = DEVICE_ID_PATTERN
+AppName = Annotated[str, StringConstraints(pattern=APP_NAME_PATTERN)]
+
+# Processes Nexus never closes, checked by the hub and again by the agent: Windows needs
+# them, and closing one can crash or log out the laptop. Lower case.
+PROTECTED_PROCESSES = frozenset(
+    {
+        "system",
+        "secure system",
+        "registry",
+        "memory compression",
+        "memcompression",  # its name on Windows 11
+        "smss.exe",
+        "csrss.exe",
+        "wininit.exe",
+        "winlogon.exe",
+        "services.exe",
+        "lsass.exe",
+        "lsaiso.exe",
+        "svchost.exe",
+        "dwm.exe",
+        "fontdrvhost.exe",
+        "tailscaled.exe",  # Nexus itself reaches the laptop through Tailscale
+    }
+)
 
 
 class BatteryStatus(BaseModel):
@@ -52,3 +81,51 @@ class StatusReport(BaseModel):
     system: SystemStatus
     process_count: int = Field(ge=0)  # every running process
     top_processes: list[ProcessInfo]  # only the busiest few, highest CPU first
+    # The apps this agent may open (its AGENT_APPS names), so the phone can show buttons.
+    apps: list[str] = Field(default_factory=list)
+
+
+# ---- commands (hub -> agent) and their results (agent -> hub), Day 4 -------------
+
+
+class _Command(BaseModel):
+    type: Literal["command"] = "command"
+    id: str = Field(min_length=1, max_length=64)  # the result carries the same id back
+
+
+class ListProcessesCommand(_Command):
+    action: Literal["list_processes"] = "list_processes"
+
+
+class KillProcessCommand(_Command):
+    action: Literal["kill_process"] = "kill_process"
+    pid: int = Field(ge=1)
+    # The agent checks that the PID still belongs to this name: Windows reuses PIDs, and
+    # the list the owner looked at may be a minute old.
+    name: str = Field(min_length=1, max_length=260)
+
+
+class OpenAppCommand(_Command):
+    action: Literal["open_app"] = "open_app"
+    app: AppName  # a name from the agent's AGENT_APPS list, never a path or a command line
+
+
+AgentCommand = Annotated[
+    ListProcessesCommand | KillProcessCommand | OpenAppCommand, Field(discriminator="action")
+]
+
+
+class CommandResult(BaseModel):
+    """The agent's answer to one command."""
+
+    type: Literal["result"] = "result"
+    id: str = Field(min_length=1, max_length=64)
+    ok: bool
+    message: str = ""  # one line for a person, e.g. "Closed notepad.exe (PID 4321)"
+    processes: list[ProcessInfo] | None = None  # the answer to list_processes
+
+
+AgentMessage = Annotated[StatusReport | CommandResult, Field(discriminator="type")]
+
+COMMAND_ADAPTER: TypeAdapter[AgentCommand] = TypeAdapter(AgentCommand)
+AGENT_MESSAGE_ADAPTER: TypeAdapter[AgentMessage] = TypeAdapter(AgentMessage)

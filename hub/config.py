@@ -47,6 +47,10 @@ class Settings(BaseSettings):
     database_url: str = "sqlite:///./data/nexus.db"
     # Status reports older than this are deleted. One laptop sends ~17,000 a day.
     status_retention_hours: int = Field(default=24, ge=1)
+    # Day 4: a risky action (closing a process) waits this long for its confirmation.
+    action_confirm_seconds: float = Field(default=60, gt=0)
+    # How long the hub waits for an agent to answer a command.
+    command_timeout_seconds: float = Field(default=10, gt=0)
     log_level: LogLevel = "INFO"
 
     @field_validator("piper_voice")
