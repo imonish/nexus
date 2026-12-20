@@ -1,0 +1,114 @@
+"""The hub's SQLite tables (NX-301): devices, status and actions_log.
+
+Each class is a Pydantic model and a database table at once (SQLModel), so a row is
+type-checked like every other model in the project. Access goes through SQLAlchemy, so moving
+to Postgres later means changing DATABASE_URL, not this code.
+
+SQLite stores datetimes without a time zone. The hub always writes UTC, and `as_utc` puts
+the zone back when a row is read.
+"""
+
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
+
+from sqlalchemy import Engine, Index, event
+from sqlalchemy.engine import make_url
+from sqlmodel import Field, SQLModel, create_engine
+
+from hub.config import REPO_ROOT
+
+
+def utc_now() -> datetime:
+    return datetime.now(UTC)
+
+
+def as_utc(moment: datetime) -> datetime:
+    """A datetime read back from SQLite, with its UTC zone restored."""
+    return moment if moment.tzinfo else moment.replace(tzinfo=UTC)
+
+
+class Device(SQLModel, table=True):
+    """A paired device. The hub keeps only a hash of its token, never the token itself."""
+
+    __tablename__ = "devices"
+
+    id: str = Field(primary_key=True, max_length=32)  # e.g. "legion", "yoga", "phone-app"
+    kind: str = Field(max_length=16)  # "laptop" and "phone" run agents; "app" reads data
+    token_hash: str = Field(max_length=64)  # SHA-256 of the token, in hex
+    created_at: datetime
+    last_seen: datetime | None = None  # when its latest status report arrived
+
+
+class StatusRecord(SQLModel, table=True):
+    """One status report. The main numbers get their own columns for charts and queries;
+    the full report is kept as JSON so nothing is lost."""
+
+    __tablename__ = "status"
+    __table_args__ = (Index("ix_status_device_received", "device_id", "received_at"),)
+
+    id: int | None = Field(default=None, primary_key=True)
+    device_id: str = Field(foreign_key="devices.id", ondelete="CASCADE")
+    received_at: datetime = Field(index=True)  # the hub's clock
+    collected_at: datetime  # the agent's clock
+    cpu_percent: float
+    ram_percent: float
+    disk_percent: float
+    battery_percent: float | None = None
+    plugged_in: bool | None = None
+    report_json: str
+
+
+class ActionLog(SQLModel, table=True):
+    """The audit log: who did what, to which device, and how it ended."""
+
+    __tablename__ = "actions_log"
+
+    id: int | None = Field(default=None, primary_key=True)
+    at: datetime = Field(index=True)
+    actor: str = Field(max_length=40)  # "owner", a device id, or whoever tried and failed
+    action: str = Field(max_length=40)  # e.g. "device.registered", "agent.refused"
+    # No foreign key: the log must outlive a removed device.
+    device_id: str | None = Field(default=None, max_length=40)
+    result: str = Field(max_length=16)  # "ok", "refused" or "error"
+    detail: str = ""
+
+
+def resolve_database_url(database_url: str) -> str:
+    """Make a relative SQLite path relative to the repo root, not to the current folder."""
+    url = make_url(database_url)
+    if url.get_backend_name() != "sqlite" or url.database in (None, "", ":memory:"):
+        return database_url
+    path = Path(url.database)
+    if not path.is_absolute():
+        path = REPO_ROOT / path
+    # Written by hand: SQLAlchemy's own renderer percent-encodes "C:\" on Windows.
+    query = "&".join(f"{key}={value}" for key, value in url.query.items())
+    return f"sqlite:///{path.resolve().as_posix()}" + (f"?{query}" if query else "")
+
+
+def _sqlite_settings(connection: Any, _record: Any) -> None:
+    cursor = connection.cursor()
+    cursor.execute("PRAGMA foreign_keys=ON")  # SQLite ignores foreign keys unless asked
+    cursor.execute("PRAGMA journal_mode=WAL")  # readers do not wait for the writer
+    cursor.close()
+
+
+def make_engine(database_url: str) -> Engine:
+    """A database engine. Nothing is opened until the first query."""
+    url = resolve_database_url(database_url)
+    if not url.startswith("sqlite"):
+        return create_engine(url)
+    # The hub uses the database from several threads (asyncio.to_thread), so SQLite's
+    # one-thread check is switched off; SQLAlchemy's pool hands out one connection per thread.
+    engine = create_engine(url, connect_args={"check_same_thread": False})
+    event.listen(engine, "connect", _sqlite_settings)
+    return engine
+
+
+def create_tables(engine: Engine) -> None:
+    """Create the folder and any missing tables. Existing tables and rows are left alone."""
+    database = engine.url.database
+    if engine.url.get_backend_name() == "sqlite" and database and database != ":memory:":
+        Path(database).parent.mkdir(parents=True, exist_ok=True)
+    SQLModel.metadata.create_all(engine)

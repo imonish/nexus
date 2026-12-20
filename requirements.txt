@@ -9,6 +9,9 @@ fastapi==0.168.3
 uvicorn[standard]==0.58.0
 httpx==0.29.0
 
+# Database: SQLite through SQLModel (Pydantic + SQLAlchemy)
+sqlmodel==0.0.51
+
 # Dev tools
 pytest==9.2.0
 ruff==0.17.8

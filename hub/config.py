@@ -9,7 +9,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
-from pydantic import SecretStr, field_validator
+from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -45,6 +45,8 @@ class Settings(BaseSettings):
     # SecretStr hides the value in logs and error messages.
     pairing_secret: SecretStr = SecretStr("change-me")
     database_url: str = "sqlite:///./data/nexus.db"
+    # Status reports older than this are deleted. One laptop sends ~17,000 a day.
+    status_retention_hours: int = Field(default=24, ge=1)
     log_level: LogLevel = "INFO"
 
     @field_validator("piper_voice")

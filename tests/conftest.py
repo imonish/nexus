@@ -1,10 +1,31 @@
-"""Shared test data."""
+"""Shared test data and a hub on a throwaway database."""
 
-from datetime import UTC, datetime
+from collections.abc import Iterator
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
 
 import pytest
+from fastapi.testclient import TestClient
 
+from hub.main import create_app
 from hub.protocol import BatteryStatus, ProcessInfo, StatusReport, SystemStatus
+from hub.store import Store
+from tests.helpers import hub_settings
+
+
+@pytest.fixture
+def client(tmp_path: Path) -> Iterator[TestClient]:
+    """A running hub (lifespan included, so its tables exist) on its own SQLite file."""
+    with TestClient(create_app(hub_settings(tmp_path))) as test_client:
+        yield test_client
+
+
+@pytest.fixture
+def store(tmp_path: Path) -> Store:
+    store = Store.from_settings(hub_settings(tmp_path))
+    store.create_tables()
+    store.retention = timedelta(hours=24)
+    return store
 
 
 @pytest.fixture
