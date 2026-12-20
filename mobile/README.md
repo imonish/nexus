@@ -3,46 +3,44 @@
 The Expo / React Native (TypeScript) phone app: the one remote control for Nexus. It reaches
 the hub only over Tailscale. On the Android phone it is also the **phone agent** (Day 6).
 
-**Version 1 (Day 5)** has four screens:
+**Version 2 (Day 6 evening): the owner's own UI.** Expo Router, glass design, five themes, tabs
+Home / Assistant / Basket / Life / More, plus device detail, Find my phone, Reports and Activity.
+It was designed on demo data; under it sit our tested hub parts (ADR-010):
 
-| Screen | What it does | Ticket |
+| Feature | Data | Ticket |
 |---|---|---|
-| Connect | Hub address, this app's device id and token. Tests them with `GET /devices` before saving. | NX-503 |
-| Choose a PIN | 4 to 8 digits, typed twice; one repeated digit (`1111`) is refused. | NX-504 |
-| Devices | One card per laptop/phone: online dot, battery, CPU and RAM bars, last report. Live. | NX-501 |
-| Task manager | Every process of a laptop, sort by CPU/memory/name, search by name or PID, **Close** button, buttons for the laptop's allowed apps. | NX-502 |
+| Devices (Home, device detail): battery, CPU, RAM, uptime, live | real hub | NX-501, NX-601 |
+| Task manager, Close app (PIN, then the hub's confirmation) | real hub | NX-502 |
+| Open app (the laptop's allowed apps) | real hub | NX-502 |
+| Find my phone: map (OpenStreetMap, no API key) and Ring | real hub | NX-602, NX-603 |
+| Background report every ~15 min with the app closed | real hub | NX-604 |
+| Lock, Shut down, Scenes | not in the hub yet: the app says so | later |
+| Assistant, Basket, Life, Reports, Activity | demo data, with a "Demo data · real on Day N" note | Days 7–14 |
 
-**Day 6, the phone agent.** Paired as kind `phone`, the app on the phone also reports itself:
-battery and charging (NX-601) and its location (NX-602), every minute and when the charger
-changes. Each phone gets a card with a map (OpenStreetMap) and **Open in Maps**. **Ring**
-(NX-603) asks for the PIN, then the phone plays a loud alarm and vibrates for 30 s, with a
-full-screen **Stop ringing**. Background reports when the app is closed (NX-604) run in our own
-app build (see "Build the Android app" below); Expo Go cannot run them, and the app says so at
-the top of the Devices screen. A background report has battery but no location: we ask only
-for "while using the app" location, on purpose (privacy).
+**Pairing.** Hub address (e.g. `http://100.97.141.3:8000`), device id and token from
+`scripts\pair_device.py phone --kind phone` on the Legion. The app checks them with `GET /me`
+before saving, and keeps the token only in secure storage (Android Keystore), never in React
+state. "Use demo mode" runs everything on sample data with no hub.
 
-Every control action (Close, Open app, Ring) asks for the PIN first. Closing a process is also a
-**risky action** on the hub: the hub answers "needs confirmation", the PIN sheet is that
-confirmation, and only then does the app call `POST /actions/{id}/confirm` (ADR-007, ADR-008).
+**Privacy.** Location is "while using the app" only. The owner's design asked for "Allow all the
+time"; that was removed on purpose, so a background report has battery but no place.
 
 ## Files
 
 ```
-App.tsx              screen flow: connect -> PIN -> devices <-> task manager
-src/types.ts         the hub's JSON shapes (mirror of hub/schemas.py)
-src/logic.ts         pure helpers: address check, labels, sorting, live messages, PIN rules
-src/api.ts           HubClient: REST calls with the token in headers, clear error messages
-src/live.ts          useLiveDevices: /ws/live on the phone (reconnects), polling in a browser
-src/storage.ts       connection + PIN in SecureStore (Android Keystore); localStorage on web
-src/pin.ts           salted SHA-256 PIN hash; 5 wrong tries -> 30 s lock
-src/ui.tsx           colours and small shared components
-src/SetupScreens.tsx, DevicesScreen.tsx, ProcessesScreen.tsx, ConfirmSheet.tsx
-src/phoneAgent.ts    Day 6: the phone agent (/ws/agent, reports, answers "ring")
-src/phoneStatus.ts   reads battery, model and location
-src/ringer.ts        the alarm sound + vibration (assets/ring.wav, our own sound)
-src/PhoneCard.tsx, PlaceMap.tsx (+ .web.tsx)   phone card with map and Ring
-src/background.ts    NX-604 background task (own build only)
-src/__tests__/       jest tests (logic, PIN, API client, phone, background)
+app/                       screens (Expo Router): (tabs)/, device/[id], find-phone, pairing, ...
+components/                the owner's UI kit and screen parts
+lib/api/client.ts          ApiClient interface; picks the demo hub or the real hub
+lib/api/real.ts            the real hub: devices, processes, actions, location; later features -> demo
+lib/api/mock.ts            the demo hub (sample data)
+lib/hub/types.ts           the hub's JSON shapes (mirror of hub/schemas.py)
+lib/hub/client.ts          HubClient: REST calls with the token in headers, clear errors
+lib/hub/adapter.ts         hub JSON <-> screen shapes (pure, tested)
+lib/hub/live.ts            /ws/live on the phone (headers, reconnects), polling in a browser
+lib/agent/phoneAgent.ts    Day 6 phone agent: /ws/agent, reports, answers "ring"
+lib/agent/reportTask.ts    NX-604 background task (own build only)
+lib/store/session.ts       pairing state; the token stays outside React
+__tests__/                 jest tests (adapter, hub client, logic, phone, background)
 ```
 
 ## Run it
@@ -50,12 +48,12 @@ src/__tests__/       jest tests (logic, PIN, API client, phone, background)
 ```powershell
 cd mobile
 npm install          # once
-npm test             # 37 jest tests
+npm test             # 32 jest tests
 npm run typecheck    # TypeScript check
+npm run lint         # ESLint + Prettier
 ```
 
-**In a browser on the Legion** (quickest way to try it): start the hub with the web preview
-allowed, then the app:
+**In a browser on the Legion:** start the hub with the web preview allowed, then the app:
 
 ```powershell
 $env:CORS_ORIGINS = "http://localhost:8081"; .\scripts\run_hub.ps1 -BindHost 127.0.0.1
@@ -74,30 +72,42 @@ Our own build is a normal Android app (`com.nexushub.app`) with the JavaScript p
 so it needs no dev server and can run the background task. It is built on the Legion.
 
 Needs once: Temurin JDK 17 and Android Studio (for the SDK in
-`%LOCALAPPDATA%\Android\Sdk`). The build also needs **NDK 27.1.12297006** and **CMake 3.22.1**.
-Gradle's own downloader hung on this network (0 bytes for hours); downloading the two zips from
+`%LOCALAPPDATA%\Android\Sdk`), **NDK 27.1.12297006** and **CMake 3.31.6**. Gradle's own
+downloader hung on this network (0 bytes for hours); downloading the zips from
 `dl.google.com/android/repository/`, checking their SHA-1 against Google's `repository2-3.xml`
-and unpacking them into `Sdk\ndk\27.1.12297006` and `Sdk\cmake\3.22.1` works.
+and unpacking them into `Sdk\ndk\27.1.12297006` and `Sdk\cmake\3.31.6` works.
+
+**Long paths.** The new UI's animation libraries (react-native-worklets, gesture handler) build
+C++ files whose paths pass Windows' 260-character limit. Two fixes are needed together:
+build from a short folder (a copy in `C:\nx\mobile`), and use CMake 3.31.6, whose Ninja (1.12)
+can use long paths (Windows' `LongPathsEnabled` is already on). CMake 3.22.1's Ninja cannot.
 
 ```powershell
-cd mobile; npx expo prebuild --platform android --no-install
+robocopy "C:\Users\imoni\OneDrive\Documents\New folder\mobile" C:\nx\mobile /MIR /XD android .cxx .expo /XF .env
 ```
 
 ```powershell
-$env:JAVA_HOME = "C:\Program Files\Eclipse Adoptium\jdk-17.0.21.10002-hotspot"; $env:ANDROID_HOME = "$env:LOCALAPPDATA\Android\Sdk"; cd android; .\gradlew.bat assembleRelease
+cd C:\nx\mobile; $env:CI = "1"; npx expo prebuild --platform android --clean --no-install
+```
+
+Then write `C:\nx\mobile\android\local.properties` with two lines, `sdk.dir=` (the SDK) and
+`cmake.dir=` (`Sdk\cmake\3.31.6`), and build:
+
+```powershell
+$env:JAVA_HOME = "C:\Program Files\Eclipse Adoptium\jdk-17.0.21.10002-hotspot"; $env:ANDROID_HOME = "$env:LOCALAPPDATA\Android\Sdk"; cd C:\nx\mobile\android; .\gradlew.bat assembleRelease
 ```
 
 - `android/` is generated from `app.json` and is not in git. Change native settings in
-  `app.json` (expo-build-properties), never in `android/` by hand. If `android\local.properties`
-  is missing, write `sdk.dir=` with the SDK path.
-- The APK is `android\app\build\outputs\apk\release\app-release.apk` (about 66 MB), signed with
+  `app.json` (expo-build-properties), never in `android/` by hand.
+- The APK is `android\app\build\outputs\apk\release\app-release.apk` (about 96 MB), signed with
   the template's debug key: fine for our own phone, not for the Play Store.
 - `usesCleartextTraffic` is on because the hub speaks plain `http://`; Tailscale encrypts it.
 - **R8 keep rules:** release builds shrink the code. R8 removed WorkManager's database class and
   the app crashed at start (`NoSuchMethodException: WorkDatabase_Impl.<init>`). The keep rules in
   `app.json` (`extraProguardRules`) fix it.
 - Install over USB: turn on USB debugging, then
-  `& "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe" install -r <apk>`. Crash log:
+  `& "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe" install -r <apk>`. On OnePlus, tap
+  **Install** on the phone when it asks (else `INSTALL_FAILED_VERIFICATION_FAILURE`). Crash log:
   `adb logcat -b crash`.
 
 ## On the phone (owner checklist, NX-503)

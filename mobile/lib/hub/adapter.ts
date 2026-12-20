@@ -1,0 +1,166 @@
+// Translates between the Nexus hub's JSON (lib/hub/types.ts, a mirror of hub/schemas.py) and
+// the shapes the screens use (lib/api/types.ts). Pure functions, tested in
+// __tests__/hubAdapter.test.ts. Keeping the translation here means the screens never change
+// when the hub's wire format does.
+
+import type {
+  ActionRequest,
+  ActionResult,
+  ActionType,
+  AppInfo,
+  Device,
+  Location,
+  ProcessInfo,
+} from '@/lib/api/types';
+
+import { isPhoneReport, laptopReport } from './logic';
+import type {
+  ActionRequest as HubActionRequest,
+  ActionResponse,
+  DeviceSummary,
+  ProcessInfo as HubProcessInfo,
+} from './types';
+
+/** How long Ring plays on the phone: the alarm screen says "about a minute". */
+export const RING_SECONDS = 60;
+
+/** Laptops and phones become cards. "app" devices (a browser, this app) are clients, not machines. */
+export function toDevice(summary: DeviceSummary): Device | null {
+  if (summary.kind === 'app') return null;
+  const laptop = laptopReport(summary);
+  const phone = isPhoneReport(summary.status) ? summary.status : null;
+
+  let battery: Device['battery'] = null;
+  if (laptop?.system.battery) {
+    battery = {
+      percent: Math.round(laptop.system.battery.percent),
+      charging: laptop.system.battery.plugged_in,
+    };
+  } else if (phone?.battery) {
+    battery = {
+      percent: Math.round(phone.battery.percent),
+      charging: phone.battery.state === 'charging' || phone.battery.state === 'full',
+    };
+  }
+
+  return {
+    id: summary.device_id,
+    name: summary.device_id,
+    kind: summary.kind,
+    online: summary.online,
+    battery,
+    cpu_percent: laptop ? laptop.system.cpu_percent : null,
+    ram_percent: laptop ? laptop.system.ram_percent : null,
+    uptime_s: laptop ? laptop.system.uptime_seconds : null,
+    last_seen: summary.last_seen ?? summary.created_at ?? new Date(0).toISOString(),
+  };
+}
+
+export function toDevices(summaries: DeviceSummary[]): Device[] {
+  return summaries
+    .map(toDevice)
+    .filter((device): device is Device => device !== null)
+    .sort((a, b) => Number(b.online) - Number(a.online) || a.id.localeCompare(b.id));
+}
+
+/** Where a phone last said it was. Null if it never shared a place. */
+export function toLocation(summary: DeviceSummary): Location | null {
+  if (!isPhoneReport(summary.status) || !summary.status.location) return null;
+  const where = summary.status.location;
+  return {
+    lat: where.latitude,
+    lng: where.longitude,
+    accuracy_m: Math.max(1, Math.round(where.accuracy_m ?? 50)),
+    updated_at: where.located_at,
+  };
+}
+
+export function toProcess(process: HubProcessInfo): ProcessInfo {
+  return {
+    pid: process.pid,
+    name: process.name,
+    cpu_percent: process.cpu_percent,
+    mem_mb: process.memory_mb,
+  };
+}
+
+/** The apps a laptop allows Nexus to start (AGENT_APPS on the laptop), from its last report. */
+export function toApps(summary: DeviceSummary): AppInfo[] {
+  return (laptopReport(summary)?.apps ?? []).map((name) => ({ id: name, name }));
+}
+
+/** The actions our hub can do today. Lock, shut down and scenes come later. */
+const SUPPORTED: ReadonlySet<ActionType> = new Set(['close_app', 'open_app', 'ring']);
+
+const LATER: Record<string, string> = {
+  lock: 'Locking a laptop',
+  shutdown: 'Shutting down a laptop',
+  scene: 'Scenes',
+};
+
+export function isSupportedAction(request: ActionRequest): boolean {
+  return SUPPORTED.has(request.type);
+}
+
+/** "Locking a laptop isn't in Nexus yet. It comes in a later version." */
+export function unsupportedMessage(request: ActionRequest): string {
+  return `${LATER[request.type] ?? 'This action'} isn't in Nexus yet. It comes in a later version.`;
+}
+
+function text(params: Record<string, unknown> | undefined, key: string): string | null {
+  const value = params?.[key];
+  return typeof value === 'string' && value.trim() !== '' ? value : null;
+}
+
+/** The screens' request -> the hub's request body. Null if the hub can't do it. */
+export function toHubAction(request: ActionRequest): HubActionRequest | null {
+  switch (request.type) {
+    case 'close_app': {
+      const pid = request.params?.pid;
+      const name = text(request.params, 'name');
+      return typeof pid === 'number' && name ? { action: 'kill_process', pid, name } : null;
+    }
+    case 'open_app': {
+      const app = text(request.params, 'app_id');
+      return app ? { action: 'open_app', app } : null;
+    }
+    case 'ring':
+      return { action: 'ring_phone', seconds: RING_SECONDS };
+    default:
+      return null;
+  }
+}
+
+/** The question the PIN sheet asks before anything is sent, e.g. "Close chrome.exe on legion?" */
+export function describeAction(deviceId: string, request: ActionRequest): string {
+  const name = text(request.params, 'name');
+  switch (request.type) {
+    case 'close_app':
+      return `Close ${name ?? 'this app'} on ${deviceId}?`;
+    case 'open_app':
+      return `Open ${name ?? text(request.params, 'app_id') ?? 'this app'} on ${deviceId}?`;
+    case 'ring':
+      return `Ring ${deviceId}? It plays a loud sound for about a minute.`;
+    case 'lock':
+      return `Lock ${deviceId}?`;
+    case 'shutdown':
+      return `Shut down ${deviceId}?`;
+    case 'scene':
+      return `Run this scene on ${deviceId}?`;
+  }
+}
+
+/** The hub's answer -> the screens' result. A cancelled action reads as failed, with its reason. */
+export function toActionResult(response: ActionResponse): ActionResult {
+  const status: ActionResult['status'] =
+    response.state === 'needs_confirmation'
+      ? 'needs_confirmation'
+      : response.state === 'done'
+        ? 'done'
+        : 'failed';
+  return {
+    action_id: response.action_id,
+    status,
+    message: response.message || response.summary,
+  };
+}

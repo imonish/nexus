@@ -403,3 +403,41 @@ Goal: the phone reports itself and can be found when lost.
    has the feature; screens for later days stay on demo data. Google Maps is swapped for our
    OpenStreetMap map (no API key).
 2. **Day 7:** MCP and the brain: the small LLM on Ollama calls tools on the hub.
+
+## Day 6 evening (2026-12-20): the owner's new app UI (branch `feat/new-ui`)
+
+The owner designed his own app UI (glass design, five themes, Home / Assistant / Basket / Life /
+More). It is now `mobile/`, with our tested hub parts underneath (ADR-010 to write):
+
+- **Real hub:** devices, task manager, close app (PIN + hub confirmation), open app, Find my phone
+  (map + Ring), the phone agent and the background report.
+- **Demo data, labelled "Demo data · real on Day N":** Assistant, Basket, Life, Reports, Activity.
+  Lock, Shut down and Scenes say they come in a later version.
+- **Map:** OpenStreetMap in a web view instead of Google Maps (no API key).
+- **Pairing:** hub address + device id + token, checked with `GET /me`.
+- **Privacy kept:** "while using the app" location only (the design asked for "all the time").
+
+### Verified tonight
+
+- Typecheck clean; 32 jest tests pass (new: `hubAdapter.test.ts`).
+- New APK built (96 MB) and installed over USB; it opens with no crash.
+- Phone paired with the new app: hub log shows `GET /me`, `/ws/live` and the phone agent on
+  `/ws/agent` from the phone.
+
+### Bugs found and fixed tonight
+
+- **Build failed: paths longer than 260 characters** (react-native-worklets, gesture handler).
+  Fixed by building from a short copy (`C:\nx\mobile`) with CMake 3.31.6 (Ninja 1.12, long-path
+  aware). A `subst` drive letter did not help: Node resolves the real path.
+- **Image-picker plugin blocked the microphone** (`microphonePermission: false` removed
+  RECORD_AUDIO) that the assistant's hold-to-talk needs. Removed that line.
+- **OnePlus refused the USB install** (`INSTALL_FAILED_VERIFICATION_FAILURE`) until the owner tapped
+  Install on the phone.
+
+### Not checked yet (tomorrow)
+
+- On the phone: real laptops on Home, the map in Find my phone (no longer white?), Ring, and
+  closing an app with the PIN.
+- 8 ESLint errors remain in two of the owner's files (voice recorder, reminders); not touched.
+- Then: ADR-010, `docs/project-context.md`, merge `feat/new-ui` into `main`, and Day 7.
+

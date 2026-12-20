@@ -1,0 +1,101 @@
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+
+import { queryKeys } from '@/lib/api/queryKeys';
+import type { BasketItem, BasketPatch, CheckIn, RoutineInput, UploadFile } from '@/lib/api/types';
+
+import { useApi } from './useApi';
+
+/**
+ * Write hooks. After a change they refresh the lists that show it (and the
+ * reports, whose totals depend on it), so every screen stays in step.
+ */
+
+function useInvalidate() {
+  const queryClient = useQueryClient();
+  return (...keys: (readonly unknown[])[]) =>
+    Promise.all(keys.map((queryKey) => queryClient.invalidateQueries({ queryKey })));
+}
+
+export function useAddBasketPhoto() {
+  const api = useApi();
+  const invalidate = useInvalidate();
+  return useMutation({
+    mutationFn: (input: { kind: 'meal' | 'receipt'; image: UploadFile }) =>
+      api.addBasketImage(input),
+    onSuccess: () => invalidate(queryKeys.allBasket(), queryKeys.allReports()),
+  });
+}
+
+export function useAddBasketNote() {
+  const api = useApi();
+  const invalidate = useInvalidate();
+  return useMutation({
+    mutationFn: (text: string) => api.addBasketNote(text),
+    onSuccess: () => invalidate(queryKeys.allBasket(), ['notes']),
+  });
+}
+
+export function useUpdateBasketItem() {
+  const api = useApi();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, patch }: { id: string; patch: BasketPatch }) =>
+      api.updateBasketItem(id, patch),
+    onSuccess: (item) => {
+      // Swap the edited item into every cached list straight away, then refresh totals.
+      queryClient.setQueriesData<BasketItem[]>({ queryKey: queryKeys.allBasket() }, (items) =>
+        items?.map((entry) => (entry.id === item.id ? item : entry)),
+      );
+      void queryClient.invalidateQueries({ queryKey: queryKeys.allReports() });
+      void queryClient.invalidateQueries({ queryKey: ['notes'] });
+    },
+  });
+}
+
+/**
+ * Answers a check-in. The answer shows at once (optimistic update) and is
+ * rolled back if the hub says no.
+ */
+export function useAnswerCheckin(date: string) {
+  const api = useApi();
+  const queryClient = useQueryClient();
+  const key = queryKeys.checkins(date);
+  return useMutation({
+    mutationFn: ({ id, answer }: { id: string; answer: 'yes' | 'no' }) =>
+      api.answerCheckin(id, answer),
+    onMutate: async ({ id, answer }) => {
+      await queryClient.cancelQueries({ queryKey: key });
+      const previous = queryClient.getQueryData<CheckIn[]>(key);
+      queryClient.setQueryData<CheckIn[]>(key, (list) =>
+        list?.map((checkin) => (checkin.id === id ? { ...checkin, answer } : checkin)),
+      );
+      return { previous };
+    },
+    onError: (_error, _vars, context) => {
+      if (context?.previous) queryClient.setQueryData(key, context.previous);
+    },
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.allCheckins() });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.allReports() });
+    },
+  });
+}
+
+export function useSaveRoutine() {
+  const api = useApi();
+  const invalidate = useInvalidate();
+  return useMutation({
+    mutationFn: ({ id, input }: { id?: string; input: RoutineInput }) =>
+      id ? api.updateRoutine(id, input) : api.createRoutine(input),
+    onSuccess: () => invalidate(queryKeys.routines(), queryKeys.allCheckins()),
+  });
+}
+
+export function useDeleteRoutine() {
+  const api = useApi();
+  const invalidate = useInvalidate();
+  return useMutation({
+    mutationFn: (id: string) => api.deleteRoutine(id),
+    onSuccess: () => invalidate(queryKeys.routines(), queryKeys.allCheckins()),
+  });
+}
