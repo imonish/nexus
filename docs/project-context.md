@@ -451,7 +451,7 @@ Yoga, phone test, demo clip).
 | NX-601 Phone battery and charging status to hub (1 h, P0) | ✅ tested on the OnePlus (90 %, on battery) |
 | NX-602 Location to hub, shown on a map in the app (2 h, P0) | ✅ within 13 m, OpenStreetMap map + "Open in Maps" |
 | NX-603 Ring my phone: loud sound on command from a laptop (1.5 h, P0) | ✅ rung from the Legion; heard; Stop worked |
-| NX-604 Background updates when the app is closed (1.5 h, P1) | 🟡 code ready (`mobile/src/background.ts`); blocked: needs our own app build |
+| NX-604 Background updates when the app is closed (1.5 h, P1) | ✅ our own release APK; with the app closed the phone sent a background report by itself |
 
 **Design (ADR-009):** new device kind `phone` = the Nexus app on the Android phone; it reports
 itself *and* reads/controls with one token (`app` stays control-only, e.g. a browser; `laptop`
@@ -479,6 +479,24 @@ builds. Browser test with a pretend phone (throwaway `test-phone`, removed). Rea
 Tailscale: paired as `phone`, reports arrive, the Legion rang it. Fixed: background modules
 could crash Expo Go at start (now lazy, with a test).
 
+**NX-604, our own build (evening of Day 6):** owner chose a local build. Installed (owner OK):
+Temurin JDK 17.0.21 and Android Studio 2026.2.3; SDK in `%LOCALAPPDATA%\Android\Sdk` (platform
+37, build-tools 36 and 37). NDK 27.1.12297006 and CMake 3.22.1 were downloaded by hand from
+dl.google.com (Gradle's downloader hung at 0 bytes), SHA-1 checked. `app.json`: package
+`com.nexushub.app`, blocked permissions (record audio, overlay, old storage), expo-build-properties
+with `usesCleartextTraffic` and R8 keep rules for WorkManager (the first release APK crashed at
+start: R8 removed `WorkDatabase_Impl`'s constructor; found with `adb logcat -b crash` over USB).
+`npx expo prebuild` makes `android/` (git-ignored); `gradlew assembleRelease` makes a 66 MB APK.
+Installed over USB with adb, paired again as `phone` (the owner made a new token). With the app
+closed 20 min, `POST /agent/report` arrived with `background: true` (battery, no location: we
+only ask "while using the app"). Known gap: the map is white in the release app.
+
+**Owner's new UI (received end of Day 6):** a full Expo Router app (glass design, five themes,
+tabs Home / Assistant / Basket / Life / More, TanStack Query, zustand, a mock hub) built in
+another chat against a planned `/api/v1` API, with Google Maps. Plan agreed: it becomes
+`mobile/`, real hub where the feature exists (devices, processes, actions, ring, phone reports),
+demo data marked "coming soon" for later days, OpenStreetMap instead of Google Maps.
+
 ## 12. Where things stand now (2026-12-20, end of Day 6)
 
 - **Location:** the project is in `OneDrive\Documents\New folder` on the Legion (a short path,
@@ -488,13 +506,15 @@ could crash Expo Go at start (now lazy, with a test).
   (`legion` was paired again under ADR-005). Git ignores it; OneDrive uploads it.
 - **`.venv`** (~1.3 GB, with the AI packages and `sqlmodel`) is inside the project. OneDrive
   uploads it too. Database: `data/nexus.db`.
-- Phone app: `mobile/` with its `node_modules` (Node.js v26 is installed). Runs on the OnePlus 11
-  in Expo Go: start the hub (`run_hub.ps1`), the agent, then in `mobile/`
-  `$env:REACT_NATIVE_PACKAGER_HOSTNAME="100.97.141.3"; npx expo start`, and open
-  `exp://100.97.141.3:8081` in Expo Go. Hub address in the app: `http://100.97.141.3:8000`.
-  `phone` (kind phone) is paired and is what the phone uses now; its token lives only on the
-  phone. The old `phone-app` and the test `browser` device were unpaired at the end of Day 6;
-  paired now: `legion` (laptop) and `phone` (phone).
+- Phone app: `mobile/` with its `node_modules` (Node.js v26 is installed). The OnePlus 11 now
+  runs **our own release build** (`com.nexushub.app`, the "Nexus" icon; build steps in
+  `mobile/README.md`), not Expo Go. Hub address in the app: `http://100.97.141.3:8000`.
+  `phone` (kind phone) is paired (re-paired with a new token on Day 6 evening); its token lives
+  only on the phone. Expo Go still works for quick tests: in `mobile/`
+  `$env:REACT_NATIVE_PACKAGER_HOSTNAME="100.97.141.3"; npx expo start`, open
+  `exp://100.97.141.3:8081`. USB debugging is on for adb. The old `phone-app` and the test
+  `browser` device were unpaired at the end of Day 6; paired now: `legion` (laptop) and `phone`
+  (phone).
 - **Tailscale:** installed on the Legion (Tailscale name `nova`, 100.97.141.3) and the phone
   (`oneplus-11`, 100.126.219.50), same account. Firewall rule "Nexus Hub (Tailscale only)"
   allows TCP 8000 and 8081 from 100.64.0.0/10 on the Tailscale adapter. The Yoga is not on it yet.
@@ -516,16 +536,16 @@ could crash Expo Go at start (now lazy, with a test).
    `install_agent_task.ps1`).
 4. **Optional on the Legion:** `.\scripts\install_agent_task.ps1` so its agent starts at logon.
 5. **Tracker:** NX-102, NX-103, NX-105, NX-201 to NX-205, NX-301 to NX-305, NX-401 to NX-404
-   NX-501 to NX-505 and NX-601 to NX-603 are Done; NX-101, NX-104 and NX-405 stay open until
-   steps 1–3 are done; NX-604 waits for step 6.
-6. **NX-604 (owner decision):** our own Android build of the app, so background reports run:
-   EAS Build (free Expo account, you sign in) or a local build (Android Studio + JDK, a system
-   install).
+   NX-501 to NX-505 and NX-601 to NX-604 are Done; NX-101, NX-104 and NX-405 stay open until
+   steps 1–3 are done.
+6. **Phone battery setting:** Settings → Apps → Nexus → Battery → allow background activity, so
+   OnePlus does not stop the 15-minute background task.
 
 If Windows ever shows a "blocked some features of Python" pop-up, its Cancel button makes Block
 rules that beat the Allow rule: list the Python rules, read them, remove only the pop-up ones.
 
-**Next: Day 7: MCP and the brain** (the small LLM calls tools on the hub). Planned
+**Next: merge the owner's new UI into `mobile/` (see 11b), then Day 7: MCP and the brain** (the
+small LLM calls tools on the hub). Planned
 later: pairing through a one-time code shown in the phone app; token expiry or last-used checks;
 a log filter that hides tokens (Day 9 security pass); biometrics for the app; sending the process
 list less often; Alembic migrations when a table must change.
@@ -612,6 +632,9 @@ cd mobile; npm test; npm run typecheck; npx expo start              # phone app 
             feat(mobile): phone agent with battery, location map and ring (NX-601 to NX-604)
             fix(mobile): load background task modules only in our own build (NX-604)
             docs: day 6 log, ADR-009 and project context (NX-601 to NX-604)
+            docs: old phone-app and browser devices unpaired (NX-601 to NX-604)
+            feat(mobile): own android build with R8 keep rules for WorkManager (NX-604)
+            docs: NX-604 done with our own android build (NX-604)
 ```
 
 ## 15. Small known issues
@@ -622,6 +645,9 @@ cd mobile; npm test; npm run typecheck; npx expo start              # phone app 
 - `tests/test_live.py::test_the_app_gets_a_snapshot_then_every_update_as_it_happens` failed once
   in 75 runs (`CancelledError` in `websocket_connect`): TestClient timing, not hub logic.
 - The ring sound uses the media volume; at zero only the vibration works.
+- The map is white in the release app (Expo Go showed it); to fix with the new UI.
+- Background reports have no location (by design: no "all the time" location permission).
+- Gradle's SDK downloader hangs on this network; download SDK zips by hand (mobile/README.md).
 
 ## 16. Session log: 2026-12-20, Days 3 to 5 (one Claude Code session)
 

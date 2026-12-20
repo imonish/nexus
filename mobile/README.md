@@ -16,8 +16,10 @@ the hub only over Tailscale. On the Android phone it is also the **phone agent**
 battery and charging (NX-601) and its location (NX-602), every minute and when the charger
 changes. Each phone gets a card with a map (OpenStreetMap) and **Open in Maps**. **Ring**
 (NX-603) asks for the PIN, then the phone plays a loud alarm and vibrates for 30 s, with a
-full-screen **Stop ringing**. Background reports when the app is closed (NX-604) need our own
-app build; Expo Go cannot run them, and the app says so at the top of the Devices screen.
+full-screen **Stop ringing**. Background reports when the app is closed (NX-604) run in our own
+app build (see "Build the Android app" below); Expo Go cannot run them, and the app says so at
+the top of the Devices screen. A background report has battery but no location: we ask only
+for "while using the app" location, on purpose (privacy).
 
 Every control action (Close, Open app, Ring) asks for the PIN first. Closing a process is also a
 **risky action** on the hub: the hub answers "needs confirmation", the PIN sheet is that
@@ -65,6 +67,38 @@ cd mobile; npx expo start --web
 
 Hub address in the app: `http://localhost:8000`. In a browser the device list refreshes every
 5 seconds (browsers cannot send the token header on a WebSocket); on the phone it is live.
+
+## Build the Android app (APK, NX-604)
+
+Our own build is a normal Android app (`com.nexushub.app`) with the JavaScript packed inside,
+so it needs no dev server and can run the background task. It is built on the Legion.
+
+Needs once: Temurin JDK 17 and Android Studio (for the SDK in
+`%LOCALAPPDATA%\Android\Sdk`). The build also needs **NDK 27.1.12297006** and **CMake 3.22.1**.
+Gradle's own downloader hung on this network (0 bytes for hours); downloading the two zips from
+`dl.google.com/android/repository/`, checking their SHA-1 against Google's `repository2-3.xml`
+and unpacking them into `Sdk\ndk\27.1.12297006` and `Sdk\cmake\3.22.1` works.
+
+```powershell
+cd mobile; npx expo prebuild --platform android --no-install
+```
+
+```powershell
+$env:JAVA_HOME = "C:\Program Files\Eclipse Adoptium\jdk-17.0.21.10002-hotspot"; $env:ANDROID_HOME = "$env:LOCALAPPDATA\Android\Sdk"; cd android; .\gradlew.bat assembleRelease
+```
+
+- `android/` is generated from `app.json` and is not in git. Change native settings in
+  `app.json` (expo-build-properties), never in `android/` by hand. If `android\local.properties`
+  is missing, write `sdk.dir=` with the SDK path.
+- The APK is `android\app\build\outputs\apk\release\app-release.apk` (about 66 MB), signed with
+  the template's debug key: fine for our own phone, not for the Play Store.
+- `usesCleartextTraffic` is on because the hub speaks plain `http://`; Tailscale encrypts it.
+- **R8 keep rules:** release builds shrink the code. R8 removed WorkManager's database class and
+  the app crashed at start (`NoSuchMethodException: WorkDatabase_Impl.<init>`). The keep rules in
+  `app.json` (`extraProguardRules`) fix it.
+- Install over USB: turn on USB debugging, then
+  `& "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe" install -r <apk>`. Crash log:
+  `adb logcat -b crash`.
 
 ## On the phone (owner checklist, NX-503)
 

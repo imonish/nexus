@@ -357,7 +357,7 @@ Goal: the phone reports itself and can be found when lost.
 | NX-601 | Phone battery and charging status to hub | ✅ Done | Tested on the OnePlus: 90 %, "on battery", reported every minute and when the charger changes. |
 | NX-602 | Location to hub, shown on a map in the app | ✅ Done | Shared within 13 m; OpenStreetMap map with a pin and "Open in Maps". |
 | NX-603 | Ring my phone: loud sound on command from a laptop | ✅ Done | Rung from the app on the Legion (PIN first); the owner heard it and Stop worked. |
-| NX-604 | Background updates when the app is closed | 🟡 Code ready, blocked | Needs our own app build; Expo Go cannot run background tasks on Android. Owner decision: EAS Build (free Expo account) or a local build (Android Studio + JDK). |
+| NX-604 | Background updates when the app is closed | ✅ Done | Our own Android build (local, Android Studio + JDK 17). With the app closed, the phone sent a report by itself (`POST /agent/report`, marked background; battery, no location by design). |
 
 **Hub:** device kind `phone` (reports + controls), `PhoneReport` and the `phone_status` table,
 `GET /me`, `POST /agent/report`, the `ring_phone` action, and kind checks for every action
@@ -374,6 +374,9 @@ Goal: the phone reports itself and can be found when lost.
 - **On the real phone (Expo Go, over Tailscale):** paired as `phone` (kind phone) by the owner,
   location allowed; the hub got reports (OnePlus, Android 16, 90 %, place within 13 m); the
   Legion rang it and Stop worked.
+- **Our own app (NX-604):** release APK built on the Legion, installed over USB, paired as
+  `phone` again (new token, by the owner). Reports arrive; with the app closed for 20 minutes the
+  background task sent its own report at 22:46.
 
 ### Bugs found and fixed today
 
@@ -382,11 +385,21 @@ Goal: the phone reports itself and can be found when lost.
   (it fails on the old code).
 - On the phone, the hub address was typed into Expo Go's URL box (port 8000 instead of the app
   server's 8081). Not a code bug; the checklist now says which address goes where.
+- **The release app closed at once on start.** The crash log (`adb logcat -b crash`, over USB)
+  showed R8, the release code shrinker, had removed WorkManager's database class. Keep rules in
+  `app.json` fixed it.
+- **The build hung twice** on Gradle's own downloads (NDK, then CMake: 0 bytes for hours). We
+  downloaded both zips from Google directly, checked their SHA-1, and unpacked them by hand.
 
 ### Blocked
 
-- **NX-604:** needs a development build (see above), the owner's choice.
+- Nothing for Day 6. Known gap: the map in the release app shows white (the map site answers
+  normally; the web view is the suspect). It is fixed together with the new UI.
 
-### Next: Day 7
+### Next
 
-MCP and the brain: the small LLM on Ollama calls tools on the hub.
+1. **The owner's new app UI** (glass design, five themes, Home / Assistant / Basket / Life /
+   More tabs, built on demo data): becomes `mobile/`, wired to the real hub where the hub already
+   has the feature; screens for later days stay on demo data. Google Maps is swapped for our
+   OpenStreetMap map (no API key).
+2. **Day 7:** MCP and the brain: the small LLM on Ollama calls tools on the hub.
