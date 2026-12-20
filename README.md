@@ -3,12 +3,12 @@
 **A personal, local-first AI agent hub: one phone app to monitor and control my laptops and
 phone, talk to a local LLM by voice, and track daily life, with all AI running on my own GPU.**
 
-> **Status: Day 4 of 15.** The laptop agent sends CPU, RAM, battery, disk and the busiest
-> processes every 5 seconds, and starts by itself at logon. The hub stores devices, status
-> history and an audit log in SQLite, pushes live status to apps over a WebSocket, and lets in
-> only paired devices. From the API you can list a laptop's processes, close one (after a
-> confirmation) and open an allowed app; every step is audited. All AI models are installed and
-> tested. See [docs/progress.md](docs/progress.md).
+> **Status: Day 5 of 15 (Sprint 1, the device hub, is done).** The laptop agent sends CPU, RAM,
+> battery, disk and the busiest processes every 5 seconds, and starts by itself at logon. The
+> hub stores devices, status history and an audit log in SQLite, pushes live status over a
+> WebSocket, and lets in only paired devices. The **phone app** shows live device cards and a
+> task manager per laptop: close a process or open an allowed app, after a PIN and the hub's
+> confirmation step; every step is audited. All AI models are installed and tested. See [docs/progress.md](docs/progress.md).
 
 ## What it does
 
@@ -94,10 +94,11 @@ and an end-to-end request walkthrough: [docs/architecture.md](docs/architecture.
 What works today: the hub (REST API for devices, status, history, the process list, remote
 actions with confirmation and the audit log, with Swagger docs at `/docs`; WebSockets
 `/ws/agent` for agents and `/ws/live` for apps; SQLite storage), the Windows laptop agent (with
-a startup task), and scripts that install and smoke-test every AI model.
+a startup task), the phone app v1 in [mobile/](mobile/README.md) (device cards, task manager,
+PIN lock), and scripts that install and smoke-test every AI model.
 
 **Prerequisites:** Windows, Python 3.11+, Git, [Ollama](https://ollama.com/download).
-Node.js is needed from Day 5 for the phone app.
+Node.js (for the phone app, see [mobile/README.md](mobile/README.md)).
 
 Clone the repo to a **short path** such as `C:\dev\nexus`. Some AI packages (onnxruntime,
 PaddleOCR) fail to load their DLLs when the full path passes Windows' 260-character limit.

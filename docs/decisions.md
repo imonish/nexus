@@ -381,3 +381,55 @@ loses unsaved work, so it must not happen by a mis-tap.
 - Waiting confirmations are lost on a hub restart (on purpose).
 - An agent that times out may still finish the action; the message says so.
 - The PIN lock on the phone (NX-504) adds a second factor for control actions on Day 5.
+
+## ADR-008: Phone app v1: Expo, secrets in SecureStore, a PIN before every action
+
+**Date:** 2026-12-20 (Day 5, NX-501 to NX-505)
+**Status:** Accepted
+
+### Context
+
+The phone is the remote control. It holds a token that can close processes on the laptops,
+and a phone can be lost or picked up by someone else. It must work on mobile data, and we also
+want to try it quickly in a browser on the Legion while building it.
+
+### Decision
+
+- **Expo (React Native, TypeScript)**, one code base, run through Expo Go during the sprint.
+  Plain React state and a small state machine in `App.tsx`; no navigation or state library yet.
+- **Logic apart from screens:** pure functions in `src/logic.ts`, the hub client in
+  `src/api.ts` (with an injectable `fetch`), the PIN rules in `src/pin.ts`; all three are
+  covered by jest tests that need no phone.
+- **Secrets in SecureStore** (Android Keystore): the hub address, device id and token. The
+  token always travels in headers (`Authorization` and `X-Nexus-Device`), never in a URL.
+- **PIN (NX-504):** 4 to 8 digits, stored only as a salted SHA-256 hash. Every control action
+  (close a process, open an app) asks for it in a confirm sheet. Five wrong tries lock it for
+  30 seconds. For closing a process the sheet *is* the hub's confirmation step (ADR-007): the
+  hub has already answered 202, and the app confirms only after the right PIN; Cancel calls
+  `/cancel`.
+- **Live data:** on the phone a WebSocket to `/ws/live` with the token in headers, reconnecting
+  with backoff (1 s up to 30 s). In a browser, which cannot put headers on a WebSocket, the app
+  asks `GET /devices` every 5 seconds instead.
+- **Web preview only through CORS_ORIGINS:** the hub allows browser pages from other origins
+  only when `CORS_ORIGINS` is set; it is empty by default, and the phone app does not need it.
+- **Over Tailscale (NX-503):** the hub address is `http://<legion-tailscale-name>:8000`; no
+  port is opened on any router.
+
+### Why
+
+1. **Expo is the agreed stack** and lets a student ship to an Android phone without Android
+   Studio builds.
+2. **Testable without a device:** the parts that can go wrong quietly (labels, sorting, PIN,
+   error messages) are pure TypeScript with 24 tests.
+3. **Two locks on risky actions:** the hub's confirmation stops replays and stray requests; the
+   PIN stops a person who is holding an unlocked phone. Hashing with a salt means the PIN is not
+   readable from storage.
+4. **No token in URLs:** URLs end up in logs and history; headers do not.
+
+### Trade-offs we accept
+
+- A 4-digit PIN is weak against someone who can copy the phone's storage and try all 10,000
+  hashes offline; it is meant against casual use of an unlocked phone. Biometrics can come later.
+- Opening an app is not "risky" on the hub, so its PIN check lives only in the app.
+- The browser preview polls every 5 s instead of being live.
+- HTTP (not HTTPS) inside Tailscale: Tailscale already encrypts the traffic end to end.

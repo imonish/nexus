@@ -1,7 +1,7 @@
 # Nexus: full project context (for a new Claude chat)
 
 > **For Claude:** this file hands over the whole Nexus project as it stood on **2026-12-20, at
-> the end of Day 4 of 15**. Read all of it before you answer. It is a snapshot: before you change
+> the end of Day 5 of 15**. Read all of it before you answer. It is a snapshot: before you change
 > anything, check the real state (`git log`, `pytest`, `docs/progress.md`).
 
 ## 0. How to work with the owner
@@ -400,7 +400,50 @@ no secret in logs. Fixed: a flaky Day 3 test (the "agent.disconnected" audit wri
 `asyncio.shield`ed so a cancelled handler cannot drop it); `MemCompression` added to the
 protected list.
 
-## 11. Where things stand now (2026-12-20, end of Day 4)
+## 11. Day 5 (2026-12-20): phone app v1 and Sprint 1 review
+
+| Ticket | Result |
+|---|---|
+| NX-501 Expo app: device cards with battery, online, CPU (2 h, P0) | ✅ `mobile/src/DevicesScreen.tsx` |
+| NX-502 Task manager screen with close-app button (1.5 h, P0) | ✅ `mobile/src/ProcessesScreen.tsx` |
+| NX-503 Connect over Tailscale on mobile data (1 h, P0) | 🟡 code ready; the phone test waits for Tailscale on the phone (NX-104) |
+| NX-504 App PIN lock before any control action (1 h, P1) | ✅ `mobile/src/pin.ts`, `ConfirmSheet.tsx` (ADR-008) |
+| NX-505 Sprint 1 review: record a 30-second demo clip (0.5 h, P1) | 🟡 owner records it (script in `mobile/README.md`) |
+
+**The app (`mobile/`, Expo SDK 58.1, React Native 0.88, React 19.3, TypeScript 6.0):** all in
+the one project folder. Screens: Connect (hub address, device id, token; tested with
+`GET /devices` before saving; 401 → "pair the app again", 403 → "this token belongs to a
+laptop") → Choose a PIN (4–8 digits, twice, one repeated digit refused) → Devices (cards: online
+dot, battery label, CPU and RAM bars, "last report N s ago"; only laptops/phones, online first;
+"Forget this hub") ↔ Task manager (sort chips CPU/Memory/Name, search by name or exact PID,
+Refresh, Close per row, "Open <app>" buttons from the laptop's `status.apps`).
+Code: `App.tsx` (state machine), `src/types.ts` (hub JSON), `src/logic.ts` (pure helpers),
+`src/api.ts` (`HubClient`: devices, processes, requestAction, confirm, cancel; `HubError`;
+status 0 = "Cannot reach the hub at ... Is it running, and is Tailscale on?"), `src/live.ts`
+(`useLiveDevices`: WebSocket `/ws/live` with headers on the phone, backoff 1→30 s; polling every
+5 s in a browser), `src/storage.ts` (SecureStore / localStorage), `src/pin.ts` (salted SHA-256
+via expo-crypto; `PinGuard`: 5 wrong → 30 s lock), `src/ui.tsx`, `src/ConfirmSheet.tsx`.
+
+**Close flow:** tap Close → `POST /devices/{id}/actions` kill_process → 202 → PIN sheet (summary
++ "unsaved work is lost") → right PIN → `POST /actions/{id}/confirm` → banner "Closed ..." and
+the list reloads. Cancel calls `/cancel`. 410 → "took too long, tap Close again". Open app also
+asks for the PIN, then `POST .../actions` open_app.
+
+**Hub:** `CORS_ORIGINS` (comma list, empty by default) adds `CORSMiddleware` (GET/POST/DELETE;
+Authorization, Content-Type, X-Nexus-Device) for the browser preview only.
+`.claude/launch.json` has `hub-dev` (CORS for localhost:8081), `agent` and `mobile-web`.
+
+**Verified:** 143 pytest + 24 jest tests, `tsc` and ruff clean, expo-doctor 20/20. In a browser
+on the Legion with the real hub and agent: wrong token message; PIN 1111 refused; Legion card
+live; 270 processes; dwm.exe refused by the hub; a test process closed after a wrong then right
+PIN; all in the audit log. The throwaway `web-preview` device was unpaired afterwards. Fixed:
+browser "Illegal invocation" from calling a stored `fetch` (now a wrapper, with a test); added a
+Refresh button.
+
+**Sprint 1 review:** the device hub works end to end; what is left is manual (GitHub, Tailscale,
+Yoga, phone test, demo clip).
+
+## 12. Where things stand now (2026-12-20, end of Day 5)
 
 - **Location:** the project is in `OneDrive\Documents\New folder` on the Legion (a short path,
   about 45 characters, which avoids problem 1 above). All work is committed **locally**; there
@@ -409,6 +452,7 @@ protected list.
   (`legion` was paired again under ADR-005). Git ignores it; OneDrive uploads it.
 - **`.venv`** (~1.3 GB, with the AI packages and `sqlmodel`) is inside the project. OneDrive
   uploads it too. Database: `data/nexus.db`.
+- Phone app: `mobile/` with its `node_modules` (Node.js v26 is installed). Not yet on the phone.
 - Nothing is running. Ollama 0.40.24 and its 5 models are installed on the Legion.
 
 **Still to do by hand (owner)**
@@ -425,19 +469,23 @@ protected list.
    rules that beat this Allow rule: list the Python rules, read them, remove only the pop-up ones.
 4. **Phone test:** start the hub with plain `.\scripts\run_hub.ps1` (0.0.0.0:8000) and open
    `http://<legion-tailscale-name>:8000/health` on the phone (type the full `http://`).
-5. **Tracker:** NX-102, NX-103, NX-105, NX-201 to NX-205, NX-301 to NX-305 and NX-401 to
-   NX-404 are Done; NX-101, NX-104 and NX-405 stay open until steps 1–4 and 6 are done.
+5. **Tracker:** NX-102, NX-103, NX-105, NX-201 to NX-205, NX-301 to NX-305, NX-401 to NX-404,
+   NX-501, NX-502 and NX-504 are Done; NX-101, NX-104, NX-405, NX-503 and NX-505 stay open until
+   steps 1–4, 6 and 8 are done.
 6. **The Yoga (NX-405):** follow the checklist in `agents/windows/README.md` (repo outside
    OneDrive, pair `yoga`, run `install_agent_task.ps1`).
 7. **Optional on the Legion:** `.\scripts\install_agent_task.ps1` so its agent starts at logon.
 
-**Next: Day 5, mobile app v1 and Sprint 1 review:** the Expo app (device cards with battery,
-online and CPU; a task manager screen whose close button uses the confirm flow; Tailscale on
-mobile data; a PIN lock before any control action) and a 30-second demo clip. Planned later: pairing through a one-time code shown in the phone app;
-token expiry or last-used checks; a log filter that hides tokens (Day 9 security pass); sending
-the process list less often (e.g. every 30 s); Alembic migrations when a table must change.
+8. **Phone (NX-503, NX-505):** follow "On the phone" in `mobile/README.md` (Tailscale and Expo Go
+   on the phone, pair `phone-app --kind app`, `REACT_NATIVE_PACKAGER_HOSTNAME=<legion>`, Wi-Fi
+   off), then record the 30-second demo clip.
 
-## 12. Files, settings and commands
+**Next: Day 6 (Sprint 2 starts): the Android agent** (the phone reports its own status). Planned
+later: pairing through a one-time code shown in the phone app; token expiry or last-used checks;
+a log filter that hides tokens (Day 9 security pass); biometrics for the app; sending the process
+list less often; Alembic migrations when a table must change.
+
+## 13. Files, settings and commands
 
 ```
 CLAUDE.md, README.md, LICENSE (MIT), .gitignore, .env.example, pyproject.toml (pytest + ruff, line length 100)
@@ -452,16 +500,17 @@ agents/windows/  collector.py (psutil readings), config.py (AGENT_* settings), a
           send, answer commands, reconnect, --log-file), actions.py (list/kill/open), __main__.py
 scripts/  run_hub.ps1 (-BindHost, -Port, -Reload), run_agent.ps1, install_agent_task.ps1, pair_device.py, show_devices.py,
           check_ollama.py, download_models.py, check_models.py, model_checks.py
-docs/     architecture.md, decisions.md (ADR-001 to 007), models.md, progress.md,
+docs/     architecture.md, decisions.md (ADR-001 to 008), models.md, progress.md,
           setup-tailscale.md, project-context.md (this file)
-tests/    conftest.py, helpers.py + 17 test files (141 tests)
-data/, models/, mcp_servers/, mobile/   README only so far
+tests/    conftest.py, helpers.py + 18 test files (143 tests)
+mobile/   Expo app: App.tsx, src/ (screens, api, live, logic, pin, storage), src/__tests__/ (24 jest tests)
+data/, models/, mcp_servers/   README only so far
 ```
 
 **`.env` keys:** HUB_HOST, HUB_PORT, OLLAMA_URL, BRAIN_MODEL, EMBED_MODEL, VISION_MODEL,
 WHISPER_MODEL / WHISPER_DEVICE / WHISPER_COMPUTE_TYPE (small, cpu, int8), PIPER_VOICE,
 PAIRING_SECRET (owner key), DATABASE_URL (`sqlite:///./data/nexus.db`), STATUS_RETENTION_HOURS (24),
-ACTION_CONFIRM_SECONDS (60), COMMAND_TIMEOUT_SECONDS (10), LOG_LEVEL; for the agent
+ACTION_CONFIRM_SECONDS (60), COMMAND_TIMEOUT_SECONDS (10), CORS_ORIGINS (empty), LOG_LEVEL; for the agent
 AGENT_HUB_URL, AGENT_DEVICE_ID, AGENT_TOKEN, AGENT_INTERVAL_SECONDS (5), AGENT_TOP_PROCESSES
 (15), AGENT_RECONNECT_MIN_SECONDS / MAX (1 / 30), AGENT_LOG_LEVEL, AGENT_APPS
 (`notepad=notepad.exe;calculator=calc.exe`).
@@ -471,7 +520,8 @@ AGENT_HUB_URL, AGENT_DEVICE_ID, AGENT_TOKEN, AGENT_INTERVAL_SECONDS (5), AGENT_T
 ```powershell
 python -m venv .venv                                              # once
 .\.venv\Scripts\python.exe -m pip install -r requirements-ai.txt  # hub + AI (requirements.txt: hub only)
-.\.venv\Scripts\python.exe -m pytest                              # 141 tests
+.\.venv\Scripts\python.exe -m pytest                              # 143 tests
+cd mobile; npm test; npm run typecheck; npx expo start              # phone app (see mobile/README.md)
 .\scripts\run_hub.ps1 -BindHost 127.0.0.1                         # hub, this laptop only
 .\scripts\run_agent.ps1                                           # agent (second window)
 .\.venv\Scripts\python.exe scripts\show_devices.py --watch        # live view (third window)
@@ -479,7 +529,7 @@ python -m venv .venv                                              # once
 .\.venv\Scripts\python.exe scripts\check_models.py                # smoke-test all nine models
 ```
 
-## 13. Commit history (oldest first)
+## 14. Commit history (oldest first)
 
 ```
 2026-12-19  chore(repo): initial structure (NX-101)
@@ -508,9 +558,12 @@ python -m venv .venv                                              # once
             feat(hub): process list and remote actions with confirmation (NX-401, NX-403, NX-404)
             feat(agent): close processes and open allowed apps (NX-402, NX-405)
             docs: day 4 log, ADR-007 and project context (NX-401 to NX-405)
+            feat(hub): optional cors for the app's web preview (NX-501)
+            feat(mobile): phone app v1 with device cards, task manager and pin (NX-501 to NX-504)
+            docs: day 5 log, ADR-008, phone checklist and project context (NX-501 to NX-505)
 ```
 
-## 14. Small known issues
+## 15. Small known issues
 
 - pytest shows one warning from Starlette about the `httpx` test client being deprecated in
   favour of `httpx2`. Harmless for now; revisit when test dependencies change.

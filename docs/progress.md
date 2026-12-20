@@ -291,3 +291,55 @@ Sprint 1 · Device hub · budget 5.5 h
 
 The Expo phone app (device cards, task manager screen with close-app button, Tailscale on
 mobile data, PIN lock) and the Sprint 1 review.
+
+## Day 5 (2026-12-20): Mobile app v1 and Sprint 1 review
+
+Sprint 1 · Device hub · budget 6 h
+
+### Tickets
+
+| Ticket | Title | Status | Notes |
+|--------|-------|--------|-------|
+| NX-501 | Expo app: device cards with battery, online, CPU | ✅ Done | `mobile/` (Expo SDK 58, TypeScript). Live over `/ws/live` on the phone; polls every 5 s in a browser. |
+| NX-502 | Task manager screen with close-app button | ✅ Done | Sort by CPU / memory / name, search by name or PID, Refresh, Close, and Open buttons for the laptop's `AGENT_APPS`. |
+| NX-503 | Connect over Tailscale on mobile data | 🟡 Code ready, phone test waits | The app takes `http://<legion>:8000` and explains "cannot reach the hub". Needs Tailscale on the phone (NX-104): checklist in [mobile/README.md](../mobile/README.md#on-the-phone-owner-checklist-nx-503). |
+| NX-504 | App PIN lock before any control action | ✅ Done | Salted SHA-256, 5 wrong tries = 30 s lock; the PIN sheet is the hub's confirm step for Close. ADR-008. |
+| NX-505 | Sprint 1 review: record a 30-second demo clip | 🟡 Waits for the owner | Script for the clip in [mobile/README.md](../mobile/README.md#nx-505-the-30-second-demo-clip-owner). |
+
+Hub change: an optional `CORS_ORIGINS` setting (empty by default) so the app can be tried in
+a browser on the Legion.
+
+### Verified today
+
+- `pytest`: **143 passed** (2 new CORS tests). `ruff`: clean. Phone app: **24 jest tests**
+  pass, `tsc` type check clean, `expo-doctor` 20/20.
+- **End to end in a browser on the Legion** (real hub, real agent, a throwaway `web-preview`
+  app device, removed afterwards):
+  - a wrong token: "The hub did not accept this device id and token";
+  - PIN `1111` refused ("Do not repeat one digit");
+  - the Legion's card: online, 100 % plugged in, CPU and RAM bars, "last report 1 s ago";
+  - task manager: 270 processes; Close on `dwm.exe` refused by the hub before any PIN;
+  - Close on a test process: PIN sheet, a wrong PIN ("4 tries left"), the right PIN, then
+    "Closed python.exe (PID 10264)" and the list refreshed without it;
+  - audit log: `action.refused` (dwm.exe), `action.requested`, `action.kill_process` ok (confirmed).
+
+### Bugs found and fixed today
+
+- In a browser every request failed with "Cannot reach the hub": the app called `fetch`
+  stored on an object, which browsers refuse ("Illegal invocation"). It now calls it through a
+  small wrapper; a jest test copies the browser's rule.
+- There was no visible way to reload the process list in a browser; added a Refresh button.
+
+### Sprint 1 review (Days 1–5)
+
+- **Done:** hub (REST + WebSockets + SQLite + audit), Windows agent (status, processes,
+  close/open, startup task script), pairing tokens, confirmation step, phone app v1, all AI
+  models installed and measured. 143 Python tests + 24 app tests.
+- **Still open, all by hand:** NX-101 (GitHub push), NX-104 (Tailscale on the three devices),
+  NX-405 (agent on the Yoga), NX-503 phone test on mobile data, NX-505 demo clip.
+- **Learned:** test the real flow early; both Day 4 and Day 5 found bugs that unit tests alone
+  missed (a cancelled audit write, the browser `fetch` rule).
+
+### Next: Day 6
+
+Sprint 2 starts: the Android agent (the phone reports its own battery and storage).
