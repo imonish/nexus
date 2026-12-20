@@ -8,8 +8,6 @@
 // app (a development build). In Expo Go, enableBackgroundReports() says so and does nothing.
 
 import { isRunningInExpoGo } from 'expo';
-import * as BackgroundTask from 'expo-background-task';
-import * as TaskManager from 'expo-task-manager';
 import { Platform } from 'react-native';
 
 import { HubClient } from './api';
@@ -21,13 +19,27 @@ const EVERY_MINUTES = 15; // Android's smallest interval
 
 export type BackgroundState = 'on' | 'needs-own-build' | 'not-allowed' | 'web';
 
-export function canRunInBackground(): boolean {
-  return Platform.OS === 'android' && !isRunningInExpoGo();
+export function canRunInBackground(
+  os: string = Platform.OS,
+  inExpoGo: boolean = isRunningInExpoGo(),
+): boolean {
+  return os === 'android' && !inExpoGo;
+}
+
+// These two packages load their Android native parts as soon as they are imported. Expo Go
+// may not have those parts, and a missing one would crash the app at start. So they are
+// loaded here, only when we know we run in our own build.
+function backgroundModules() {
+  return {
+    BackgroundTask: require('expo-background-task') as typeof import('expo-background-task'),
+    TaskManager: require('expo-task-manager') as typeof import('expo-task-manager'),
+  };
 }
 
 /** The task itself. Defined at startup (index.ts), so Android can run it with the app closed. */
 export function defineReportTask(): void {
   if (!canRunInBackground()) return;
+  const { BackgroundTask, TaskManager } = backgroundModules();
   TaskManager.defineTask(REPORT_TASK, async () => {
     try {
       const connection = await loadConnection();
@@ -45,6 +57,7 @@ export function defineReportTask(): void {
 export async function enableBackgroundReports(): Promise<BackgroundState> {
   if (Platform.OS === 'web') return 'web';
   if (!canRunInBackground()) return 'needs-own-build';
+  const { BackgroundTask, TaskManager } = backgroundModules();
   const status = await BackgroundTask.getStatusAsync();
   if (status === BackgroundTask.BackgroundTaskStatus.Restricted) return 'not-allowed';
   if (!(await TaskManager.isTaskRegisteredAsync(REPORT_TASK))) {
@@ -54,7 +67,9 @@ export async function enableBackgroundReports(): Promise<BackgroundState> {
 }
 
 export async function disableBackgroundReports(): Promise<void> {
-  if (canRunInBackground() && (await TaskManager.isTaskRegisteredAsync(REPORT_TASK))) {
+  if (!canRunInBackground()) return;
+  const { BackgroundTask, TaskManager } = backgroundModules();
+  if (await TaskManager.isTaskRegisteredAsync(REPORT_TASK)) {
     await BackgroundTask.unregisterTaskAsync(REPORT_TASK);
   }
 }
