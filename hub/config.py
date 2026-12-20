@@ -52,6 +52,13 @@ class Settings(BaseSettings):
     # How long the hub waits for an agent to answer a command.
     command_timeout_seconds: float = Field(default=10, gt=0)
     log_level: LogLevel = "INFO"
+    # Day 5: web pages allowed to call the hub from a browser, comma-separated, e.g. the
+    # Expo web preview http://localhost:8081. Empty: none (the phone app does not need it).
+    cors_origins: str = ""
+
+    @property
+    def cors_origin_list(self) -> list[str]:
+        return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]
 
     @field_validator("piper_voice")
     @classmethod

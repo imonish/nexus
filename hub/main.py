@@ -12,6 +12,7 @@ from datetime import timedelta
 from typing import Literal
 
 from fastapi import FastAPI, Request
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
@@ -24,6 +25,7 @@ from hub.commands import CommandBus
 from hub.config import Settings, get_settings
 from hub.live import LiveFeed, Presence
 from hub.live import router as live_router
+from hub.protocol import DEVICE_HEADER
 from hub.security import secret_is_set
 from hub.store import Store
 
@@ -70,6 +72,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app = FastAPI(
         title="Nexus Hub", version=__version__, description=DESCRIPTION, lifespan=lifespan
     )
+    if settings.cors_origin_list:
+        # Only for a browser (the Expo web preview); the phone app is not a web page.
+        app.add_middleware(
+            CORSMiddleware,
+            allow_origins=settings.cors_origin_list,
+            allow_methods=["GET", "POST", "DELETE"],
+            allow_headers=["Authorization", "Content-Type", DEVICE_HEADER],
+        )
     app.state.settings = settings
     app.state.store = store
     app.state.presence = Presence()
