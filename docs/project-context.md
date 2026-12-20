@@ -493,8 +493,8 @@ could crash Expo Go at start (now lazy, with a test).
   `$env:REACT_NATIVE_PACKAGER_HOSTNAME="100.97.141.3"; npx expo start`, and open
   `exp://100.97.141.3:8081` in Expo Go. Hub address in the app: `http://100.97.141.3:8000`.
   `phone` (kind phone) is paired and is what the phone uses now; its token lives only on the
-  phone. Old devices still paired: `phone-app` (kind app, Day 5, no longer used) and `browser`
-  (kind app, the Day 6 browser test on the Legion).
+  phone. The old `phone-app` and the test `browser` device were unpaired at the end of Day 6;
+  paired now: `legion` (laptop) and `phone` (phone).
 - **Tailscale:** installed on the Legion (Tailscale name `nova`, 100.97.141.3) and the phone
   (`oneplus-11`, 100.126.219.50), same account. Firewall rule "Nexus Hub (Tailscale only)"
   allows TCP 8000 and 8081 from 100.64.0.0/10 on the Tailscale adapter. The Yoga is not on it yet.
