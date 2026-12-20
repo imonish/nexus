@@ -7,7 +7,7 @@ import { FlatList, Pressable, Text, TextInput, View } from 'react-native';
 
 import { HubClient, HubError } from './api';
 import { ConfirmSheet, type ConfirmRequest } from './ConfirmSheet';
-import { formatMemory, type SortKey, visibleProcesses } from './logic';
+import { formatMemory, laptopReport, type SortKey, visibleProcesses } from './logic';
 import type { StoredPin } from './storage';
 import type { ActionResponse, DeviceSummary, ProcessInfo } from './types';
 import { Banner, Button, colors, Screen, styles, Title } from './ui';
@@ -115,7 +115,7 @@ export function ProcessesScreen({
     setPending(null);
   };
 
-  const apps = device.status?.apps ?? [];
+  const apps = laptopReport(device)?.apps ?? [];
   const shown = visibleProcesses(processes, sort, search);
 
   return (

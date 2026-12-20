@@ -39,13 +39,47 @@ export interface StatusReport {
   apps?: string[];
 }
 
+// Day 6: what the Nexus app on an Android phone sends about the phone itself.
+export type PhoneBatteryState = 'charging' | 'full' | 'not_charging' | 'unplugged' | 'unknown';
+
+export interface PhoneBattery {
+  percent: number;
+  state: PhoneBatteryState;
+  low_power_mode: boolean;
+}
+
+export interface PhoneLocation {
+  latitude: number;
+  longitude: number;
+  accuracy_m: number | null;
+  located_at: string;
+}
+
+export interface PhoneReport {
+  type: 'phone_status';
+  collected_at: string;
+  model: string;
+  os_version: string;
+  battery: PhoneBattery | null;
+  location: PhoneLocation | null;
+  background: boolean;
+}
+
+/** A device's latest report: a laptop's StatusReport or a phone's PhoneReport. */
+export type DeviceReport = StatusReport | PhoneReport;
+
 export interface DeviceSummary {
   device_id: string;
   kind: DeviceKind;
   online: boolean;
   created_at: string | null;
   last_seen: string | null;
-  status: StatusReport | null;
+  status: DeviceReport | null;
+}
+
+export interface Me {
+  name: string;
+  kind: 'owner' | DeviceKind;
 }
 
 export interface ProcessList {
@@ -56,7 +90,8 @@ export interface ProcessList {
 
 export type ActionRequest =
   | { action: 'kill_process'; pid: number; name: string }
-  | { action: 'open_app'; app: string };
+  | { action: 'open_app'; app: string }
+  | { action: 'ring_phone'; seconds: number };
 
 export type ActionState = 'needs_confirmation' | 'done' | 'failed' | 'cancelled';
 
@@ -73,16 +108,32 @@ export interface ActionResponse {
 // Messages on the live WebSocket /ws/live.
 export type LiveMessage =
   | { type: 'snapshot'; devices: DeviceSummary[] }
-  | { type: 'status'; device_id: string; received_at: string; status: StatusReport }
+  | { type: 'status'; device_id: string; received_at: string; status: DeviceReport }
   | { type: 'presence'; device_id: string; online: boolean; at: string }
   | { type: 'device_added'; device: DeviceSummary }
   | { type: 'device_removed'; device_id: string }
   | ({ type: 'action'; by: string } & ActionResponse);
 
-// What the app needs to reach the hub. The token comes from
-//   scripts\pair_device.py phone-app --kind app   (on the Legion).
+// What the app needs to reach the hub. The token comes from (on the Legion)
+//   scripts\pair_device.py phone --kind phone   on the Android phone (Day 6), or
+//   scripts\pair_device.py browser --kind app   for the app in a browser.
 export interface Connection {
   hubUrl: string; // e.g. http://legion:8000 (the Legion's Tailscale name)
-  deviceId: string; // e.g. phone-app
+  deviceId: string; // e.g. phone
   token: string;
+}
+
+// Commands the hub sends down the phone's /ws/agent socket, and the phone's answer.
+export interface HubCommand {
+  type: 'command';
+  id: string;
+  action: string;
+  seconds?: number;
+}
+
+export interface CommandResult {
+  type: 'result';
+  id: string;
+  ok: boolean;
+  message: string;
 }

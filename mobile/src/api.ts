@@ -6,6 +6,8 @@ import type {
   ActionResponse,
   Connection,
   DeviceSummary,
+  Me,
+  PhoneReport,
   ProcessList,
 } from './types';
 import type { SortKey } from './logic';
@@ -70,6 +72,16 @@ export class HubClient {
       throw new HubError(response.status, detail);
     }
     return data as T;
+  }
+
+  /** Who the hub thinks this app is: a "phone" also reports itself (Day 6). */
+  me(): Promise<Me> {
+    return this.request('GET', '/me');
+  }
+
+  /** One report over HTTP: the background task's way, when no socket is open (NX-604). */
+  postReport(report: PhoneReport): Promise<{ received_at: string }> {
+    return this.request('POST', '/agent/report', report);
   }
 
   devices(): Promise<DeviceSummary[]> {

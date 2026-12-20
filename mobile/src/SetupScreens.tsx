@@ -1,7 +1,7 @@
 // First run: connect to the hub, then choose a PIN (NX-504).
 
 import { useState } from 'react';
-import { ScrollView, Text } from 'react-native';
+import { Platform, ScrollView, Text } from 'react-native';
 
 import { HubClient, HubError } from './api';
 import { normalizeHubUrl, pinProblem } from './logic';
@@ -12,10 +12,13 @@ import { Banner, Button, Field, Screen, styles, Title } from './ui';
 
 export function ConnectScreen({ onConnected }: { onConnected: (c: Connection) => void }) {
   const [hubUrl, setHubUrl] = useState('http://');
-  const [deviceId, setDeviceId] = useState('phone-app');
+  const [deviceId, setDeviceId] = useState(Platform.OS === 'web' ? 'browser' : 'phone');
   const [token, setToken] = useState('');
   const [problem, setProblem] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+
+  // On the Android phone the app is a "phone": it also reports battery and place (Day 6).
+  const pairCommand = Platform.OS === 'web' ? 'browser --kind app' : 'phone --kind phone';
 
   const connect = async () => {
     const url = normalizeHubUrl(hubUrl);
@@ -36,7 +39,7 @@ export function ConnectScreen({ onConnected }: { onConnected: (c: Connection) =>
         e instanceof HubError && e.status === 401
           ? 'The hub did not accept this device id and token. Pair the app again on the Legion.'
           : e instanceof HubError && e.status === 403
-            ? 'This token belongs to a laptop. Pair the app with --kind app.'
+            ? 'This token belongs to a laptop. Pair this app with --kind phone (or --kind app in a browser).'
             : message,
       );
     } finally {
@@ -49,7 +52,7 @@ export function ConnectScreen({ onConnected }: { onConnected: (c: Connection) =>
       <ScrollView keyboardShouldPersistTaps="handled">
         <Title sub="Pair this app once. Everything goes over Tailscale.">Connect to your hub</Title>
         <Text style={[styles.muted, { marginBottom: 16 }]}>
-          On the Legion, run:{'\n'}.\.venv\Scripts\python.exe scripts\pair_device.py phone-app --kind app
+          On the Legion, run:{'\n'}.\.venv\Scripts\python.exe scripts\pair_device.py {pairCommand}
           {'\n'}and type the token it prints below.
         </Text>
         <Field
