@@ -302,9 +302,9 @@ Sprint 1 · Device hub · budget 6 h
 |--------|-------|--------|-------|
 | NX-501 | Expo app: device cards with battery, online, CPU | ✅ Done | `mobile/` (Expo SDK 58, TypeScript). Live over `/ws/live` on the phone; polls every 5 s in a browser. |
 | NX-502 | Task manager screen with close-app button | ✅ Done | Sort by CPU / memory / name, search by name or PID, Refresh, Close, and Open buttons for the laptop's `AGENT_APPS`. |
-| NX-503 | Connect over Tailscale on mobile data | 🟡 Code ready, phone test waits | The app takes `http://<legion>:8000` and explains "cannot reach the hub". Needs Tailscale on the phone (NX-104): checklist in [mobile/README.md](../mobile/README.md#on-the-phone-owner-checklist-nx-503). |
+| NX-503 | Connect over Tailscale on mobile data | ✅ Done | Tested on the OnePlus 11 with Expo Go: the hub saw the phone's requests from its Tailscale address (100.x) and it opened Calculator and Notepad on the Legion. Checklist: [mobile/README.md](../mobile/README.md#on-the-phone-owner-checklist-nx-503). |
 | NX-504 | App PIN lock before any control action | ✅ Done | Salted SHA-256, 5 wrong tries = 30 s lock; the PIN sheet is the hub's confirm step for Close. ADR-008. |
-| NX-505 | Sprint 1 review: record a 30-second demo clip | 🟡 Waits for the owner | Script for the clip in [mobile/README.md](../mobile/README.md#nx-505-the-30-second-demo-clip-owner). |
+| NX-505 | Sprint 1 review: record a 30-second demo clip | ✅ Done | [docs/demo/sprint1.mp4](demo/sprint1.mp4) (8.9 MB): the phone app opening Notepad on the Legion. |
 
 Hub change: an optional `CORS_ORIGINS` setting (empty by default) so the app can be tried in
 a browser on the Legion.
@@ -335,8 +335,12 @@ a browser on the Legion.
 - **Done:** hub (REST + WebSockets + SQLite + audit), Windows agent (status, processes,
   close/open, startup task script), pairing tokens, confirmation step, phone app v1, all AI
   models installed and measured. 143 Python tests + 24 app tests.
-- **Still open, all by hand:** NX-101 (GitHub push), NX-104 (Tailscale on the three devices),
-  NX-405 (agent on the Yoga), NX-503 phone test on mobile data, NX-505 demo clip.
+- **On the real phone (afternoon):** Tailscale installed on the Legion (named `nova` in
+  Tailscale; the phone is `oneplus-11`), a firewall rule for ports 8000 and 8081 from Tailscale
+  only, `phone-app` paired, the app loaded in Expo Go from `exp://<legion-tailscale-ip>:8081`.
+  The phone opened Calculator and Notepad on the Legion; demo clip recorded.
+- **Still open, all by hand:** NX-101 (GitHub push), NX-104 (Tailscale on the Yoga; the Legion
+  and the phone are done), NX-405 (agent on the Yoga).
 - **Learned:** test the real flow early; both Day 4 and Day 5 found bugs that unit tests alone
   missed (a cancelled audit write, the browser `fetch` rule).
 

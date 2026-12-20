@@ -406,9 +406,9 @@ protected list.
 |---|---|
 | NX-501 Expo app: device cards with battery, online, CPU (2 h, P0) | ✅ `mobile/src/DevicesScreen.tsx` |
 | NX-502 Task manager screen with close-app button (1.5 h, P0) | ✅ `mobile/src/ProcessesScreen.tsx` |
-| NX-503 Connect over Tailscale on mobile data (1 h, P0) | 🟡 code ready; the phone test waits for Tailscale on the phone (NX-104) |
+| NX-503 Connect over Tailscale on mobile data (1 h, P0) | ✅ tested on the OnePlus 11 through Tailscale; it opened Calculator and Notepad on the Legion |
 | NX-504 App PIN lock before any control action (1 h, P1) | ✅ `mobile/src/pin.ts`, `ConfirmSheet.tsx` (ADR-008) |
-| NX-505 Sprint 1 review: record a 30-second demo clip (0.5 h, P1) | 🟡 owner records it (script in `mobile/README.md`) |
+| NX-505 Sprint 1 review: record a 30-second demo clip (0.5 h, P1) | ✅ `docs/demo/sprint1.mp4` |
 
 **The app (`mobile/`, Expo SDK 58.1, React Native 0.88, React 19.3, TypeScript 6.0):** all in
 the one project folder. Screens: Connect (hub address, device id, token; tested with
@@ -452,7 +452,14 @@ Yoga, phone test, demo clip).
   (`legion` was paired again under ADR-005). Git ignores it; OneDrive uploads it.
 - **`.venv`** (~1.3 GB, with the AI packages and `sqlmodel`) is inside the project. OneDrive
   uploads it too. Database: `data/nexus.db`.
-- Phone app: `mobile/` with its `node_modules` (Node.js v26 is installed). Not yet on the phone.
+- Phone app: `mobile/` with its `node_modules` (Node.js v26 is installed). Runs on the OnePlus 11
+  in Expo Go: start the hub (`run_hub.ps1`), the agent, then in `mobile/`
+  `$env:REACT_NATIVE_PACKAGER_HOSTNAME="100.97.141.3"; npx expo start`, and open
+  `exp://100.97.141.3:8081` in Expo Go. Hub address in the app: `http://100.97.141.3:8000`.
+  `phone-app` (kind app) is paired; its token lives only on the phone.
+- **Tailscale:** installed on the Legion (Tailscale name `nova`, 100.97.141.3) and the phone
+  (`oneplus-11`, 100.126.219.50), same account. Firewall rule "Nexus Hub (Tailscale only)"
+  allows TCP 8000 and 8081 from 100.64.0.0/10 on the Tailscale adapter. The Yoga is not on it yet.
 - Nothing is running. Ollama 0.40.24 and its 5 models are installed on the Legion.
 
 **Still to do by hand (owner)**
@@ -470,8 +477,8 @@ Yoga, phone test, demo clip).
 4. **Phone test:** start the hub with plain `.\scripts\run_hub.ps1` (0.0.0.0:8000) and open
    `http://<legion-tailscale-name>:8000/health` on the phone (type the full `http://`).
 5. **Tracker:** NX-102, NX-103, NX-105, NX-201 to NX-205, NX-301 to NX-305, NX-401 to NX-404,
-   NX-501, NX-502 and NX-504 are Done; NX-101, NX-104, NX-405, NX-503 and NX-505 stay open until
-   steps 1–4, 6 and 8 are done.
+   and NX-501 to NX-505 are Done; NX-101, NX-104 and NX-405 stay open until steps 1, 2 (the Yoga)
+   and 6 are done.
 6. **The Yoga (NX-405):** follow the checklist in `agents/windows/README.md` (repo outside
    OneDrive, pair `yoga`, run `install_agent_task.ps1`).
 7. **Optional on the Legion:** `.\scripts\install_agent_task.ps1` so its agent starts at logon.
