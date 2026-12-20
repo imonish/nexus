@@ -2,12 +2,14 @@
 
 The laptop agent. It runs on each Windows laptop (the Legion and the Yoga), reads the
 laptop's status with `psutil`, and sends it to the hub every 5 seconds over one WebSocket
-that stays open.
+that stays open. Since Day 4 it also does what the hub asks on that same connection: list
+every process, close one, or open an allowed app.
 
 | File | What it does | Ticket |
 |------|--------------|--------|
 | `collector.py` | Reads CPU, RAM, disk, battery, uptime and the busiest processes | NX-201, NX-202 |
-| `agent.py` | Connects to the hub, sends a report every 5 s, reconnects when the hub is away | NX-203, NX-204 |
+| `agent.py` | Connects to the hub, sends a report every 5 s, answers commands, reconnects when the hub is away | NX-203, NX-204, NX-402 |
+| `actions.py` | Lists processes, closes one, opens an app from `AGENT_APPS`, with its own safety checks | NX-401, NX-402 |
 | `config.py` | Settings from `.env`; every key starts with `AGENT_` | |
 | `__main__.py` | Lets you start it with `python -m agents.windows` | |
 
@@ -27,6 +29,24 @@ One JSON message every 5 seconds, about 1.4 KB:
 
 "Busiest" means highest CPU first, then most memory. Process CPU is a share of the whole
 CPU, as in Task Manager, not a share of one core.
+
+## What it does when the hub asks (Day 4)
+
+| Command | What the agent does | Its own safety checks |
+|---------|---------------------|-----------------------|
+| `list_processes` | Sends every running process: name, PID, CPU %, memory | none needed |
+| `kill_process` | Ends the process at once, like Task Manager's "End task" (unsaved work in it is lost) | Never a Windows system process or the agent itself; only if the PID still has the name you saw (Windows reuses PIDs) |
+| `open_app` | Opens an app, like a double-click | Only names in this laptop's `AGENT_APPS`; the hub sends a name, never a path or a command |
+
+The hub asks you to confirm before it sends `kill_process` (NX-403), and logs every step.
+The agent checks again anyway: if the hub were ever tricked, the laptop still says no.
+
+`AGENT_APPS` in `.env` lists the apps the hub may open here, as `name=program` pairs split by
+`;`. The program can be an `.exe` on the PATH, a full path, or a URI:
+
+```
+AGENT_APPS=notepad=notepad.exe;calculator=calc.exe;chrome=C:\Program Files\Google\Chrome\Application\chrome.exe;settings=ms-settings:
+```
 
 ## Set up a laptop
 
@@ -84,6 +104,35 @@ run this on the Legion (it redraws every 5 seconds; leave out `--watch` to print
 .\.venv\Scripts\python.exe scripts\show_devices.py --watch
 ```
 
+### 4. Start it automatically at logon (NX-405)
+
+Once step 3 works, let Windows start the agent every time you sign in, with no window:
+
+```powershell
+.\scripts\install_agent_task.ps1 -DryRun   # checks .venv and .env, changes nothing
+.\scripts\install_agent_task.ps1           # registers the "Nexus Agent" task and starts it
+```
+
+- It is a Task Scheduler task that runs **as you, at logon**. Not a Windows service: a
+  service runs in a hidden session, so "open app" could never show a window on your screen.
+  It needs no administrator rights.
+- If the agent stops, Windows starts it again after 1 minute. It keeps running on battery.
+- Its log is `logs\agent.log` (rolls over at 1 MB, keeps 3 old files).
+- Check it: `Get-ScheduledTask "Nexus Agent"`. Remove it: `.\scripts\install_agent_task.ps1 -Uninstall`.
+- Stop `run_agent.ps1` first if it is running, or the laptop connects twice.
+
+### On the Yoga, by hand (checklist)
+
+- [ ] Put the repo at a short path **outside OneDrive**, e.g. `C:\dev\nexus`. (If the Yoga
+      synced the Legion's OneDrive folder, both laptops would share one `.env` and one token.)
+- [ ] Step 1: Python, the `.venv` with `requirements-agent.txt`, and `.env` from `.env.example`.
+- [ ] Tailscale on the Yoga, signed in to the same account (NX-104).
+- [ ] On the Legion: `.\.venv\Scripts\python.exe scripts\pair_device.py yoga`; copy the two
+      lines into the **Yoga's** `.env`, plus `AGENT_HUB_URL=ws://<Legion's Tailscale name>:8000/ws/agent`.
+- [ ] On the Yoga: `.\scripts\run_agent.ps1` until it says `Connected`, then Ctrl+C.
+- [ ] On the Yoga: `.\scripts\install_agent_task.ps1`. Sign out and in again; on the Legion,
+      `show_devices.py` should show `yoga (online, ...)`.
+
 ## When something goes wrong
 
 | The agent says | What it means | What to do |
@@ -92,6 +141,9 @@ run this on the Legion (it redraws every 5 seconds; leave out `--watch` to print
 | `The hub refused this agent (HTTP 403)` (exit code 1) | Wrong token for this device name, the device was removed, or it was paired again | Pair it again with `--replace` (step 2) |
 | `connect failed; reconnecting in 4.0 seconds` | The hub is not running, or not reachable | Start the hub; the agent connects by itself. On the Yoga, check Tailscale |
 | `Lost the hub (...); reconnecting` | The hub stopped, or the network dropped | Nothing: it reconnects when the hub is back |
+| `'x' is not in AGENT_APPS on this laptop` | The hub asked to open an app this laptop does not allow | Add it to `AGENT_APPS` in this laptop's `.env` and restart the agent |
+| `PID 1234 is now ..., not ...; refresh the list` | The program closed and Windows gave its PID to another one | Refresh the process list and try again |
+| `Windows did not allow closing ...` | It runs as administrator or as a system service | Nothing: the agent runs without admin rights on purpose |
 
 ## Cost
 

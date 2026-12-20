@@ -4,6 +4,8 @@ Setup and helper scripts. Run them from the repo root.
 
 - `run_hub.ps1`: start the hub with uvicorn on port 8000.
 - `run_agent.ps1`: start the laptop agent; it reads its `AGENT_*` settings from `.env`.
+- `install_agent_task.ps1`: start the agent at every logon, without a window (Task Scheduler).
+  `-DryRun` only checks; `-Uninstall` removes it.
 - `pair_device.py`: on the hub, pair a device in the database and print its new token once,
   e.g. `pair_device.py yoga`, `pair_device.py phone-app --kind app`. `--replace` gives a
   paired device a new token and cancels the old one.

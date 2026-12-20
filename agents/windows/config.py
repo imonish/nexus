@@ -12,11 +12,27 @@ from typing import Literal
 from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-from hub.protocol import DEVICE_ID_PATTERN
+from hub.protocol import APP_NAME_PATTERN, DEVICE_ID_PATTERN
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
 LogLevel = Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"]
+
+
+def parse_apps(value: str) -> dict[str, str]:
+    """'notepad=notepad.exe;calculator=calc.exe' -> {'notepad': 'notepad.exe', ...}"""
+    apps: dict[str, str] = {}
+    for entry in value.split(";"):
+        if not entry.strip():
+            continue
+        name, separator, target = entry.partition("=")
+        name, target = name.strip().lower(), target.strip()
+        if not separator or not target:
+            raise ValueError(f"{entry.strip()!r} must look like name=program")
+        if not re.fullmatch(APP_NAME_PATTERN, name):
+            raise ValueError(f"app name {name!r}: use lowercase letters, digits or dashes")
+        apps[name] = target
+    return apps
 
 
 def default_device_id() -> str:
@@ -45,6 +61,20 @@ class AgentSettings(BaseSettings):
     reconnect_min_seconds: float = Field(default=1.0, gt=0)
     reconnect_max_seconds: float = Field(default=30.0, gt=0)
     log_level: LogLevel = "INFO"
+    # Day 4: the only apps the hub may open here, as name=program pairs split by ";".
+    # The hub sends just the name, e.g. "notepad"; the program can be an .exe on the
+    # PATH, a full path, or a URI such as ms-settings:.
+    apps: str = "notepad=notepad.exe;calculator=calc.exe"
+
+    @property
+    def app_targets(self) -> dict[str, str]:
+        return parse_apps(self.apps)
+
+    @field_validator("apps")
+    @classmethod
+    def _valid_apps(cls, value: str) -> str:
+        parse_apps(value)
+        return value
 
     @field_validator("hub_url")
     @classmethod

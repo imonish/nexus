@@ -17,9 +17,16 @@ from websockets.asyncio.server import Server, ServerConnection, serve
 from websockets.exceptions import InvalidStatus
 from websockets.http11 import Request, Response
 
-from agents.windows.agent import hide_handshake_headers, reconnect_delays, run
+from agents.windows.agent import hide_handshake_headers, reconnect_delays, run, setup_logging
 from agents.windows.config import AgentSettings
-from hub.protocol import DEVICE_HEADER, StatusReport
+from hub.protocol import (
+    AGENT_MESSAGE_ADAPTER,
+    DEVICE_HEADER,
+    AgentCommand,
+    CommandResult,
+    OpenAppCommand,
+    StatusReport,
+)
 
 TOKEN = "t" * 64
 
@@ -225,3 +232,56 @@ def test_agent_stops_when_the_hub_refuses_its_token(report: StatusReport) -> Non
         asyncio.run(scenario())
 
     assert refused.value.response.status_code == 403
+
+
+class FakeRunner:
+    def run(self, command: AgentCommand) -> CommandResult:
+        return CommandResult(id=command.id, ok=True, message=f"did {command.action}")
+
+
+def test_agent_answers_commands_while_it_keeps_reporting(report: StatusReport) -> None:
+    async def scenario() -> tuple[CommandResult, int]:
+        answers: asyncio.Queue = asyncio.Queue()
+        statuses = 0
+
+        async def hub(connection: ServerConnection) -> None:
+            nonlocal statuses
+            await connection.send('{"type": "command", "id": "bad"}')  # ignored, not fatal
+            await connection.send(OpenAppCommand(id="c1", app="notepad").model_dump_json())
+            async for message in connection:
+                parsed = AGENT_MESSAGE_ADAPTER.validate_json(message)
+                if isinstance(parsed, CommandResult):
+                    answers.put_nowait(parsed)
+                else:
+                    statuses += 1
+
+        async with serve(hub, "127.0.0.1", 0) as server:
+            agent = asyncio.create_task(
+                run(settings_for(port_of(server)), FakeCollector(report), FakeRunner())
+            )
+            result = await asyncio.wait_for(answers.get(), 5)
+            await asyncio.sleep(0.2)
+            await stop(agent)
+        return result, statuses
+
+    result, statuses = asyncio.run(scenario())
+
+    assert (result.id, result.ok, result.message) == ("c1", True, "did open_app")
+    assert statuses >= 2
+
+
+def test_the_log_can_go_to_a_file(tmp_path) -> None:  # noqa: ANN001
+    root = logging.getLogger()
+    saved_handlers, saved_level = root.handlers[:], root.level
+    log_file = tmp_path / "logs" / "agent.log"
+    try:
+        setup_logging("INFO", log_file)
+        logging.getLogger("nexus.agent").info("hello from the startup task")
+        for handler in root.handlers:
+            handler.flush()
+            handler.close()
+    finally:
+        root.handlers[:] = saved_handlers
+        root.setLevel(saved_level)
+
+    assert "hello from the startup task" in log_file.read_text(encoding="utf-8")

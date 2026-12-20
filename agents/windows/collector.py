@@ -79,8 +79,9 @@ def busiest_processes(
 class StatusCollector:
     """Takes a StatusReport of this laptop each time collect() is called."""
 
-    def __init__(self, top_processes: int = 15) -> None:
+    def __init__(self, top_processes: int = 15, apps: Iterable[str] = ()) -> None:
         self.top_processes = top_processes
+        self.apps = sorted(apps)  # the AGENT_APPS names, so the phone can show buttons
         self.cpu_count = psutil.cpu_count() or 1
         # CPU use is measured between two readings, so take the first ones now: the
         # whole CPU's, and every process's. process_iter keeps its Process objects
@@ -97,6 +98,7 @@ class StatusCollector:
             system=self.system(),
             process_count=count,
             top_processes=busiest,
+            apps=self.apps,
         )
 
     def system(self) -> SystemStatus:
