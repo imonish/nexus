@@ -1,8 +1,106 @@
-# mobile/
+# mobile/: the Nexus phone app
 
-The Expo / React Native (TypeScript) phone app, and later the Android agent.
+The Expo / React Native (TypeScript) phone app: the one remote control for Nexus. It reaches
+the hub only over Tailscale. Later the Android agent (Day 6) lives here too.
 
-The app is the single remote control for Nexus: device dashboard, remote actions with
-confirmations, voice commands and the life tracker. It reaches the hub only over Tailscale.
+**Version 1 (Day 5)** has four screens:
 
-Created on Day 5 with `npx create-expo-app@latest`.
+| Screen | What it does | Ticket |
+|---|---|---|
+| Connect | Hub address, this app's device id and token. Tests them with `GET /devices` before saving. | NX-503 |
+| Choose a PIN | 4 to 8 digits, typed twice; one repeated digit (`1111`) is refused. | NX-504 |
+| Devices | One card per laptop/phone: online dot, battery, CPU and RAM bars, last report. Live. | NX-501 |
+| Task manager | Every process of a laptop, sort by CPU/memory/name, search by name or PID, **Close** button, buttons for the laptop's allowed apps. | NX-502 |
+
+Every control action (Close, Open app) asks for the PIN first. Closing a process is also a
+**risky action** on the hub: the hub answers "needs confirmation", the PIN sheet is that
+confirmation, and only then does the app call `POST /actions/{id}/confirm` (ADR-007, ADR-008).
+
+## Files
+
+```
+App.tsx              screen flow: connect -> PIN -> devices <-> task manager
+src/types.ts         the hub's JSON shapes (mirror of hub/schemas.py)
+src/logic.ts         pure helpers: address check, labels, sorting, live messages, PIN rules
+src/api.ts           HubClient: REST calls with the token in headers, clear error messages
+src/live.ts          useLiveDevices: /ws/live on the phone (reconnects), polling in a browser
+src/storage.ts       connection + PIN in SecureStore (Android Keystore); localStorage on web
+src/pin.ts           salted SHA-256 PIN hash; 5 wrong tries -> 30 s lock
+src/ui.tsx           colours and small shared components
+src/SetupScreens.tsx, DevicesScreen.tsx, ProcessesScreen.tsx, ConfirmSheet.tsx
+src/__tests__/       jest tests (logic, PIN, API client)
+```
+
+## Run it
+
+```powershell
+cd mobile
+npm install          # once
+npm test             # 24 jest tests
+npm run typecheck    # TypeScript check
+```
+
+**In a browser on the Legion** (quickest way to try it): start the hub with the web preview
+allowed, then the app:
+
+```powershell
+$env:CORS_ORIGINS = "http://localhost:8081"; .\scripts\run_hub.ps1 -BindHost 127.0.0.1
+```
+
+```powershell
+cd mobile; npx expo start --web
+```
+
+Hub address in the app: `http://localhost:8000`. In a browser the device list refreshes every
+5 seconds (browsers cannot send the token header on a WebSocket); on the phone it is live.
+
+## On the phone (owner checklist, NX-503)
+
+Do these by hand; they need your phone and your accounts.
+
+1. **Tailscale on the phone:** install *Tailscale* from the Play Store, sign in with the
+   **same account** as the Legion, and switch it on. On the Legion, `tailscale status` must list
+   the phone. (Laptop setup: [docs/setup-tailscale.md](../docs/setup-tailscale.md).)
+2. **Expo Go:** install *Expo Go* from the Play Store.
+3. **Firewall on the Legion:** the "Nexus Hub (Tailscale only)" rule for port 8000 from
+   `docs/setup-tailscale.md` (once).
+4. **Pair the app** on the Legion; it prints a token once, so keep the window open:
+   ```powershell
+   .\.venv\Scripts\python.exe scripts\pair_device.py phone-app --kind app
+   ```
+5. **Start the hub and an agent** on the Legion:
+   ```powershell
+   .\scripts\run_hub.ps1
+   ```
+   ```powershell
+   .\scripts\run_agent.ps1
+   ```
+6. **Start the app's dev server over Tailscale** (replace `<legion>` with the Legion's
+   Tailscale name from `tailscale status`):
+   ```powershell
+   cd mobile; $env:REACT_NATIVE_PACKAGER_HOSTNAME = "<legion>"; npx expo start
+   ```
+   Open Expo Go on the phone and scan the QR code.
+7. **Turn Wi-Fi OFF on the phone** (mobile data only), then in the app: hub address
+   `http://<legion>:8000`, device id `phone-app`, and the token from step 4. Choose a PIN.
+8. Check: the Legion's card shows battery and CPU; open its task manager; open Notepad on the
+   Legion from the phone and close it again (PIN each time).
+
+If it says **"Cannot reach the hub"**: is Tailscale on (on both)? Is the hub running? Does
+`http://<legion>:8000/health` open in the phone's browser? If not, check the firewall rule.
+
+## NX-505: the 30-second demo clip (owner)
+
+Record the phone screen (Android: quick settings → *Screen record*) while you:
+1. open Nexus: the device cards are live (CPU moving);
+2. open the Legion's task manager, sort by memory, search `notepad`;
+3. tap **Close**, type the PIN, show "Closed notepad.exe" and Notepad gone on the laptop.
+
+Save it as `docs/demo/sprint1.mp4` only if it is under ~10 MB; otherwise keep it out of git
+and link to it (for example in a GitHub release) from `docs/progress.md`.
+
+## Forget the hub
+
+*Devices → Forget this hub* deletes the saved token and PIN from the phone. To make a token
+useless on the hub side too, unpair the device there (`DELETE /devices/phone-app` with the
+owner key).

@@ -1,0 +1,31 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "hub-dev",
+      "runtimeExecutable": "powershell",
+      "runtimeArgs": [
+        "-NoProfile",
+        "-Command",
+        "$env:CORS_ORIGINS='http://localhost:8081'; .\\.venv\\Scripts\\python.exe -m uvicorn hub.main:app --host 127.0.0.1 --port 8000"
+      ],
+      "port": 8000
+    },
+    {
+      "name": "agent",
+      "runtimeExecutable": ".\\.venv\\Scripts\\python.exe",
+      "runtimeArgs": ["-m", "agents.windows"],
+      "port": 8000
+    },
+    {
+      "name": "mobile-web",
+      "runtimeExecutable": "powershell",
+      "runtimeArgs": [
+        "-NoProfile",
+        "-Command",
+        "Set-Location mobile; npx expo start --web --port 8081"
+      ],
+      "port": 8081
+    }
+  ]
+}
