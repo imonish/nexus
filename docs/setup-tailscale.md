@@ -138,5 +138,5 @@ a private, encrypted network (WireGuard) between **only our own signed-in device
   even see that the hub exists.
 - **Stable names:** MagicDNS names and `100.x` IPs stay the same when Wi-Fi networks change.
 
-The hub still has its own pairing tokens (Day 3 onward). Tailscale decides *which devices can
+The hub still has its own pairing tokens (since Day 2, ADR-004). Tailscale decides *which devices can
 reach* the hub; pairing tokens decide *which devices the hub trusts*. Two layers of defence.

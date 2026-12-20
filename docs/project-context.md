@@ -1,45 +1,52 @@
 # Nexus: full project context (for a new Claude chat)
 
-> **For Claude:** this file is the complete hand-over of the Nexus project as of **2026-12-20,
-> end of Day 2 of 15**. Read all of it before answering. The owner prefers **plain, simple
-> English with little jargon**, PowerShell commands, and a short "why" for each choice so he can
-> explain it in interviews. Never print or ask for secrets (`PAIRING_SECRET`, device tokens).
+> **For Claude:** this file hands over the whole Nexus project as it stood on **2026-12-20, at
+> the end of Day 2 of 15**. Read all of it before you answer. It is a snapshot: before you change
+> anything, check the real state (`git log`, `pytest`, `docs/progress.md`).
 
----
+## 0. How to work with the owner
+
+- Write in **plain, simple English**: short sentences, little jargon. Explain a technical word in
+  a few words when you use it.
+- He is preparing for **AI Engineer interviews**: give a short "why" for each choice so he can
+  explain it himself.
+- Give commands for **Windows PowerShell**, one command per code block.
+- **Ask first**, and show the command, before installing system-level software or changing
+  anything outside the repo.
+- Steps only he can do (installing apps, signing in to accounts, creating the GitHub repo) go in
+  a **clear checklist**. Don't try to do them yourself.
+- He keeps a **ticket tracker** (Day 1 = NX-101…105, Day 2 = NX-201…205). A ticket is Done only
+  when it is built and checked. Say plainly what is not done.
+- He pastes a **brief for each day**: goal, tickets, definition of done, and an end-of-day
+  summary to write (what was done by ticket ID, what he must do by hand, what is blocked and why,
+  and one thing to understand well for interviews in 3–4 simple sentences).
+- At the end of each day, update `docs/progress.md`: what was done, what is blocked, ticket IDs.
+- **Never print, log or commit secrets** (`PAIRING_SECRET`, device tokens). Git ignores `.env`.
 
 ## 1. What we are building
 
 **Nexus** is a personal, local-first AI agent hub. One phone app lets the owner, from anywhere:
 
 - **watch and control his devices**: two Windows laptops and an Android phone (battery, CPU,
-  RAM, disk, running apps; later: lock, sleep, open/close apps, kill processes, shut down);
+  RAM, disk, running apps; later: lock, sleep, open or close apps, kill processes, shut down);
 - **give voice commands** to a small local AI model (LLM) that picks the right tool to call;
 - **track daily life**: meals (from a photo), receipts (OCR), routines, reminders, check-ins,
   and searchable notes (RAG).
 
-All AI runs **on the owner's own laptop GPU through Ollama**. No paid APIs, no cloud AI, data
+All AI runs **on the owner's own laptop GPU through Ollama**. No paid APIs, no cloud AI; data
 stays on his devices. Devices talk only over a **private Tailscale network** (never open router
 ports). It is a **15-day sprint** and a **placement portfolio project for an AI Engineer role**,
 so code quality, structure, tests and documentation matter.
 
-```
-Phone app (Expo)  ──►  HUB on the Legion laptop  ◄──  small "agent" program on each laptop
-                          │  FastAPI + WebSockets, SQLite, security (tokens, confirmations, audit log)
-                          ├── Brain: qwen2.5:3b in Ollama (always loaded)
-                          ├── MCP servers: device, speech, notes, receipt, vision, routine
-                          └── Basket queue + nightly batch (photos, receipts)
-```
-
 ## 2. The owner and his hardware
 
 - Final-year B.Sc. Data Analytics student, learning to be an AI Engineer.
-- **Hub machine: Lenovo Legion**, Windows 11, RTX 3060 laptop GPU with **6 GB VRAM**, 16 CPU
-  threads, ~14 GB RAM. Runs the hub, Ollama and all AI models. Device name in Nexus: `legion`.
+- **Hub: Lenovo Legion**, Windows 11, RTX 3060 laptop GPU with **6 GB VRAM**, 16 CPU threads,
+  ~14 GB RAM. Runs the hub, Ollama and every AI model. Device name in Nexus: `legion`.
 - **Lenovo Yoga**, Windows: runs only the laptop agent. Device name: `yoga`.
-- **Android phone** (OnePlus / Samsung): will run the Expo app (and later an Android agent).
-- Shell: **Windows PowerShell**.
+- **Android phone** (OnePlus / Samsung): will run the Expo app, which also holds the Android agent.
 
-## 3. Rules (from CLAUDE.md, the project's instruction file)
+## 3. Rules (from `CLAUDE.md`, the project's instruction file)
 
 **Tech stack (do not swap without asking):** Python 3.11+, FastAPI, Uvicorn, Pydantic v2,
 psutil, SQLite (SQLModel or SQLAlchemy), pytest · Ollama with a 3B–4B model as the brain
@@ -47,12 +54,12 @@ psutil, SQLite (SQLModel or SQLAlchemy), pytest · Ollama with a 3B–4B model a
 speech) · PaddleOCR (receipts), a small vision-language model (meals), ChromaDB (notes RAG) ·
 Expo / React Native (TypeScript) · Tailscale (RustDesk only if remote screen is needed).
 
-**Hard constraints:**
+**Hard constraints**
 1. **6 GB VRAM.** Only the brain stays loaded. Specialist models load on demand and unload after
    use (Ollama `keep_alive`). Never design something that needs two large models in VRAM at once.
 2. **Security first.** Every device authenticates with a pairing token. Risky actions (kill
    process, shutdown, delete) need an explicit confirmation. Every action goes into an audit log.
-   No secrets in code or git: use `.env`, keep `.env.example` up to date.
+   No secrets in code or git: use `.env`, and keep `.env.example` up to date.
 3. **Local-first.** No paid APIs; optional cloud keys stay optional.
 4. **Out of scope:** iPad/iOS control, vehicles, headphones/earbuds, an always-on camera, a real
    operating system, our own screen streaming.
@@ -63,23 +70,51 @@ test; `logging`, not `print`, outside quick scripts; config from environment var
 one `config.py`; commit messages `type(scope): message (NX-xxx)`, e.g.
 `feat(agent): read battery status (NX-201)`.
 
-**Working with the owner:** explain choices briefly in simple English; before installing
-system-level software or changing anything outside the repo, list the command and ask; steps
-only he can do (installing Tailscale, signing in to accounts) go in a clear checklist; at the
-end of each day update `docs/progress.md` (done, blocked, ticket IDs). He keeps a ticket tracker:
-tickets are marked Done only when the work really exists and is verified.
+## 4. Architecture
 
-## 4. Sprint plan (15 days)
+```
+Phone app (Expo)  ──►  HUB on the Legion  ◄──  small "agent" program on each laptop
+                         │  FastAPI + WebSockets, SQLite, security (tokens, confirmations, audit log)
+                         ├── Brain: qwen2.5:3b in Ollama (always loaded)
+                         ├── MCP client → MCP servers: device, speech, notes, receipt, vision, routine
+                         └── Basket queue + nightly batch (meal photos, receipts, daily summary)
+```
+
+- **Phone app** (`mobile/`, Expo + TypeScript): dashboard, remote actions, voice, meal/receipt/
+  note logging. No business logic: it calls the hub's REST API and listens on a WebSocket.
+- **Hub** (`hub/`, FastAPI): REST for the app, one WebSocket per agent so it can push commands
+  without polling. Pydantic validates everything; API docs at `/docs`.
+- **Security:** a pairing token per device, a confirmation from the phone for risky actions, and
+  an audit log (who asked, what ran, the result). Tailscale decides who can *reach* the hub;
+  tokens decide whom the hub *trusts*.
+- **SQLite** (from Day 3): devices, tokens, audit log, tasks, life-tracker data, through
+  SQLModel/SQLAlchemy, so Postgres later is a `DATABASE_URL` change.
+- **Brain:** turns "is the Yoga charging?" into tool calls and short answers. It never touches
+  devices directly: it calls tools on **MCP servers** (Model Context Protocol), one job each.
+  Servers that need a model load it on demand and unload it after use.
+- **Basket + nightly batch:** heavy, non-urgent AI work waits in a "basket" and runs at night,
+  one model at a time, so the GPU stays free during the day.
+- **Agents:** a small Python program on each laptop (and inside the phone app). It reports status
+  and, from Day 4, runs the actions the hub sends. All decisions are made by the hub.
+
+**One request, end to end** ("Close Chrome on the Yoga", spoken into the phone): the app sends
+the audio to the hub → the `speech` server loads faster-whisper, makes text, unloads → the brain
+calls the `device` tool `kill_process(yoga, chrome)` → killing is risky, so the hub asks the
+phone to confirm → after "Yes" the hub sends the command to the Yoga's agent over its WebSocket →
+the agent closes Chrome and reports back; the hub writes the audit log → the app shows "Chrome
+closed on Yoga" and Piper can say it out loud.
+
+## 5. Sprint plan (15 days)
 
 | Sprint | Days | Theme | Scope | Status |
 |---|---|---|---|---|
 | 1 | 1–5 | Device hub | Day 1 setup · Day 2 laptop agent · Day 3 hub backend (database) · Day 4 task manager and remote actions · Day 5 mobile app v1 | Days 1–2 done |
-| 2 | 6–10 | Brain and voice | Android agent, MCP + brain, voice pipeline, scenes and security pass (Day 9), evaluation (Day 10) | – |
-| 3 | 11–15 | Life tracker | Basket and notes RAG, routines and check-ins, vision + OCR + nightly batch, reports and evaluation, launch (Docker compose on Day 15) | – |
+| 2 | 6–10 | Brain and voice | Android agent, MCP + brain, voice pipeline (wake word Day 8), scenes and security pass (Day 9), evaluation (Day 10) | – |
+| 3 | 11–15 | Life tracker | Basket and notes RAG, routines and check-ins, vision + OCR + nightly batch, reports and evaluation, launch (`docker-compose.yml` on Day 15) | – |
 
 ---
 
-## 5. Day 1 (2026-12-19): kickoff and environment setup
+## 6. Day 1 (2026-12-19): kickoff and environment setup
 
 **Goal:** a clean repo, Python and Node ready, Ollama answering from Python, all devices on
 Tailscale. Budget about 5.5 h.
@@ -87,96 +122,176 @@ Tailscale. Budget about 5.5 h.
 | Ticket | What the brief asked | Result |
 |---|---|---|
 | NX-101 Repo and folders | Folder structure with a README in each folder; `.gitignore` (node_modules, .env, *.db, *.gguf/*.bin/*.safetensors, __pycache__, .venv); `.env.example`; MIT LICENSE; first commit; commands to create the GitHub repo `nexus` and push | ✅ All done locally. ❌ **GitHub repo not created yet** (owner; the `gh` CLI is not installed) |
-| NX-102 Python and Node | Check versions; `.venv` + pinned `requirements.txt`; `hub/config.py` with pydantic-settings; `GET /health` → `{"status":"ok","service":"nexus-hub","version":"0.1.0"}`; `tests/test_health.py`; confirm Expo works | ✅ Python 3.11.9, Node 26.13.0, npm 11.20.0, Git 2.56.0; `npx create-expo-app@latest --help` works (the app itself comes on Day 5) |
-| NX-103 Ollama and the brain | Install Ollama, pull `qwen2.5:3b`, `scripts/check_ollama.py` (reply, response time, model name, clear error if Ollama is down), ADR on why 3B | ✅ Ollama 0.40.24. Warm reply 0.23 s at 128 tokens/s; 2.1 GB VRAM; load 3.7 s. ADR-001 |
-| NX-104 Tailscale | `docs/setup-tailscale.md` checklist (install on 3 devices, find IPs/MagicDNS names, ping from the Yoga, open `/health` from the phone, firewall rule for port 8000 on the Tailscale interface only, why not port forwarding); `scripts/run_hub.ps1` | ✅ Guide and script done. ❌ **Tailscale not installed on any device yet** (owner) |
+| NX-102 Python and Node | Check versions; `.venv` + pinned `requirements.txt`; `hub/config.py` with pydantic-settings; `GET /health` → `{"status":"ok","service":"nexus-hub","version":"0.1.0"}`; `tests/test_health.py`; confirm Expo works (the app comes on Day 5) | ✅ Python 3.11.9, Node 26.13.0, npm 11.20.0, Git 2.56.0; `npx create-expo-app@latest --help` works |
+| NX-103 Ollama and the brain | Install Ollama, pull `qwen2.5:3b`, `scripts/check_ollama.py` (reply, response time, model name, clear error if Ollama is down), ADR on why 3B | ✅ Ollama 0.40.24; ADR-001. With Ollama stopped the script prints a clear error and exits with code 1 |
+| NX-104 Tailscale | `docs/setup-tailscale.md` checklist (install on 3 devices, IPs and MagicDNS names, ping from the Yoga, `/health` from the phone, firewall rule for port 8000 on Tailscale only, why not port forwarding); `scripts/run_hub.ps1` | ✅ Guide and script done. ❌ **Tailscale not installed on any device yet** (owner) |
 | NX-105 Docs | `docs/architecture.md` (Mermaid + a paragraph per component); README (pitch, features, diagram, stack table, getting started, roadmap, status) | ✅ Done |
 
-**Extra on Day 1: all nine AI models installed and smoke-tested (~10 GB).** Scripts
-`scripts/download_models.py`, `scripts/check_models.py`, `scripts/model_checks.py`; details in
-`docs/models.md`.
+**Definition of done:** pytest passes ✅ · `/health` works on the Legion ✅ · `check_ollama.py`
+prints a reply and the time ✅ · `progress.md` updated ✅ · repo pushed to GitHub ❌ ·
+`/health` opens on the phone over Tailscale ❌. Day 1 ended with 17 tests passing, ruff clean.
 
-| Job | Model | Where it runs |
-|---|---|---|
-| Brain (always loaded) | `qwen2.5:3b` (Ollama) | GPU, 2.1 GB VRAM |
-| Backup brain | `qwen3:4b` (Ollama) | GPU, 3.1 GB, 91 tok/s, but "thinks" ~5.5 s before answering |
-| Notes search (embeddings) | `nomic-embed-text` (Ollama) | GPU, fits next to the brain |
-| Meal photos | `qwen2.5vl:3b` (Ollama) | GPU, really 4.0 GB: **cannot share the GPU with the brain** |
-| Backup vision | `moondream` (Ollama) | GPU, fits next to the brain |
-| Speech to text | faster-whisper `small`, int8 | CPU, ~2.0 s for a 3 s sentence |
-| Text to speech | Piper `en_US-lessac-medium` | CPU, 0.13–0.23 s per sentence |
-| Receipt OCR | PaddleOCR 3.8.0 (PP-OCRv6 medium) + PaddlePaddle 3.3.1 CPU | CPU, ~3.1 s per receipt; `enable_mkldnn=False` because oneDNN crashed |
-| Wake word (optional, Day 8) | openWakeWord 0.6.0 | CPU |
+**Brain measured (`qwen2.5:3b`):** 0.23 s for a one-sentence answer once loaded (0.03 s for one
+word), 128 tokens/s, 2.1 GB VRAM in `nvidia-smi` (2.0 GB in `ollama ps`, 4,096-token context),
+loads in 3.7 s (the very first run after the download took 87.8 s, 44 s of it loading).
+**Why 3B (ADR-001):** fits 6 GB with room for small helpers, fast enough for commands, good at
+JSON and tool calling, free and local. Weaker reasoning and knowledge are accepted: Nexus answers
+from tools and notes. If it is not good enough (tested on Day 10 with the set in `data/`):
+`qwen3:4b`, then `llama3.2:3b`, then better prompts, never a bigger model. Switching is one
+`.env` line (`BRAIN_MODEL`).
 
-**Main finding:** Windows uses ~1 GB of VRAM; brain (2.1 GB) + `qwen2.5vl:3b` (4.0 GB) do not
-fit together, so Ollama swaps them (~3 s for the brain to come back). **Meal photos and
-receipts therefore go to the nightly batch.** ADR-002: speech and OCR run on the CPU.
+## 7. The nine AI models (extra work on Day 1)
 
-Day 1 checks: 17 tests passed, ruff clean, `/health` worked. Definition of done: 4 of 6 ticked;
-open: GitHub push, and `/health` from the phone over Tailscale.
+All downloaded (~10 GB, 9.6 GB of it Ollama models) and smoke-tested with
+`scripts/check_models.py` (checks in `scripts/model_checks.py`); downloads with
+`scripts/download_models.py` (`--core` skips the 3 optional ones; re-running is safe, 19 s when
+everything is there). Full details: `docs/models.md`.
 
-## 6. Day 2 (2026-12-20): Windows laptop agent
+| # | Job | Model | Runs on | Download | GPU memory | Speed (warm) |
+|---|---|---|---|---|---|---|
+| 1 | **Brain** | `qwen2.5:3b` (Ollama) | GPU | 1.9 GB | 2.1 GB | 0.23 s per sentence, 128 tok/s |
+| 2 | Speech to text | faster-whisper `small`, int8 | CPU | 0.5 GB | none | ~2.0 s for a 3 s sentence (load 2.7 s) |
+| 3 | Text to speech | Piper `en_US-lessac-medium` | CPU | 60 MB | none | 0.13–0.23 s for 3 s of speech |
+| 4 | Notes search (embeddings) | `nomic-embed-text` (Ollama) | GPU | 0.3 GB | 0.4 GB | 768-number vector |
+| 5 | Receipt OCR | PaddleOCR 3.8.0, PP-OCRv6 medium, PaddlePaddle 3.3.1 CPU | CPU | 0.13 GB | none | ~3.1 s per receipt (load 1.2 s) |
+| 6 | Meal photos | `qwen2.5vl:3b` (Ollama) | GPU | 3.2 GB | **4.0 GB** | ~1 s per question, 56 tok/s (load 4.7–5.4 s) |
+| 7 | Wake word *(optional)* | openWakeWord `hey_jarvis` (stand-in; "Hey Nexus" can be trained in Sprint 2) | CPU | 10 MB | none | – |
+| 8 | Backup brain *(optional)* | `qwen3:4b` (Ollama) | GPU | 2.5 GB | 3.1 GB | 5.5 s for two sentences after ~450 tokens of reasoning, 91 tok/s |
+| 9 | Backup vision *(optional)* | `moondream` (Ollama) | GPU | 1.7 GB | 2.2 GB | ~1 s, 221 tok/s (load 2.5 s) |
+
+**Sharing the 6 GB GPU (measured):** Windows and open apps already use 0.9–1.6 GB. With the brain
+kept loaded (`keep_alive: -1`): + `nomic-embed-text` fits (3.5 GB in use); + `moondream` fits
+(5.2 GB); + `qwen2.5vl:3b` does **not** fit: Ollama unloads the brain by itself, and the next
+command waits 2.85 s for it to reload. `ollama ps` reports less than the real use; plan with
+`nvidia-smi` numbers. So: notes search can run any time; **meal photos go to the nightly batch**;
+`moondream` is the daytime fallback for photos; the backup brain replaces the brain, never runs
+beside it. **ADR-002:** speech and OCR run on the CPU (zero VRAM, fast enough); the next steps if
+too slow are whisper `base.en` or whisper on the GPU (needs cuBLAS and cuDNN 9), and an older
+PaddlePaddle or PP-OCRv5 mobile models.
+
+**Where the model files live** (never in git): Ollama `%USERPROFILE%\.ollama\models`; whisper
+`%USERPROFILE%\.cache\huggingface\hub\models--Systran--faster-whisper-small`; Piper
+`%USERPROFILE%\.cache\piper` (`PIPER_VOICE`); PaddleOCR `%USERPROFILE%\.paddlex\official_models`;
+openWakeWord **inside `.venv`** (so it must be downloaded again whenever `.venv` is rebuilt).
+
+**Problems hit while installing, and the fixes**
+1. Long folder paths broke onnxruntime and other packages ("The filename or extension is too
+   long"): their DLLs passed Windows' 260-character limit. Fix: keep the repo on a short path.
+2. `localhost` is slow on Windows (tries IPv6 first, ~2 s per call). Fix: `OLLAMA_URL` uses
+   `http://127.0.0.1:11434`.
+3. PaddlePaddle 3.3.1 crashes in its oneDNN code (`ConvertPirAttribute2RuntimeAttribute not
+   support`). Fix: `enable_mkldnn=False` (a bit slower; fine in the nightly batch).
+4. `qwen3:4b` always reasons first, even with `think: false` (the reasoning lands in the reply).
+   Fix: `think: true`, so Ollama returns the reasoning separately.
+5. `moondream` gives empty answers to short questions. Fix: ask "Describe this image."
+6. PaddleOCR's default model changes between versions. Fix: versions are pinned.
+7. The Ollama app logs `401` errors for `/api/me` (it checks for an ollama.com account). Harmless.
+8. `hey_jarvis` is only a stand-in wake word (see the table).
+9. Whisper on the GPU needs extra NVIDIA libraries, so it runs on the CPU (ADR-002).
+
+## 8. Day 2 (2026-12-20): Windows laptop agent
 
 | Ticket | Result |
 |---|---|
-| NX-201 Battery, charging, CPU, RAM, uptime | ✅ `agents/windows/collector.py` (+ disk and computer name). psutil cannot tell "charging" from "plugged in and full", so the field is `plugged_in` |
-| NX-202 Running processes | ✅ Name, PID, CPU (share of the whole CPU, like Task Manager), memory; sends the total count and the 15 busiest |
-| NX-203 Status JSON to the hub every 5 s | ✅ WebSocket `/ws/agent`; message models in `hub/protocol.py`; per-device tokens; `GET /devices`; `scripts/show_devices.py` (`--watch` redraws every 5 s) |
-| NX-204 Auto-reconnect | ✅ Waits ~1, 2, 4 … max 30 s between tries; stops with a clear message if the hub refuses the token |
-| NX-205 Collector unit tests | ✅ 12 tests; 60 new tests on Day 2, **77 in total**, all pass; ruff clean |
+| NX-201 Battery, charging, CPU, RAM, uptime | ✅ `agents/windows/collector.py`, plus disk use and the computer's name. psutil cannot tell "charging" from "plugged in and full", so the field is `plugged_in` |
+| NX-202 Running processes | ✅ Name, PID, CPU (a share of the whole CPU, as in Task Manager) and memory; sends the total count and the 15 busiest (highest CPU, then most memory) |
+| NX-203 Status JSON to the hub every 5 s | ✅ WebSocket `/ws/agent`; shared message models in `hub/protocol.py`; per-device pairing tokens; `GET /devices`; `scripts/show_devices.py` (`--watch` redraws every 5 s) |
+| NX-204 Auto-reconnect | ✅ Waits a random part of 1 s, then 1, 2, 4, 8, 16, at most 30 s between tries; stops if the hub refuses the token |
+| NX-205 Collector unit tests | ✅ 12 tests. 60 new tests on Day 2, **77 in total**, all pass; ruff clean |
 
 **How it works**
-- The agent keeps **one WebSocket** open to the hub and sends a `StatusReport` every 5 s
-  (start to start). The hub will send commands down the same connection from Day 4 (ADR-003).
+- **One WebSocket per agent (ADR-003).** The agent connects to the hub, so the laptop opens no
+  port of its own, and the hub can push commands down the same connection from Day 4. It sends a
+  `StatusReport` every 5 s, counted start to start. Reconnecting uses the websockets library's
+  own retry loop (`async for ... in connect(...)`), which retries network errors and HTTP 5xx.
 - **Pairing tokens (ADR-004):** token = `HMAC-SHA256(PAIRING_SECRET, "nexus-device-token:v1:<device>")`.
-  Sent in headers `Authorization: Bearer <token>` and `X-Nexus-Device: <device>`, never in the
-  URL. The hub re-makes it and compares with `hmac.compare_digest`. Bad token → WebSocket
-  refused (HTTP 403), `GET /devices` → 401. The secret must be ≥ 32 characters and not the
-  example value, or every device is refused. Device names match `^[a-z0-9][a-z0-9-]{0,31}$`.
-  `scripts/pair_device.py <name>` prints the two `.env` lines for a device.
-- **StatusReport JSON:** `type:"status"`, `collected_at`, `system` {hostname, cpu_percent,
-  cpu_count, ram_total_mb, ram_used_mb, ram_percent, disk_total_gb, disk_used_gb, disk_percent,
-  uptime_seconds, battery {percent, plugged_in, minutes_left} or null}, `process_count`,
-  `top_processes` [{pid, name, cpu_percent, memory_mb}]. About 1.4 KB.
-- **Hub endpoints:** `GET /health` (open), `GET /devices` (token needed; list of
+  `scripts/pair_device.py <device>` prints the two lines for that device's `.env`
+  (`AGENT_DEVICE_ID`, `AGENT_TOKEN`). The agent sends `Authorization: Bearer <token>` and
+  `X-Nexus-Device: <device>` in the handshake headers, never in the URL. The hub makes the token
+  again and compares with `hmac.compare_digest` (same time for every wrong guess). Bad token:
+  the WebSocket is refused (HTTP 403) and `GET /devices` answers 401. If the secret is shorter
+  than 32 characters or still the example value, every device is refused. Device names match
+  `^[a-z0-9][a-z0-9-]{0,31}$`; `show_devices.py` signs in as the device `cli`.
+- **StatusReport JSON** (~1.4 KB): `type:"status"`, `collected_at`, `system` {hostname,
+  cpu_percent, cpu_count, ram_total_mb, ram_used_mb, ram_percent, disk_total_gb, disk_used_gb,
+  disk_percent, uptime_seconds, battery {percent, plugged_in, minutes_left} or null},
+  `process_count`, `top_processes` [{pid, name, cpu_percent, memory_mb}].
+- **Hub endpoints:** `GET /health` (open), `GET /devices` (token needed; a list of
   {device_id, online, last_seen, status}), `WS /ws/agent`. The hub keeps only the latest report
-  per device, **in memory** (database comes on Day 3).
+  of each device, **in memory**, until the database (Day 3).
+- **Agent settings** (`AGENT_*` in `.env`, `agents/windows/config.py`): an empty value means the
+  default; an empty device name means the computer's name in lower case; the hub URL must start
+  with `ws://` or `wss://`.
+- **Agent exit codes:** 2 = no token or bad settings (it says how to pair); 1 = the hub refused
+  the token (HTTP 403). "connect failed; reconnecting in N seconds" = hub not running or not
+  reachable; "Lost the hub (...); reconnecting" = nothing to do, it comes back by itself.
 
-**Bugs found and fixed:** (1) first report said CPU 0%: psutil remembers CPU readings per thread,
-so the collector measures CPU between its own readings; (2) the token would have shown in DEBUG
-logs via the websockets library, so the agent keeps that logger at INFO (tested); (3) reports
-drifted to 5.4 s, now scheduled start to start.
+**Bugs found and fixed:** (1) the first report always said CPU 0%: psutil remembers CPU readings
+*per thread* and the agent reads on a worker thread, so the collector now measures CPU between its
+own readings (a test reads from a worker thread); (2) the token would have shown in DEBUG logs
+through the websockets library, so the agent keeps that library at INFO (a test checks it);
+(3) reports drifted to every 5.4 s, now scheduled start to start.
 
-**Measured:** reading ~0.44 s (Windows blocks direct access to ~151 of ~265 processes); agent
-cost 0.53% of the CPU and 39 MB RAM; hub starts in 1.7 s; reconnect 0.7 s after the hub returns;
-hub marks a killed agent offline in 0.2 s; no secret in any log. The Yoga setup was rehearsed
-with only `requirements-agent.txt` (5 packages, 36 MB).
+**Measured on the Legion (end to end):** first report 2.0 s after the agent started, then every
+4.96–5.00 s; one reading takes ~0.44 s (Windows blocks direct access to ~151 of ~265 processes,
+and psutil reads those through a ~3 ms fallback each); agent cost 8.4% of one core = 0.53% of
+the CPU, 39 MB RAM; hub starts in 1.7 s; hub killed → the agent noticed in 3.4 s, kept trying,
+and reported again 0.7 s after the hub came back; agent killed → shown offline in 0.2 s; a token
+used under another device's name → refused; **no secret in any log** at DEBUG level. The Yoga
+setup was rehearsed with only `requirements-agent.txt` (5 packages, 36 MB).
 
-**Warning:** never start uvicorn with `--log-level debug` where logs are kept: it prints tokens.
+**Trade-offs we accepted:** a crashed hub is noticed only at the next report (≤ 5 s); a laptop
+that vanishes silently (Wi-Fi off, asleep) is noticed by the WebSocket ping, up to ~40 s; an
+offline laptop leaves no history; one device's token cannot be cancelled alone (changing the
+secret cancels all, and every device pairs again); tokens never expire; Nexus does not encrypt
+`ws://` itself (WireGuard does, inside Tailscale), which is one more reason never to open the
+port to the internet. **Never start uvicorn with `--log-level debug`** where logs are kept: it
+prints the tokens (`run_hub.ps1` does not).
 
-## 7. Where things stand now (2026-12-20)
+**Set up the Yoga later** (after GitHub and Tailscale): install Python 3.11+ ("Add to PATH") and
+Git; `git clone https://github.com/<account>/nexus.git C:\dev\nexus`; `python -m venv .venv`;
+`.\.venv\Scripts\python.exe -m pip install -r requirements-agent.txt`;
+`Copy-Item .env.example .env`. On the Legion run `pair_device.py yoga` and put the two printed
+lines in the **Yoga's** `.env`, with `AGENT_HUB_URL=ws://<Legion's Tailscale name>:8000/ws/agent`.
+Then `.\scripts\run_agent.ps1` on the Yoga.
 
-- **Location:** the project was moved to `OneDrive\Documents\New folder` on the Legion.
-  Git history was copied back after the move: **17 commits, local only, no GitHub remote**.
-- **`.env`** exists there with a real random `PAIRING_SECRET`; the Legion is paired as `legion`.
-  Git ignores `.env`. Note: OneDrive uploads it to the owner's OneDrive.
-- **`.venv` (Python environment) is NOT in the new folder yet.** Recreate it before running
-  anything (about 1.3 GB with the AI packages; OneDrive will sync it unless it is kept outside).
+## 9. Where things stand now (2026-12-20)
+
+- **Location:** the project was moved to `OneDrive\Documents\New folder` on the Legion. Its path
+  is far shorter than before (about 45 characters instead of about 180), which avoids problem 1
+  above. Git history was copied back after the move: all work is committed **locally**; there is
+  no GitHub remote yet.
+- **`.env`** is there with a real random `PAIRING_SECRET`, and the Legion is paired as `legion`.
+  Git ignores it. OneDrive uploads it to the owner's OneDrive.
+- **`.venv` (the Python environment, ~1.3 GB with the AI packages) is not in the new folder.**
+  Nothing runs until it is created again (inside the project, or outside OneDrive so it is not
+  uploaded). After rebuilding it, run `download_models.py` again for the wake-word model.
 - Nothing is running. Ollama 0.40.24 and its 5 models are installed on the Legion.
 
-**Still to do by hand (owner):**
-1. Create an empty GitHub repo `nexus` (no README/licence/.gitignore), then
-   `git remote add origin https://github.com/<username>/nexus.git` and `git push -u origin main`.
-2. Install Tailscale on the Legion, Yoga and phone (same account) + the firewall rule:
-   `docs/setup-tailscale.md`.
-3. Open `http://<legion-tailscale-name>:8000/health` on the phone.
-4. Tracker: NX-102, NX-103, NX-105, NX-201–NX-205 Done; NX-101 and NX-104 stay open until 1–3.
+**Still to do by hand (owner)**
+1. **GitHub (NX-101):** create an empty repo `nexus` at github.com/new (no README, licence or
+   `.gitignore`), then `git remote add origin https://github.com/<username>/nexus.git` and
+   `git push -u origin main`. Afterwards, check that the Mermaid diagrams render on GitHub.
+2. **Tailscale (NX-104), same account on all three devices:** Legion and Yoga:
+   `winget install --id Tailscale.Tailscale -e` (or tailscale.com/download/windows); phone: the
+   Play Store app. Turn on MagicDNS; `tailscale status` and `tailscale ip -4` show names and
+   `100.x` IPs; from the Yoga, `tailscale ping <legion>`.
+3. **Firewall on the Legion** (Administrator PowerShell):
+   `New-NetFirewallRule -DisplayName "Nexus Hub (Tailscale only)" -Direction Inbound -Action Allow -Protocol TCP -LocalPort 8000 -InterfaceAlias "Tailscale" -RemoteAddress 100.64.0.0/10 -Profile Any`.
+   If Windows shows a "blocked some features of Python" pop-up, its Cancel button makes Block
+   rules that beat this Allow rule: list the Python rules, read them, remove only the pop-up ones.
+4. **Phone test:** start the hub with plain `.\scripts\run_hub.ps1` (0.0.0.0:8000) and open
+   `http://<legion-tailscale-name>:8000/health` on the phone (type the full `http://`).
+5. **Tracker:** NX-102, NX-103, NX-105 and NX-201 to NX-205 are Done; NX-101 and NX-104 stay
+   open until steps 1–4 are done.
 
 **Next: Day 3, hub backend:** keep devices, their status history and the audit log in SQLite
-instead of memory. Later ideas: random per-device tokens stored hashed in the database with a
-"remove device" button; a log filter hiding tokens (Day 9); send the process list less often.
+instead of memory. Planned later: random per-device tokens stored **hashed** in the database,
+with a "remove device" button and a last-used time, and pairing through a one-time code shown in
+the phone app; a log filter that hides tokens (Day 9 security pass); sending the process list
+less often (e.g. every 30 s) to cut the agent's CPU use.
 
-## 8. Files in the repo
+## 10. Files, settings and commands
 
 ```
 CLAUDE.md, README.md, LICENSE (MIT), .gitignore, .env.example, pyproject.toml (pytest + ruff, line length 100)
@@ -184,7 +299,7 @@ requirements-agent.txt  pydantic 2.14.4, pydantic-settings 2.16.4, python-dotenv
 requirements.txt        -r agent + fastapi 0.168.3, uvicorn[standard] 0.58.0, httpx 0.29.0, pytest 9.2.0, ruff 0.17.8
 requirements-ai.txt     -r requirements + faster-whisper 1.2.1, piper-tts 1.9.2, paddleocr 3.8.0, paddlepaddle 3.3.1, openwakeword 0.6.0
 hub/      config.py (settings from .env), main.py (app, /health), protocol.py (message models),
-          security.py (tokens), devices.py (registry, /ws/agent, /devices)
+          security.py (tokens), devices.py (device registry, /ws/agent, /devices)
 agents/windows/  collector.py (psutil readings), config.py (AGENT_* settings), agent.py (connect,
           send, reconnect), __main__.py (python -m agents.windows)
 scripts/  run_hub.ps1 (-BindHost, -Port, -Reload), run_agent.ps1, pair_device.py, show_devices.py,
@@ -195,22 +310,50 @@ tests/    conftest.py + 12 test files (77 tests)
 data/, models/, mcp_servers/, mobile/   README only so far
 ```
 
-**`.env` keys:** HUB_HOST, HUB_PORT, OLLAMA_URL (`http://127.0.0.1:11434`; not `localhost`, which
-adds ~2 s on Windows), BRAIN_MODEL, EMBED_MODEL, VISION_MODEL, WHISPER_MODEL/DEVICE/COMPUTE_TYPE,
-PIPER_VOICE, PAIRING_SECRET, DATABASE_URL (`sqlite:///./data/nexus.db`), LOG_LEVEL, and for the
-agent AGENT_HUB_URL, AGENT_DEVICE_ID, AGENT_TOKEN, AGENT_INTERVAL_SECONDS (5),
-AGENT_TOP_PROCESSES (15), AGENT_RECONNECT_MIN/MAX_SECONDS (1/30), AGENT_LOG_LEVEL.
+**`.env` keys:** HUB_HOST, HUB_PORT, OLLAMA_URL, BRAIN_MODEL, EMBED_MODEL, VISION_MODEL,
+WHISPER_MODEL / WHISPER_DEVICE / WHISPER_COMPUTE_TYPE (small, cpu, int8), PIPER_VOICE,
+PAIRING_SECRET, DATABASE_URL (`sqlite:///./data/nexus.db`), LOG_LEVEL; for the agent
+AGENT_HUB_URL, AGENT_DEVICE_ID, AGENT_TOKEN, AGENT_INTERVAL_SECONDS (5), AGENT_TOP_PROCESSES
+(15), AGENT_RECONNECT_MIN_SECONDS / MAX (1 / 30), AGENT_LOG_LEVEL.
 
-## 9. Commands (PowerShell, from the project folder)
+**Commands** (PowerShell, from the project folder):
 
 ```powershell
 python -m venv .venv                                              # once
-.\.venv\Scripts\python.exe -m pip install -r requirements-ai.txt  # hub + AI (or requirements.txt)
+.\.venv\Scripts\python.exe -m pip install -r requirements-ai.txt  # hub + AI (requirements.txt: hub only)
 .\.venv\Scripts\python.exe -m pytest                              # 77 tests
 .\scripts\run_hub.ps1 -BindHost 127.0.0.1                         # hub, this laptop only
-.\scripts\run_agent.ps1                                           # agent (2nd window)
-.\.venv\Scripts\python.exe scripts\show_devices.py --watch        # live view (3rd window)
-.\.venv\Scripts\python.exe scripts\check_ollama.py                # brain check
+.\scripts\run_agent.ps1                                           # agent (second window)
+.\.venv\Scripts\python.exe scripts\show_devices.py --watch        # live view (third window)
+.\.venv\Scripts\python.exe scripts\check_ollama.py                # quick brain check
+.\.venv\Scripts\python.exe scripts\check_models.py                # smoke-test all nine models
 ```
 
-After Tailscale is set up, start the hub with plain `.\scripts\run_hub.ps1` (0.0.0.0:8000).
+## 11. Commit history (oldest first)
+
+```
+2026-12-19  chore(repo): initial structure (NX-101)
+            feat(hub): health endpoint and config (NX-102)
+            feat(brain): ollama check script (NX-103)
+            docs(network): tailscale setup guide (NX-104)
+            docs: architecture and README (NX-105)
+            docs(network): review python firewall rules before removing them (NX-104)
+            docs(progress): day 1 log
+            feat(models): download and smoke-test every AI model (NX-103)
+            docs(models): measured speed, GPU memory and VRAM budget (NX-103)
+2026-12-20  feat(hub): agent websocket with per-device pairing tokens (NX-203)
+            feat(agent): read system status and busiest processes (NX-201, NX-202, NX-205)
+            feat(agent): report every 5 s and reconnect when the hub is away (NX-203, NX-204)
+            feat(scripts): show every device and its latest status (NX-203)
+            docs(agent): setup guide, ADR-003 and ADR-004 (NX-201 to NX-205)
+            docs(progress): day 2 log
+            feat(scripts): show_devices --watch redraws every 5 s (NX-203)
+            docs(progress): legion paired, hub and agent running
+            docs: full project context for a new chat (this file)
+```
+
+## 12. Small known issues
+
+- pytest shows one warning from Starlette about the `httpx` test client being deprecated in
+  favour of `httpx2`. Harmless for now; revisit when test dependencies change.
+- The Mermaid diagrams were never rendered locally; check them on GitHub after the first push.
