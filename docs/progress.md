@@ -243,3 +243,51 @@ Sprint 1 · Device hub · budget 6 h
 
 Task manager and remote actions: the hub sends commands to an agent (close an app, lock, sleep),
 with a confirmation step for risky actions and every action in the audit log.
+
+---
+
+## Day 4 (2026-12-20): Task manager and remote actions
+
+Sprint 1 · Device hub · budget 5.5 h
+
+### Tickets
+
+| Ticket | Title | Status | Notes |
+|--------|-------|--------|-------|
+| NX-401 | Endpoint: list processes for a device | ✅ Done | `GET /devices/{id}/processes?sort=cpu|memory|name&limit=`: the hub asks the agent live over its WebSocket (`hub/commands.py`). |
+| NX-402 | Kill process and open app actions in the agent | ✅ Done | `agents/windows/actions.py`. Kill checks the PID still has the expected name; open uses only the laptop's `AGENT_APPS`. |
+| NX-403 | Confirmation step required for risky actions | ✅ Done | `POST /devices/{id}/actions` answers 202 + action id for `kill_process`; `POST /actions/{id}/confirm` or `/cancel`, same caller only, within 60 s. ADR-007. |
+| NX-404 | Write every action to the audit log | ✅ Done | requested, refused, cancelled, expired, done/failed; also pushed to `/ws/live` as `{"type":"action"}`. |
+| NX-405 | Install agent on the Yoga as a startup service | 🟡 Script ready, Yoga install waits | `scripts/install_agent_task.ps1` (Task Scheduler at logon; `-DryRun` checked on the Legion). Installing on the Yoga needs the Yoga, Tailscale (NX-104) and the repo copied (NX-101). |
+
+### Verified today
+
+- `pytest`: **141 passed** (110 on Day 3). New: `test_remote_actions.py` 16,
+  `test_agent_actions.py` 13 (they close a real test process), and 2 more in
+  `test_agent_connection.py`. `ruff`: clean.
+- **End to end on the Legion** (real hub, real agent):
+  - process list: 267 processes in 0.5 s, sortable by CPU, memory or name;
+  - closing a test process: 202 `needs_confirmation`, then confirm, then `Closed python.exe` in 5 ms;
+  - wrong name for a PID: refused ("PID ... is now python.exe, not notepad.exe");
+  - `System` and `MemCompression`: refused with 403; no token: 401;
+  - `open_app cmd`: refused (not in `AGENT_APPS`); `open_app calculator` opened Calculator,
+    which was then closed through the same confirm flow;
+  - every step was in the audit log; no secret in any log; no errors.
+
+### Bugs found and fixed today
+
+- A Day 3 test was flaky: when a socket closed, the hub's last audit write ("agent.disconnected")
+  could be cancelled along with the handler. The write is now shielded from cancellation.
+- Windows 11 names the memory-compression process `MemCompression`; added to the protected list.
+
+### Blocked / waiting on the owner
+
+- **NX-405 on the Yoga**, which needs NX-101 (GitHub repo) and NX-104 (Tailscale) first.
+  Checklist: [agents/windows/README.md](../agents/windows/README.md#on-the-yoga-by-hand-checklist).
+- The startup task was **not** registered on the Legion (it changes Windows settings, so it
+  waits for the owner's OK).
+
+### Next: Day 5
+
+The Expo phone app (device cards, task manager screen with close-app button, Tailscale on
+mobile data, PIN lock) and the Sprint 1 review.

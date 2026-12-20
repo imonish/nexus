@@ -1,7 +1,7 @@
 # Nexus: full project context (for a new Claude chat)
 
 > **For Claude:** this file hands over the whole Nexus project as it stood on **2026-12-20, at
-> the end of Day 3 of 15**. Read all of it before you answer. It is a snapshot: before you change
+> the end of Day 4 of 15**. Read all of it before you answer. It is a snapshot: before you change
 > anything, check the real state (`git log`, `pytest`, `docs/progress.md`).
 
 ## 0. How to work with the owner
@@ -15,7 +15,7 @@
   anything outside the repo.
 - Steps only he can do (installing apps, signing in to accounts, creating the GitHub repo) go in
   a **clear checklist**. Don't try to do them yourself.
-- He keeps a **ticket tracker** (Day 1 = NX-101…105, Day 2 = NX-201…205, Day 3 = NX-301…305;
+- He keeps a **ticket tracker** (Day 1 = NX-101…105, Day 2 = NX-201…205, Day 3 = NX-301…305, Day 4 = NX-401…405;
   each ticket shows hours and a priority P0–P2). A ticket is Done only
   when it is built and checked. Say plainly what is not done.
 - He pastes a **brief for each day**: goal, tickets, definition of done, and an end-of-day
@@ -109,7 +109,7 @@ closed on Yoga" and Piper can say it out loud.
 
 | Sprint | Days | Theme | Scope | Status |
 |---|---|---|---|---|
-| 1 | 1–5 | Device hub | Day 1 setup · Day 2 laptop agent · Day 3 hub backend (database) · Day 4 task manager and remote actions · Day 5 mobile app v1 | Days 1–3 done |
+| 1 | 1–5 | Device hub | Day 1 setup · Day 2 laptop agent · Day 3 hub backend (database) · Day 4 task manager and remote actions · Day 5 mobile app v1 | Days 1–4 done (NX-405 on the Yoga waits) |
 | 2 | 6–10 | Brain and voice | Android agent, MCP + brain, voice pipeline (wake word Day 8), scenes and security pass (Day 9), evaluation (Day 10) | – |
 | 3 | 11–15 | Life tracker | Basket and notes RAG, routines and check-ins, vision + OCR + nightly batch, reports and evaluation, launch (`docker-compose.yml` on Day 15) | – |
 
@@ -332,7 +332,75 @@ Fixed: the SQLite path was percent-encoded on Windows. Known limit: if the hub i
 the agent's "disconnected" entry is missing from the audit log. New dependency:
 `sqlmodel==0.0.51` (SQLAlchemy 2.1.10).
 
-## 10. Where things stand now (2026-12-20, end of Day 3)
+## 10. Day 4 (2026-12-20): task manager and remote actions
+
+| Ticket | Result |
+|---|---|
+| NX-401 Endpoint: list processes for a device (1 h, P0) | ✅ `GET /devices/{id}/processes?sort=cpu\|memory\|name&limit=300` (owner or app) asks the agent live |
+| NX-402 Kill process and open app actions in the agent (1.5 h, P0) | ✅ `agents/windows/actions.py` |
+| NX-403 Confirmation step required for risky actions (1 h, P0) | ✅ 202 + action id, then confirm or cancel (ADR-007) |
+| NX-404 Write every action to the audit log (1 h, P0) | ✅ every step logged and pushed to `/ws/live` |
+| NX-405 Install agent on the Yoga as a startup service (1 h, P1) | 🟡 `scripts/install_agent_task.ps1` written and dry-run on the Legion; installing on the Yoga waits for the Yoga, NX-101 and NX-104 |
+
+**Command channel (`hub/commands.py`, ADR-007):** the hub sends commands down the agent's
+existing `/ws/agent` WebSocket (no new port). Hub → agent:
+`{"type":"command","id":"<random hex>","action":"list_processes"}`,
+`{..."action":"kill_process","pid":4321,"name":"notepad.exe"}`,
+`{..."action":"open_app","app":"notepad"}`. Agent → hub:
+`{"type":"result","id":"<same>","ok":true,"message":"Closed notepad.exe (PID 4321)","processes":[...]}`.
+`CommandBus` keeps one future per command id; an answer from a different device is ignored;
+no answer within `COMMAND_TIMEOUT_SECONDS` (10) = failed ("it may still have done it"); a
+disconnect fails the waiting commands. Models in `hub/protocol.py` (`AgentCommand`,
+`CommandResult`, `AGENT_MESSAGE_ADAPTER`); `StatusReport` gained `apps` (the agent's app names).
+
+**REST (owner or an `app` device; a laptop token gets 403):**
+
+| Method and path | Answer |
+|---|---|
+| `GET /devices/{id}/processes` | {device_id, process_count, processes}; 503 offline, 504 no answer, 502 agent failed |
+| `POST /devices/{id}/actions` {"action":"kill_process","pid","name"} | **202** {action_id, summary, state:"needs_confirmation", expires_at}; 403 for protected processes; 503 offline |
+| `POST /devices/{id}/actions` {"action":"open_app","app":"notepad"} | 200 {state:"done" or "failed", message}: not risky, runs at once |
+| `POST /actions/{action_id}/confirm` | 200 done/failed; 403 if not the same caller; 404 unknown or used; 410 expired (`ACTION_CONFIRM_SECONDS`, 60) |
+| `POST /actions/{action_id}/cancel` | 200 {state:"cancelled"} |
+
+Waiting confirmations live in memory (`PendingActions`), so a hub restart cancels them.
+`RISKY_ACTIONS = {"kill_process"}` (shutdown, restart and delete join on Day 9). `/ws/live` also
+sends `{"type":"action", action_id, device_id, action, summary, state, message, by}`.
+
+**Audit log entries:** `action.requested` (pending), `action.refused` (refused / offline),
+`action.confirm` or `action.cancel` refused (wrong caller), `action.cancelled`,
+`action.expired`, `action.kill_process` / `action.open_app` (ok / error; the detail ends with
+the agent's message, with "(confirmed)" when it was confirmed).
+
+**Agent safety (`agents/windows/actions.py`, checked even though the hub checks too):**
+`PROTECTED_PROCESSES` in `hub/protocol.py` (System, Registry, MemCompression, smss, csrss,
+wininit, winlogon, services, lsass, svchost, dwm, fontdrvhost, tailscaled...); never its own
+PID or its parent; closes a PID only if its name still matches (Windows reuses PIDs);
+`psutil.terminate()` ends it at once, then waits up to 5 s; Access denied gives a clear message.
+`open_app` uses only `AGENT_APPS` (`name=program;...`, default
+`notepad=notepad.exe;calculator=calc.exe`) via `os.startfile`: no shell, no arguments from the
+hub. The agent runs two tasks on one socket (send status, answer commands) in an
+`asyncio.TaskGroup`; each command runs in a worker thread.
+`python -m agents.windows --log-file logs\agent.log` writes a rotating log (1 MB × 3).
+
+**Startup (NX-405):** `scripts/install_agent_task.ps1` registers the Task Scheduler task
+"Nexus Agent": at logon of the current user, `pythonw.exe -m agents.windows --log-file
+logs\agent.log` in the repo folder, restarted every 1 min if it stops, runs on battery, no
+admin. `-DryRun` checks `.venv` and `.env` (never prints the token); `-Uninstall` removes it. A
+logon task and not a service, because a service runs in hidden session 0 and could not show
+opened apps. Not registered on the Legion yet (it waits for the owner's OK). Yoga checklist:
+repo outside OneDrive (e.g. `C:\dev\nexus`), `requirements-agent.txt`, Tailscale, pair `yoga` on
+the Legion, `.env` lines + `AGENT_HUB_URL=ws://<legion>:8000/ws/agent`, run once, then install.
+
+**Verified:** 141 tests pass (remote actions 16, agent actions 13 closing a real test process,
+agent connection 9). End to end on the Legion: 267 processes listed in 0.5 s; closing a test
+process 202 → confirm → done in 5 ms; a wrong name refused; System and MemCompression 403;
+`open_app cmd` refused; Calculator opened, then closed through confirm; all in the audit log;
+no secret in logs. Fixed: a flaky Day 3 test (the "agent.disconnected" audit write is now
+`asyncio.shield`ed so a cancelled handler cannot drop it); `MemCompression` added to the
+protected list.
+
+## 11. Where things stand now (2026-12-20, end of Day 4)
 
 - **Location:** the project is in `OneDrive\Documents\New folder` on the Legion (a short path,
   about 45 characters, which avoids problem 1 above). All work is committed **locally**; there
@@ -357,17 +425,19 @@ the agent's "disconnected" entry is missing from the audit log. New dependency:
    rules that beat this Allow rule: list the Python rules, read them, remove only the pop-up ones.
 4. **Phone test:** start the hub with plain `.\scripts\run_hub.ps1` (0.0.0.0:8000) and open
    `http://<legion-tailscale-name>:8000/health` on the phone (type the full `http://`).
-5. **Tracker:** NX-102, NX-103, NX-105, NX-201 to NX-205 and NX-301 to NX-305 are Done;
-   NX-101 and NX-104 stay open until steps 1–4 are done.
-6. **The Yoga**, when set up, is paired with `pair_device.py yoga` (a new random token).
+5. **Tracker:** NX-102, NX-103, NX-105, NX-201 to NX-205, NX-301 to NX-305 and NX-401 to
+   NX-404 are Done; NX-101, NX-104 and NX-405 stay open until steps 1–4 and 6 are done.
+6. **The Yoga (NX-405):** follow the checklist in `agents/windows/README.md` (repo outside
+   OneDrive, pair `yoga`, run `install_agent_task.ps1`).
+7. **Optional on the Legion:** `.\scripts\install_agent_task.ps1` so its agent starts at logon.
 
-**Next: Day 4, task manager and remote actions:** the hub sends commands to an agent over its
-WebSocket (close an app, lock, sleep), with a confirmation step for risky actions and every
-action in `actions_log`. Planned later: pairing through a one-time code shown in the phone app;
+**Next: Day 5, mobile app v1 and Sprint 1 review:** the Expo app (device cards with battery,
+online and CPU; a task manager screen whose close button uses the confirm flow; Tailscale on
+mobile data; a PIN lock before any control action) and a 30-second demo clip. Planned later: pairing through a one-time code shown in the phone app;
 token expiry or last-used checks; a log filter that hides tokens (Day 9 security pass); sending
 the process list less often (e.g. every 30 s); Alembic migrations when a table must change.
 
-## 11. Files, settings and commands
+## 12. Files, settings and commands
 
 ```
 CLAUDE.md, README.md, LICENSE (MIT), .gitignore, .env.example, pyproject.toml (pytest + ruff, line length 100)
@@ -376,30 +446,32 @@ requirements.txt        -r agent + fastapi 0.168.3, uvicorn[standard] 0.58.0, ht
 requirements-ai.txt     -r requirements + faster-whisper 1.2.1, piper-tts 1.9.2, paddleocr 3.8.0, paddlepaddle 3.3.1, openwakeword 0.6.0
 hub/      main.py (app, /health, 500 handler), config.py, protocol.py (agent report), database.py (tables),
           store.py (DB reads/writes), security.py (tokens), auth.py (who may do what), api.py (REST),
-          agents.py (/ws/agent), live.py (/ws/live), schemas.py (API and live-message models)
+          agents.py (/ws/agent), live.py (/ws/live), schemas.py (API and live-message models),
+          commands.py (send a command, wait for the answer), actions.py (processes, actions, confirm)
 agents/windows/  collector.py (psutil readings), config.py (AGENT_* settings), agent.py (connect,
-          send, reconnect), __main__.py (python -m agents.windows)
-scripts/  run_hub.ps1 (-BindHost, -Port, -Reload), run_agent.ps1, pair_device.py, show_devices.py,
+          send, answer commands, reconnect, --log-file), actions.py (list/kill/open), __main__.py
+scripts/  run_hub.ps1 (-BindHost, -Port, -Reload), run_agent.ps1, install_agent_task.ps1, pair_device.py, show_devices.py,
           check_ollama.py, download_models.py, check_models.py, model_checks.py
-docs/     architecture.md, decisions.md (ADR-001 to 006), models.md, progress.md,
+docs/     architecture.md, decisions.md (ADR-001 to 007), models.md, progress.md,
           setup-tailscale.md, project-context.md (this file)
-tests/    conftest.py, helpers.py + 15 test files (110 tests)
+tests/    conftest.py, helpers.py + 17 test files (141 tests)
 data/, models/, mcp_servers/, mobile/   README only so far
 ```
 
 **`.env` keys:** HUB_HOST, HUB_PORT, OLLAMA_URL, BRAIN_MODEL, EMBED_MODEL, VISION_MODEL,
 WHISPER_MODEL / WHISPER_DEVICE / WHISPER_COMPUTE_TYPE (small, cpu, int8), PIPER_VOICE,
 PAIRING_SECRET (owner key), DATABASE_URL (`sqlite:///./data/nexus.db`), STATUS_RETENTION_HOURS (24),
-LOG_LEVEL; for the agent
+ACTION_CONFIRM_SECONDS (60), COMMAND_TIMEOUT_SECONDS (10), LOG_LEVEL; for the agent
 AGENT_HUB_URL, AGENT_DEVICE_ID, AGENT_TOKEN, AGENT_INTERVAL_SECONDS (5), AGENT_TOP_PROCESSES
-(15), AGENT_RECONNECT_MIN_SECONDS / MAX (1 / 30), AGENT_LOG_LEVEL.
+(15), AGENT_RECONNECT_MIN_SECONDS / MAX (1 / 30), AGENT_LOG_LEVEL, AGENT_APPS
+(`notepad=notepad.exe;calculator=calc.exe`).
 
 **Commands** (PowerShell, from the project folder):
 
 ```powershell
 python -m venv .venv                                              # once
 .\.venv\Scripts\python.exe -m pip install -r requirements-ai.txt  # hub + AI (requirements.txt: hub only)
-.\.venv\Scripts\python.exe -m pytest                              # 110 tests
+.\.venv\Scripts\python.exe -m pytest                              # 141 tests
 .\scripts\run_hub.ps1 -BindHost 127.0.0.1                         # hub, this laptop only
 .\scripts\run_agent.ps1                                           # agent (second window)
 .\.venv\Scripts\python.exe scripts\show_devices.py --watch        # live view (third window)
@@ -407,7 +479,7 @@ python -m venv .venv                                              # once
 .\.venv\Scripts\python.exe scripts\check_models.py                # smoke-test all nine models
 ```
 
-## 12. Commit history (oldest first)
+## 13. Commit history (oldest first)
 
 ```
 2026-12-19  chore(repo): initial structure (NX-101)
@@ -433,9 +505,12 @@ python -m venv .venv                                              # once
             feat(hub): random device tokens stored hashed, owner key (NX-304)
             feat(hub): rest api, live websocket and error handling (NX-302, NX-303, NX-305)
             docs: day 3 log, ADR-005/006 and project context (NX-301 to NX-305)
+            feat(hub): process list and remote actions with confirmation (NX-401, NX-403, NX-404)
+            feat(agent): close processes and open allowed apps (NX-402, NX-405)
+            docs: day 4 log, ADR-007 and project context (NX-401 to NX-405)
 ```
 
-## 13. Small known issues
+## 14. Small known issues
 
 - pytest shows one warning from Starlette about the `httpx` test client being deprecated in
   favour of `httpx2`. Harmless for now; revisit when test dependencies change.

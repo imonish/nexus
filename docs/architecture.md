@@ -68,8 +68,10 @@ generates interactive API docs at `/docs` for free.
 random **pairing token**; the hub stores only its hash, and removing a device cancels its
 token at once. `PAIRING_SECRET` is the owner key
 ([ADR-005](decisions.md#adr-005-random-device-tokens-stored-hashed-in-sqlite)). Risky actions (kill a process, shut down, delete) need an
-explicit **confirmation** from the phone before they run. Every action is written to an
-**audit log** with who asked, what ran and the result. Tailscale limits who can *reach* the hub;
+explicit **confirmation** before they run: since Day 4 the hub answers 202 with an action id,
+and only the same caller can confirm it, within 60 s
+([ADR-007](decisions.md#adr-007-remote-actions-over-the-agents-websocket-with-a-confirmation-step)).
+Every action is written to an **audit log** with who asked, what ran and the result. Tailscale limits who can *reach* the hub;
 these rules decide what the hub *trusts*.
 
 **SQLite database.** Since Day 3: the tables `devices` (with token hashes), `status` (every
@@ -100,9 +102,10 @@ during the day and never needs two large models in VRAM together.
 keeps one WebSocket open to the hub (`/ws/agent`), signs in with its pairing token, and every
 5 seconds reports CPU, RAM, battery, disk and the busiest processes, read with `psutil`. When
 the hub goes away, it reconnects by itself
-([ADR-003](decisions.md#adr-003-agents-keep-one-websocket-open-to-the-hub)). From Day 4 it
-also runs the actions the hub sends. The agent is deliberately simple: all decisions are made
-by the hub.
+([ADR-003](decisions.md#adr-003-agents-keep-one-websocket-open-to-the-hub)). Since Day 4 it
+also answers commands on the same connection: list processes, close one, open an app from its
+own `AGENT_APPS` list. The hub decides; the agent still refuses anything unsafe on its own. It
+starts at logon through a Task Scheduler task (`scripts/install_agent_task.ps1`).
 
 **Android agent (inside `mobile/`).** The phone also reports its own status (battery, storage,
 network) to the hub, so it shows up on the dashboard like the laptops. It lives inside the Expo

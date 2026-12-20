@@ -325,3 +325,59 @@ changes.
 - Tables are created with `create_all`, which adds new tables but cannot change existing ones.
   A migration tool (Alembic) comes when a table first needs to change.
 - If the hub is killed hard, the agent's "disconnected" entry never reaches the audit log.
+
+---
+
+## ADR-007: Remote actions over the agent's WebSocket, with a confirmation step
+
+**Date:** 2026-12-20 (Day 4, NX-401 to NX-405)
+**Status:** Accepted
+
+### Context
+
+The owner wants to see a laptop's processes, close one, and open an app from the phone. The
+laptops sit behind home or campus networks, and we never open router ports. Closing a process
+loses unsaved work, so it must not happen by a mis-tap.
+
+### Decision
+
+- **Commands travel down the agent's own WebSocket** (`/ws/agent`), which is already open for
+  status. Each command has a random id; the agent's `CommandResult` carries it back, and the
+  hub hands it to the HTTP request waiting for it (`hub/commands.py`). No answer within
+  `COMMAND_TIMEOUT_SECONDS` (10) means "failed, it may still have happened".
+- **Three commands for now:** `list_processes`, `kill_process` (PID + name), `open_app` (a name
+  from the laptop's own `AGENT_APPS` list).
+- **Confirmation (NX-403):** a risky action (`kill_process`; later shutdown, restart, delete) is
+  answered with **202 and an action id**. Nothing is sent to the laptop until
+  `POST /actions/{id}/confirm`, by **the same caller**, within `ACTION_CONFIRM_SECONDS` (60).
+  Waiting actions live in memory, so a hub restart cancels them all.
+- **Defence in depth:** the hub refuses Windows system processes; the agent refuses them again,
+  refuses to close itself, checks that the PID still has the expected name, and opens only apps
+  on its own list. The hub never sends a path or a command line.
+- **Audit (NX-404):** `action.requested`, `action.refused`, `action.cancelled`,
+  `action.expired`, `action.kill_process` / `action.open_app` with `ok` or `error`, and the
+  same steps pushed to apps on `/ws/live`.
+- **Start at logon (NX-405):** a Task Scheduler task running `pythonw -m agents.windows` as the
+  signed-in user, restarted after 1 minute if it stops, logging to `logs/agent.log`.
+
+### Why
+
+1. **No new port or connection.** The laptop dials out once; the hub talks back on that line.
+   Works behind any router and through Tailscale.
+2. **Request and answer feel like one HTTP call** to the app, thanks to the command id.
+3. **Two steps stop accidents.** A stray tap or a replayed request cannot close anything by
+   itself; the confirmation also expires.
+4. **The laptop does not trust the hub blindly.** If the hub, or a token, were ever misused,
+   the agent still refuses system processes and unknown programs: an allowlist is far safer
+   than "run whatever command arrives".
+5. **A logon task, not a service.** A Windows service runs in a hidden session 0, so an opened
+   app would never appear on the screen; a logon task runs on the user's desktop without admin
+   rights.
+
+### Trade-offs we accept
+
+- Closing is immediate (`TerminateProcess`): no "save your work?" prompt. The confirmation is
+  the protection.
+- Waiting confirmations are lost on a hub restart (on purpose).
+- An agent that times out may still finish the action; the message says so.
+- The PIN lock on the phone (NX-504) adds a second factor for control actions on Day 5.
