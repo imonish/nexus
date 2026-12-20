@@ -16,7 +16,7 @@ from pydantic import BaseModel
 from hub.auth import client_address, identify
 from hub.database import as_utc
 from hub.schemas import DeviceSummary, LiveSnapshot
-from hub.store import Store, report_of
+from hub.store import Store
 
 logger = logging.getLogger("nexus.hub.live")
 router = APIRouter()
@@ -88,7 +88,7 @@ def device_summaries(store: Store, presence: Presence) -> list[DeviceSummary]:
     """Every paired device with its latest status. Blocking: reads the database."""
     summaries = []
     for device in store.list_devices():
-        latest = store.latest_status(device.id)
+        latest = store.latest_report(device.id)
         summaries.append(
             DeviceSummary(
                 device_id=device.id,
@@ -96,7 +96,7 @@ def device_summaries(store: Store, presence: Presence) -> list[DeviceSummary]:
                 online=presence.is_online(device.id),
                 created_at=as_utc(device.created_at),
                 last_seen=as_utc(device.last_seen) if device.last_seen else None,
-                status=report_of(latest) if latest else None,
+                status=latest[1] if latest else None,
             )
         )
     return summaries

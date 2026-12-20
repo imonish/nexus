@@ -59,7 +59,10 @@ class ActionRunner:
                 return self.list_processes(command)
             if isinstance(command, KillProcessCommand):
                 return self.kill_process(command)
-            return self.open_app(command)
+            if isinstance(command, OpenAppCommand):
+                return self.open_app(command)
+            # e.g. "ring", which is for phones: the hub should never send it to a laptop.
+            return fail(command.id, f"A laptop cannot do {command.action!r}")
         except Exception as exc:  # a bug must not kill the agent's connection
             logger.exception("Command %s failed", command.action)
             return fail(command.id, f"Unexpected error in the agent: {type(exc).__name__}")

@@ -1,7 +1,9 @@
 """The messages agents and the hub send each other, shared by both sides.
 
-Agent -> hub: a StatusReport every few seconds, and a CommandResult for each command.
-Hub -> agent (Day 4): commands such as "list processes" or "close this process".
+Agent -> hub: a StatusReport (laptop) or PhoneReport (phone, Day 6) every few seconds, and a
+CommandResult for each command.
+Hub -> agent (Day 4): commands such as "list processes", "close this process", or for a
+phone "ring" (Day 6).
 
 Both sides build these Pydantic models and send them as JSON over one WebSocket. Because
 both import this one file, a field cannot be renamed on one side only. The Android agent
@@ -85,6 +87,44 @@ class StatusReport(BaseModel):
     apps: list[str] = Field(default_factory=list)
 
 
+# ---- the Android phone's own report (Day 6) ------------------------------------------
+
+
+class PhoneBattery(BaseModel):
+    percent: float = Field(ge=0, le=100)
+    # Android tells these apart, unlike psutil on Windows. "not_charging": plugged in, but
+    # the phone holds the charge (e.g. battery protection stops at 80 %).
+    state: Literal["charging", "full", "not_charging", "unplugged", "unknown"] = "unknown"
+    low_power_mode: bool = False  # battery saver on
+
+
+class PhoneLocation(BaseModel):
+    latitude: float = Field(ge=-90, le=90)
+    longitude: float = Field(ge=-180, le=180)
+    accuracy_m: float | None = Field(default=None, ge=0)  # radius: the phone is within this
+    located_at: datetime  # when the phone measured it; it can be older than the report
+
+
+class PhoneReport(BaseModel):
+    """What the Nexus app on an Android phone sends about the phone itself (NX-601, NX-602).
+
+    A phone app cannot read CPU or RAM like psutil does, so it has its own report.
+    """
+
+    type: Literal["phone_status"] = "phone_status"
+    collected_at: datetime  # the phone's clock, in UTC
+    model: str = Field(default="", max_length=80)  # e.g. "OnePlus CPH2449"
+    os_version: str = Field(default="", max_length=40)  # e.g. "Android 15"
+    battery: PhoneBattery | None = None
+    location: PhoneLocation | None = None  # None until the owner allows location
+    # True when the background task sent it while the app was closed (NX-604).
+    background: bool = False
+
+
+# A device's latest report: a laptop's StatusReport or a phone's PhoneReport.
+DeviceReport = Annotated[StatusReport | PhoneReport, Field(discriminator="type")]
+
+
 # ---- commands (hub -> agent) and their results (agent -> hub), Day 4 -------------
 
 
@@ -110,8 +150,16 @@ class OpenAppCommand(_Command):
     app: AppName  # a name from the agent's AGENT_APPS list, never a path or a command line
 
 
+class RingCommand(_Command):
+    """Phones only (NX-603): play a loud alarm and vibrate, to find a lost phone."""
+
+    action: Literal["ring"] = "ring"
+    seconds: int = Field(default=30, ge=5, le=120)
+
+
 AgentCommand = Annotated[
-    ListProcessesCommand | KillProcessCommand | OpenAppCommand, Field(discriminator="action")
+    ListProcessesCommand | KillProcessCommand | OpenAppCommand | RingCommand,
+    Field(discriminator="action"),
 ]
 
 
@@ -125,7 +173,11 @@ class CommandResult(BaseModel):
     processes: list[ProcessInfo] | None = None  # the answer to list_processes
 
 
-AgentMessage = Annotated[StatusReport | CommandResult, Field(discriminator="type")]
+AgentMessage = Annotated[StatusReport | PhoneReport | CommandResult, Field(discriminator="type")]
+
+# Which report each kind of device sends; anything else from it is ignored.
+REPORT_TYPE_OF_KIND = {"laptop": StatusReport, "phone": PhoneReport}
 
 COMMAND_ADAPTER: TypeAdapter[AgentCommand] = TypeAdapter(AgentCommand)
 AGENT_MESSAGE_ADAPTER: TypeAdapter[AgentMessage] = TypeAdapter(AgentMessage)
+DEVICE_REPORT_ADAPTER: TypeAdapter[DeviceReport] = TypeAdapter(DeviceReport)

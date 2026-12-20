@@ -15,13 +15,14 @@ from hub.config import Settings
 from hub.database import (
     ActionLog,
     Device,
+    PhoneStatusRecord,
     StatusRecord,
     as_utc,
     create_tables,
     make_engine,
     utc_now,
 )
-from hub.protocol import StatusReport
+from hub.protocol import DeviceReport, PhoneReport, StatusReport
 from hub.security import hash_token, new_token, token_matches
 
 logger = logging.getLogger("nexus.hub.store")
@@ -81,6 +82,9 @@ class Store:
             if device is None:
                 return False
             session.exec(delete(StatusRecord).where(col(StatusRecord.device_id) == device_id))
+            session.exec(
+                delete(PhoneStatusRecord).where(col(PhoneStatusRecord.device_id) == device_id)
+            )
             session.delete(device)
             session.commit()
         return True
@@ -102,15 +106,26 @@ class Store:
 
     # ---- status --------------------------------------------------------------
 
+    def save_report(self, device_id: str, report: DeviceReport, received_at: datetime) -> bool:
+        """Store a laptop's or a phone's report. False if the device is gone."""
+        if isinstance(report, PhoneReport):
+            return self.save_phone_status(device_id, report, received_at)
+        return self.save_status(device_id, report, received_at)
+
+    def _touch(self, session: Session, device_id: str, received_at: datetime) -> bool:
+        device = session.get(Device, device_id)
+        if device is None:
+            return False
+        device.last_seen = received_at
+        session.add(device)
+        return True
+
     def save_status(self, device_id: str, report: StatusReport, received_at: datetime) -> bool:
         """Store one report and update the device's last_seen. False if the device is gone."""
         battery = report.system.battery
         with self._session() as session:
-            device = session.get(Device, device_id)
-            if device is None:
+            if not self._touch(session, device_id, received_at):
                 return False
-            device.last_seen = received_at
-            session.add(device)
             session.add(
                 StatusRecord(
                     device_id=device_id,
@@ -127,6 +142,49 @@ class Store:
             session.commit()
         self._prune_now_and_then(received_at)
         return True
+
+    def save_phone_status(self, device_id: str, report: PhoneReport, received_at: datetime) -> bool:
+        """Store one phone report (Day 6). False if the device is gone."""
+        battery, location = report.battery, report.location
+        with self._session() as session:
+            if not self._touch(session, device_id, received_at):
+                return False
+            session.add(
+                PhoneStatusRecord(
+                    device_id=device_id,
+                    received_at=received_at,
+                    collected_at=report.collected_at,
+                    battery_percent=battery.percent if battery else None,
+                    battery_state=battery.state if battery else None,
+                    latitude=location.latitude if location else None,
+                    longitude=location.longitude if location else None,
+                    report_json=report.model_dump_json(),
+                )
+            )
+            session.commit()
+        self._prune_now_and_then(received_at)
+        return True
+
+    def latest_phone_status(self, device_id: str) -> PhoneStatusRecord | None:
+        with self._session() as session:
+            query = (
+                select(PhoneStatusRecord)
+                .where(col(PhoneStatusRecord.device_id) == device_id)
+                .order_by(
+                    col(PhoneStatusRecord.received_at).desc(), col(PhoneStatusRecord.id).desc()
+                )
+                .limit(1)
+            )
+            return session.exec(query).first()
+
+    def latest_report(self, device_id: str) -> tuple[datetime, DeviceReport] | None:
+        """The newest report of a device, laptop or phone, with when it arrived."""
+        found: list[tuple[datetime, DeviceReport]] = []
+        if (laptop := self.latest_status(device_id)) is not None:
+            found.append((received_at(laptop), report_of(laptop)))
+        if (phone := self.latest_phone_status(device_id)) is not None:
+            found.append((as_utc(phone.received_at), phone_report_of(phone)))
+        return max(found, key=lambda item: item[0]) if found else None
 
     def latest_status(self, device_id: str) -> StatusRecord | None:
         with self._session() as session:
@@ -156,8 +214,11 @@ class Store:
             result = session.exec(
                 delete(StatusRecord).where(col(StatusRecord.received_at) < cutoff)
             )
+            phones = session.exec(
+                delete(PhoneStatusRecord).where(col(PhoneStatusRecord.received_at) < cutoff)
+            )
             session.commit()
-            return result.rowcount or 0
+            return (result.rowcount or 0) + (phones.rowcount or 0)
 
     def _prune_now_and_then(self, now: datetime) -> None:
         with self._prune_lock:
@@ -200,6 +261,10 @@ class Store:
 
 def report_of(record: StatusRecord) -> StatusReport:
     return StatusReport.model_validate_json(record.report_json)
+
+
+def phone_report_of(record: PhoneStatusRecord) -> PhoneReport:
+    return PhoneReport.model_validate_json(record.report_json)
 
 
 def received_at(record: StatusRecord) -> datetime:

@@ -1,6 +1,6 @@
 """Print every device the hub knows, with its latest status.
 
-A quick look until the phone app exists (Day 5). Run it on the hub laptop while the hub is
+A quick look at laptops and, since Day 6, phones. Run it on the hub laptop while the hub is
 running. It signs in as the owner, with PAIRING_SECRET from .env:
 
     .\\.venv\\Scripts\\python.exe scripts\\show_devices.py           # once
@@ -21,6 +21,7 @@ from pydantic import SecretStr, TypeAdapter
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from hub.config import get_settings  # noqa: E402
+from hub.protocol import PhoneReport  # noqa: E402
 from hub.schemas import DeviceSummary  # noqa: E402
 from hub.security import secret_is_set  # noqa: E402
 
@@ -45,6 +46,9 @@ def describe(device: DeviceSummary, now: datetime) -> str:
     if device.status is None or device.last_seen is None:
         return f"{device.device_id} ({state}): no report yet"
 
+    seconds_ago = max(0, int((now - device.last_seen).total_seconds()))
+    if isinstance(device.status, PhoneReport):
+        return describe_phone(device.device_id, state, seconds_ago, device.status)
     system = device.status.system
     power = "no battery"
     if system.battery:
@@ -56,7 +60,6 @@ def describe(device: DeviceSummary, now: datetime) -> str:
         else:
             power += "on battery"
     busiest = ", ".join(f"{p.name} {p.cpu_percent:.1f}%" for p in device.status.top_processes[:5])
-    seconds_ago = max(0, int((now - device.last_seen).total_seconds()))
     return "\n".join(
         [
             f"{device.device_id} ({state}, last report {seconds_ago} s ago)",
@@ -65,6 +68,26 @@ def describe(device: DeviceSummary, now: datetime) -> str:
             f" | disk {system.disk_percent:.0f}% | {power}"
             f" | up {system.uptime_seconds // 3600} h",
             f"  {device.status.process_count} processes; busiest: {busiest}",
+        ]
+    )
+
+
+def describe_phone(device_id: str, state: str, seconds_ago: int, report: PhoneReport) -> str:
+    """The phone's lines (Day 6): battery and where it last was."""
+    battery = (
+        f"battery {report.battery.percent:.0f}% ({report.battery.state})"
+        if report.battery
+        else "battery unknown"
+    )
+    place = "location not shared"
+    if report.location:
+        place = f"at {report.location.latitude:.5f}, {report.location.longitude:.5f}"
+        if report.location.accuracy_m is not None:
+            place += f" (within {report.location.accuracy_m:.0f} m)"
+    return "\n".join(
+        [
+            f"{device_id} ({state}, last report {seconds_ago} s ago)",
+            f"  {report.model or 'phone'} | {battery} | {place}",
         ]
     )
 

@@ -7,9 +7,11 @@ Two ways to sign in, both in headers (never in the URL, which ends up in logs):
 
 What each may do:
 - the owner: everything;
-- an "app" device (the phone app): read devices, status and the live feed, and since
-  Day 4 control laptops (list processes, close a process, open an app);
-- a "laptop" or "phone" device: only send its own status on /ws/agent.
+- an "app" device (the app in a browser): read devices, status and the live feed, and
+  since Day 4 control devices (list processes, close a process, open an app, ring a phone);
+- a "phone" device (the Nexus app on the Android phone, Day 6): send its own status, and
+  read and control like an "app" device: one phone, one app, one token;
+- a "laptop" device: only send its own status on /ws/agent.
 """
 
 import logging
@@ -39,11 +41,11 @@ class Caller:
 
     @property
     def can_read(self) -> bool:
-        return self.is_owner or self.kind == "app"
+        return self.is_owner or self.kind in ("app", "phone")
 
     @property
     def can_control(self) -> bool:
-        return self.is_owner or self.kind == "app"
+        return self.is_owner or self.kind in ("app", "phone")
 
     @property
     def runs_agent(self) -> bool:

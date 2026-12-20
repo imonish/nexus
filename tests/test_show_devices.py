@@ -8,7 +8,7 @@ from fastapi.testclient import TestClient
 from pydantic import SecretStr
 
 from hub.config import Settings
-from hub.protocol import StatusReport
+from hub.protocol import PhoneBattery, PhoneLocation, PhoneReport, StatusReport
 from hub.schemas import DeviceSummary
 from scripts import show_devices
 from tests.helpers import SECRET, pair, wait_until
@@ -26,6 +26,27 @@ def test_describes_a_laptop_on_battery(report: StatusReport) -> None:
     assert "RAM 50% of 16 GB" in text
     assert "battery 80%, 150 min left" in text
     assert "120 processes; busiest: chrome.exe 5.0%, Code.exe 1.2%" in text
+
+
+def test_describes_a_phone_with_its_place() -> None:
+    report = PhoneReport(
+        collected_at=SEEN,
+        model="OnePlus CPH2449",
+        battery=PhoneBattery(percent=57, state="charging"),
+        location=PhoneLocation(
+            latitude=12.97161, longitude=77.59463, accuracy_m=18, located_at=SEEN
+        ),
+    )
+    device = DeviceSummary(
+        device_id="oneplus", kind="phone", online=False, last_seen=SEEN, status=report
+    )
+
+    text = show_devices.describe(device, now=SEEN + timedelta(seconds=5))
+
+    assert text == (
+        "oneplus (offline, last report 5 s ago)\n"
+        "  OnePlus CPH2449 | battery 57% (charging) | at 12.97161, 77.59463 (within 18 m)"
+    )
 
 
 def test_device_without_a_report_yet() -> None:

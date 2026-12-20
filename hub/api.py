@@ -8,7 +8,7 @@ from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, HTTPException, Path, Query, Request, Response, status
 
-from hub.auth import Caller, require_owner, require_reader
+from hub.auth import Caller, current_caller, require_owner, require_reader
 from hub.database import as_utc
 from hub.live import device_summaries
 from hub.protocol import DEVICE_ID_PATTERN
@@ -19,11 +19,12 @@ from hub.schemas import (
     LatestStatus,
     LiveDeviceAdded,
     LiveDeviceRemoved,
+    Me,
     RegisterRequest,
     RegisterResponse,
     StatusPoint,
 )
-from hub.store import DeviceExists, received_at, report_of
+from hub.store import DeviceExists, received_at
 
 router = APIRouter()
 
@@ -35,6 +36,7 @@ PathDeviceId = Annotated[
 def errors(*codes: int) -> dict[int | str, dict[str, Any]]:
     """The `responses=` entry that documents these error codes in Swagger."""
     meaning = {
+        400: "This action does not fit this kind of device",
         401: "Missing or wrong token",
         403: "Signed in, but not allowed to do this",
         404: "No such device, or no report yet",
@@ -49,6 +51,12 @@ def errors(*codes: int) -> dict[int | str, dict[str, Any]]:
 
 def not_found(device_id: str) -> HTTPException:
     return HTTPException(status.HTTP_404_NOT_FOUND, f"No device called {device_id!r}")
+
+
+@router.get("/me", response_model=Me, responses=errors(401), tags=["devices"])
+def who_am_i(caller: Annotated[Caller, Depends(current_caller)]) -> Me:
+    """Who the hub thinks you are. The phone app asks this to know if it is a phone."""
+    return Me(name=caller.name, kind=caller.kind)
 
 
 @router.post(
@@ -136,12 +144,10 @@ def latest_status(
     store = request.app.state.store
     if store.get_device(device_id) is None:
         raise not_found(device_id)
-    record = store.latest_status(device_id)
-    if record is None:
+    latest = store.latest_report(device_id)
+    if latest is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, f"{device_id!r} has not sent a report yet")
-    return LatestStatus(
-        device_id=device_id, received_at=received_at(record), status=report_of(record)
-    )
+    return LatestStatus(device_id=device_id, received_at=latest[0], status=latest[1])
 
 
 @router.get(
@@ -156,7 +162,8 @@ def status_history(
     _caller: Annotated[Caller, Depends(require_reader)],
     limit: Annotated[int, Query(ge=1, le=1000, description="How many reports")] = 60,
 ) -> list[StatusPoint]:
-    """The latest reports of one device, newest first: the numbers for a chart."""
+    """The latest reports of one laptop, newest first: the numbers for a chart.
+    A phone has none here (its reports have no CPU or RAM)."""
     store = request.app.state.store
     if store.get_device(device_id) is None:
         raise not_found(device_id)

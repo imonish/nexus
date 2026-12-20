@@ -8,9 +8,10 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field, StringConstraints
 
-from hub.protocol import DEVICE_ID_PATTERN, AppName, ProcessInfo, StatusReport
+from hub.protocol import DEVICE_ID_PATTERN, AppName, DeviceReport, ProcessInfo
 
-# "laptop" and "phone" run agents and send status; "app" is a client that reads it.
+# "laptop" runs an agent; "phone" (the Nexus app on the Android phone, Day 6) reports itself
+# and is also a remote control; "app" is only a remote control (e.g. the app in a browser).
 DeviceKind = Literal["laptop", "phone", "app"]
 DeviceId = Annotated[str, StringConstraints(pattern=DEVICE_ID_PATTERN)]
 
@@ -42,13 +43,24 @@ class DeviceSummary(BaseModel):
     online: bool
     created_at: datetime | None = None
     last_seen: datetime | None = None  # the hub's clock: when the latest report arrived
-    status: StatusReport | None = None
+    status: DeviceReport | None = None  # a laptop's StatusReport or a phone's PhoneReport
 
 
 class LatestStatus(BaseModel):
     device_id: str
     received_at: datetime
-    status: StatusReport
+    status: DeviceReport
+
+
+class Me(BaseModel):
+    """Who the hub thinks the caller is. The phone app uses it to know if it is a phone."""
+
+    name: str  # "owner" or the device id
+    kind: Literal["owner", "laptop", "phone", "app"]
+
+
+class ReportAccepted(BaseModel):
+    received_at: datetime
 
 
 class StatusPoint(BaseModel):
@@ -104,7 +116,16 @@ class OpenAppRequest(BaseModel):
     app: AppName = Field(examples=["notepad"])
 
 
-ActionRequest = Annotated[KillProcessRequest | OpenAppRequest, Field(discriminator="action")]
+class RingPhoneRequest(BaseModel):
+    """Make a phone play a loud alarm and vibrate (NX-603). Phones only; runs at once."""
+
+    action: Literal["ring_phone"]
+    seconds: int = Field(default=30, ge=5, le=120)
+
+
+ActionRequest = Annotated[
+    KillProcessRequest | OpenAppRequest | RingPhoneRequest, Field(discriminator="action")
+]
 
 ActionState = Literal["needs_confirmation", "done", "failed", "cancelled"]
 
@@ -136,7 +157,7 @@ class LiveStatus(BaseModel):
     type: Literal["status"] = "status"
     device_id: str
     received_at: datetime
-    status: StatusReport
+    status: DeviceReport
 
 
 class LivePresence(BaseModel):

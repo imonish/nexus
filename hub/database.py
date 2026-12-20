@@ -1,4 +1,4 @@
-"""The hub's SQLite tables (NX-301): devices, status and actions_log.
+"""The hub's SQLite tables (NX-301): devices, status, phone_status (Day 6) and actions_log.
 
 Each class is a Pydantic model and a database table at once (SQLModel), so a row is
 type-checked like every other model in the project. Access goes through SQLAlchemy, so moving
@@ -56,6 +56,24 @@ class StatusRecord(SQLModel, table=True):
     disk_percent: float
     battery_percent: float | None = None
     plugged_in: bool | None = None
+    report_json: str
+
+
+class PhoneStatusRecord(SQLModel, table=True):
+    """One report from a phone (Day 6). Its own table, because a phone has no CPU, RAM or
+    disk numbers; a new table is created by create_all without touching the old ones."""
+
+    __tablename__ = "phone_status"
+    __table_args__ = (Index("ix_phone_status_device_received", "device_id", "received_at"),)
+
+    id: int | None = Field(default=None, primary_key=True)
+    device_id: str = Field(foreign_key="devices.id", ondelete="CASCADE")
+    received_at: datetime = Field(index=True)  # the hub's clock
+    collected_at: datetime  # the phone's clock
+    battery_percent: float | None = None
+    battery_state: str | None = Field(default=None, max_length=16)
+    latitude: float | None = None
+    longitude: float | None = None
     report_json: str
 
 

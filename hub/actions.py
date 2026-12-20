@@ -1,7 +1,8 @@
 """Task manager and remote actions (NX-401 to NX-404).
 
 - NX-401  GET  /devices/{id}/processes        asks the agent for every running process.
-- NX-402  POST /devices/{id}/actions          close a process, or open an allowed app.
+- NX-402  POST /devices/{id}/actions          close a process, or open an allowed app;
+          since Day 6 (NX-603) also ring a phone.
 - NX-403  Risky actions (closing a process) are not run straight away. The hub answers 202
           with an action id; the same caller must confirm it within ACTION_CONFIRM_SECONDS:
           POST /actions/{action_id}/confirm  (or  .../cancel).
@@ -25,13 +26,14 @@ from starlette.datastructures import State
 from hub.api import PathDeviceId, errors, not_found
 from hub.auth import Caller, require_controller, require_reader
 from hub.commands import AgentOffline, AgentTimeout, Command, new_command_id
-from hub.database import utc_now
+from hub.database import Device, utc_now
 from hub.protocol import (
     PROTECTED_PROCESSES,
     KillProcessCommand,
     ListProcessesCommand,
     OpenAppCommand,
     ProcessInfo,
+    RingCommand,
 )
 from hub.schemas import (
     ActionRequest,
@@ -41,12 +43,17 @@ from hub.schemas import (
     LiveAction,
     OpenAppRequest,
     ProcessList,
+    RingPhoneRequest,
 )
 
 logger = logging.getLogger("nexus.hub.actions")
 router = APIRouter()
 
 RISKY_ACTIONS = frozenset({"kill_process"})  # Day 9 adds shutdown, restart and delete
+# Which kind of device each action is for: a phone has no processes, a laptop cannot ring.
+KIND_OF_ACTION = {"kill_process": "laptop", "open_app": "laptop", "ring_phone": "phone"}
+
+AnyAction = KillProcessRequest | OpenAppRequest | RingPhoneRequest
 
 ActionId = Annotated[str, Path(pattern=r"^[A-Za-z0-9_-]{1,64}$")]
 SortKey = Literal["cpu", "memory", "name"]
@@ -57,7 +64,7 @@ class PendingAction:
     id: str
     device_id: str
     requested_by: str
-    request: KillProcessRequest | OpenAppRequest
+    request: AnyAction
     summary: str
     expires_at: datetime
 
@@ -73,7 +80,7 @@ class PendingActions:
         self,
         device_id: str,
         requested_by: str,
-        request: KillProcessRequest | OpenAppRequest,
+        request: AnyAction,
         summary: str,
         now: datetime,
     ) -> PendingAction:
@@ -100,15 +107,19 @@ class PendingActions:
         return len(self._items)
 
 
-def summary_of(request: KillProcessRequest | OpenAppRequest, device_id: str) -> str:
+def summary_of(request: AnyAction, device_id: str) -> str:
     if isinstance(request, KillProcessRequest):
         return f"Close {request.name} (PID {request.pid}) on {device_id}"
+    if isinstance(request, RingPhoneRequest):
+        return f"Ring {device_id} for {request.seconds} s"
     return f"Open {request.app} on {device_id}"
 
 
-def command_for(request: KillProcessRequest | OpenAppRequest) -> Command:
+def command_for(request: AnyAction) -> Command:
     if isinstance(request, KillProcessRequest):
         return KillProcessCommand(id=new_command_id(), pid=request.pid, name=request.name)
+    if isinstance(request, RingPhoneRequest):
+        return RingCommand(id=new_command_id(), seconds=request.seconds)
     return OpenAppCommand(id=new_command_id(), app=request.app)
 
 
@@ -131,7 +142,7 @@ def answer(
     by: str,
     action_id: str,
     device_id: str,
-    request: KillProcessRequest | OpenAppRequest,
+    request: AnyAction,
     summary: str,
     action_state: ActionState,
     message: str = "",
@@ -151,9 +162,18 @@ def answer(
     return response
 
 
-async def ensure_device(state: State, device_id: str) -> None:
-    if await asyncio.to_thread(state.store.get_device, device_id) is None:
+async def ensure_device(state: State, device_id: str) -> Device:
+    device = await asyncio.to_thread(state.store.get_device, device_id)
+    if device is None:
         raise not_found(device_id)
+    return device
+
+
+def wrong_kind(device: Device, wanted: str, what: str) -> HTTPException:
+    return HTTPException(
+        status.HTTP_400_BAD_REQUEST,
+        f"{what} works only on a {wanted}; {device.id} is a {device.kind}",
+    )
 
 
 def offline(device_id: str) -> HTTPException:
@@ -175,7 +195,7 @@ async def execute(
     by: str,
     action_id: str,
     device_id: str,
-    request: KillProcessRequest | OpenAppRequest,
+    request: AnyAction,
     summary: str,
     confirmed: bool,
 ) -> ActionResponse:
@@ -209,7 +229,7 @@ async def execute(
 @router.get(
     "/devices/{device_id}/processes",
     response_model=ProcessList,
-    responses=errors(401, 403, 404, 502, 503, 504),
+    responses=errors(400, 401, 403, 404, 502, 503, 504),
     tags=["task manager"],
 )
 async def list_processes(
@@ -221,7 +241,9 @@ async def list_processes(
 ) -> ProcessList:
     """Every process running on the device now, read by its agent (NX-401)."""
     state = request.app.state
-    await ensure_device(state, device_id)
+    device = await ensure_device(state, device_id)
+    if device.kind != "laptop":
+        raise wrong_kind(device, "laptop", "The process list")
     try:
         result = await state.commands.send(device_id, ListProcessesCommand(id=new_command_id()))
     except AgentOffline:
@@ -246,7 +268,7 @@ async def list_processes(
     response_model=ActionResponse,
     responses={
         202: {"model": ActionResponse, "description": "Risky: confirm it to run it"},
-        **errors(401, 403, 404, 503),
+        **errors(400, 401, 403, 404, 503),
     },
     tags=["remote actions"],
 )
@@ -259,14 +281,21 @@ async def request_action(
 ) -> ActionResponse:
     """Ask a device to do something.
 
-    `open_app` runs at once (answer 200, state `done` or `failed`). `kill_process` is risky:
-    the answer is 202 with state `needs_confirmation` and an `action_id`; nothing happens
-    until you POST `/actions/{action_id}/confirm` before `expires_at`.
+    Laptops: `open_app` runs at once (answer 200, state `done` or `failed`). `kill_process` is
+    risky: the answer is 202 with state `needs_confirmation` and an `action_id`; nothing
+    happens until you POST `/actions/{action_id}/confirm` before `expires_at`.
+    Phones: `ring_phone` runs at once.
     """
     state = request.app.state
-    await ensure_device(state, device_id)
+    device = await ensure_device(state, device_id)
     await expire_old(state)
     summary = summary_of(body, device_id)
+    wanted = KIND_OF_ACTION[body.action]
+    if device.kind != wanted:
+        await audit(
+            state, caller.name, "action.refused", device_id, "refused", f"{summary}: not a {wanted}"
+        )
+        raise wrong_kind(device, wanted, body.action)
     if isinstance(body, KillProcessRequest) and body.name.lower() in PROTECTED_PROCESSES:
         await audit(
             state, caller.name, "action.refused", device_id, "refused", f"{summary}: protected"
