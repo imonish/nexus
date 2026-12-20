@@ -3,9 +3,10 @@
 **A personal, local-first AI agent hub: one phone app to monitor and control my laptops and
 phone, talk to a local LLM by voice, and track daily life, with all AI running on my own GPU.**
 
-> **Status: Day 2 of 15.** The laptop agent sends CPU, RAM, battery, disk and the busiest
-> processes to the hub every 5 seconds, signed with a per-device pairing token, and reconnects
-> by itself. All AI models are installed and tested. See [docs/progress.md](docs/progress.md).
+> **Status: Day 3 of 15.** The laptop agent sends CPU, RAM, battery, disk and the busiest
+> processes every 5 seconds. The hub stores devices, status history and an audit log in
+> SQLite, pushes live status to apps over a WebSocket, and lets in only paired devices, each
+> with its own token. All AI models are installed and tested. See [docs/progress.md](docs/progress.md).
 
 ## What it does
 
@@ -88,8 +89,9 @@ and an end-to-end request walkthrough: [docs/architecture.md](docs/architecture.
 
 ## Getting started
 
-What works today: the hub (`/health`, the agent WebSocket `/ws/agent` and `GET /devices`), the
-Windows laptop agent, and scripts that install and smoke-test every AI model.
+What works today: the hub (REST API for devices, status, history and the audit log, with
+Swagger docs at `/docs`; WebSockets `/ws/agent` for agents and `/ws/live` for apps; SQLite
+storage), the Windows laptop agent, and scripts that install and smoke-test every AI model.
 
 **Prerequisites:** Windows, Python 3.11+, Git, [Ollama](https://ollama.com/download).
 Node.js is needed from Day 5 for the phone app.
@@ -113,12 +115,12 @@ Copy-Item .env.example .env
 .\scripts\run_hub.ps1
 ```
 
-Then, in a second PowerShell window, connect this laptop's agent. It needs a real
-`PAIRING_SECRET` in `.env` first (the full steps, also for the Yoga, are in
-[agents/windows/README.md](agents/windows/README.md)):
+Put a long random `PAIRING_SECRET` in `.env`: it is the owner key for the API docs and
+`show_devices.py`. Then, in a second PowerShell window, connect this laptop's agent (the full
+steps, also for the Yoga, are in [agents/windows/README.md](agents/windows/README.md)):
 
 ```powershell
-# 5. Make this laptop's token, and copy the two lines it prints into .env
+# 5. Pair this laptop, and copy the two lines it prints into .env (shown only once)
 .\.venv\Scripts\python.exe scripts\pair_device.py legion
 
 # 6. Start the agent; it sends a status report every 5 seconds

@@ -65,13 +65,17 @@ status without polling. Pydantic models validate every request and response, and
 generates interactive API docs at `/docs` for free.
 
 **Security layer.** Three rules from day one. Each device proves who it is with its own
-**pairing token**, made from its name and `PAIRING_SECRET`
-([ADR-004](decisions.md#adr-004-per-device-pairing-tokens-made-with-hmac)). Risky actions (kill a process, shut down, delete) need an
+random **pairing token**; the hub stores only its hash, and removing a device cancels its
+token at once. `PAIRING_SECRET` is the owner key
+([ADR-005](decisions.md#adr-005-random-device-tokens-stored-hashed-in-sqlite)). Risky actions (kill a process, shut down, delete) need an
 explicit **confirmation** from the phone before they run. Every action is written to an
 **audit log** with who asked, what ran and the result. Tailscale limits who can *reach* the hub;
 these rules decide what the hub *trusts*.
 
-**SQLite database.** Stores devices, pairing tokens, the audit log, tasks and life-tracker data.
+**SQLite database.** Since Day 3: the tables `devices` (with token hashes), `status` (every
+report, kept 24 h) and `actions_log` (the audit log); later tasks and life-tracker data. The
+app gets live updates from the WebSocket `/ws/live`: a snapshot first, then every change as it
+happens ([ADR-006](decisions.md#adr-006-status-history-in-sqlite-live-updates-pushed-over-a-websocket)).
 SQLite is one file, needs no server and is plenty for one user. Access goes through SQLModel /
 SQLAlchemy, so moving to Postgres later is a config change (`DATABASE_URL`), not a rewrite.
 

@@ -181,7 +181,7 @@ Real hub and agent, started with `run_hub.ps1` and `run_agent.ps1`:
 ## ADR-004: Per-device pairing tokens made with HMAC
 
 **Date:** 2026-12-20 (Day 2, NX-203)
-**Status:** Accepted for now; to be replaced by stored tokens once the database exists
+**Status:** Superseded by ADR-005 on Day 3, once the database existed
 
 ### Context
 
@@ -229,3 +229,99 @@ database yet (that comes on Day 3), so the hub has nowhere to keep a list of tok
 Random tokens per device, stored **hashed** in the database, with a "remove device" button and
 a last-used time; pairing through a one-time code shown in the phone app; and a log filter that
 hides `Authorization` values, in the Day 9 security pass.
+
+---
+
+## ADR-005: Random device tokens, stored hashed in SQLite
+
+**Date:** 2026-12-20 (Day 3, NX-301, NX-304)
+**Status:** Accepted. Replaces ADR-004
+
+### Context
+
+ADR-004 made each token from the device's name and one secret, because Day 2 had nowhere to
+store tokens. Its weak spot: one device's token could not be cancelled without re-pairing
+every device. Day 3 adds the SQLite database, and the phone app (Day 5) needs to read data
+with a token of its own.
+
+### Decision
+
+- Pairing a device (`POST /devices`, or `scripts/pair_device.py`) creates a **random token**
+  (`secrets.token_urlsafe(32)`, 256 bits). It is shown **once**; the `devices` table keeps
+  only its **SHA-256 hash**.
+- A device signs in exactly as before: `Authorization: Bearer <token>` and
+  `X-Nexus-Device: <id>`. The agent did not change.
+- Each device has a **kind**: `laptop` and `phone` may only send status on `/ws/agent`;
+  `app` may read devices, status and the live feed.
+- `PAIRING_SECRET` becomes the **owner key**: `Authorization: Bearer <PAIRING_SECRET>` with no
+  device header may do everything, including pairing, removing and the audit log.
+- Removing a device, or pairing it again with `replace`, cancels its token **and closes its open
+  connection at once**. Every pairing, removal, connection and refusal goes into `actions_log`.
+
+### Why
+
+1. **Cancel one device on its own.** A lost or leaked token is fixed by removing that device;
+   the others keep working.
+2. **A stolen database gives away no token.** Only hashes are stored.
+3. **Plain SHA-256 is enough.** Slow hashes (bcrypt, argon2) protect short passwords that
+   people choose and attackers can guess. A 256-bit random token cannot be guessed, so a fast
+   hash loses nothing, and every request stays fast.
+4. **Least privilege.** A laptop's token cannot read other devices' data; only the owner can
+   pair devices or read the audit log.
+5. **No change for the agents.** Same headers, same WebSocket.
+
+### Trade-offs we accept
+
+- The token is shown once. A device that loses it must be paired again with `--replace`.
+- Tokens still never expire.
+- The owner key travels in a header. That is fine on this laptop and inside Tailscale
+  (encrypted by WireGuard), and another reason never to expose the hub to the internet.
+- Existing devices had to be paired again once (done for `legion` on Day 3).
+
+### What we would try next
+
+Pairing through a short one-time code shown in the phone app instead of copying a token by
+hand; an expiry or "last used" check for tokens; a log filter that hides `Authorization`
+values (Day 9 security pass).
+
+---
+
+## ADR-006: Status history in SQLite, live updates pushed over a WebSocket
+
+**Date:** 2026-12-20 (Day 3, NX-301, NX-303)
+**Status:** Accepted
+
+### Context
+
+The hub kept only each device's latest report, in memory, so a restart lost everything and
+there was no history for charts. The phone app (Day 5) needs to show status the moment it
+changes.
+
+### Decision
+
+- Three tables: `devices`, `status` (one row per report: the main numbers in their own
+  columns for charts, plus the full report as JSON) and `actions_log` (the audit log).
+- Reports older than `STATUS_RETENTION_HOURS` (default 24) are deleted, checked at most every
+  10 minutes. One laptop sends about 17,000 reports a day.
+- **`/ws/live`**: the app connects once, gets a **snapshot** of every device, then the hub
+  **pushes** every new report and every connect and disconnect as it happens.
+- Database calls run in a worker thread (`asyncio.to_thread`) so a slow disk never freezes the
+  hub. SQLite runs in WAL mode, so reading does not wait for writing.
+
+### Why
+
+1. **Push, not polling.** The app sees a change within milliseconds instead of asking every few
+   seconds, and an idle app costs the hub nothing.
+2. **Snapshot first, then changes.** The app needs no second request to start, and it
+   subscribes before reading the snapshot, so no update falls in between.
+3. **Columns for numbers, JSON for the rest.** Charts query plain columns; nothing in the
+   report is lost if we need it later.
+4. **A slow app cannot slow the hub.** Each app has its own queue of up to 100 updates; when
+   it is full, the oldest update is dropped, never the newest.
+
+### Trade-offs we accept
+
+- One row every 5 s per device: about 17,000 rows a day per laptop, kept for 24 h by default.
+- Tables are created with `create_all`, which adds new tables but cannot change existing ones.
+  A migration tool (Alembic) comes when a table first needs to change.
+- If the hub is killed hard, the agent's "disconnected" entry never reaches the audit log.

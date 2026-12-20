@@ -1,7 +1,7 @@
 # Nexus: full project context (for a new Claude chat)
 
 > **For Claude:** this file hands over the whole Nexus project as it stood on **2026-12-20, at
-> the end of Day 2 of 15**. Read all of it before you answer. It is a snapshot: before you change
+> the end of Day 3 of 15**. Read all of it before you answer. It is a snapshot: before you change
 > anything, check the real state (`git log`, `pytest`, `docs/progress.md`).
 
 ## 0. How to work with the owner
@@ -15,7 +15,8 @@
   anything outside the repo.
 - Steps only he can do (installing apps, signing in to accounts, creating the GitHub repo) go in
   a **clear checklist**. Don't try to do them yourself.
-- He keeps a **ticket tracker** (Day 1 = NX-101…105, Day 2 = NX-201…205). A ticket is Done only
+- He keeps a **ticket tracker** (Day 1 = NX-101…105, Day 2 = NX-201…205, Day 3 = NX-301…305;
+  each ticket shows hours and a priority P0–P2). A ticket is Done only
   when it is built and checked. Say plainly what is not done.
 - He pastes a **brief for each day**: goal, tickets, definition of done, and an end-of-day
   summary to write (what was done by ticket ID, what he must do by hand, what is blocked and why,
@@ -84,11 +85,11 @@ Phone app (Expo)  ──►  HUB on the Legion  ◄──  small "agent" program
   note logging. No business logic: it calls the hub's REST API and listens on a WebSocket.
 - **Hub** (`hub/`, FastAPI): REST for the app, one WebSocket per agent so it can push commands
   without polling. Pydantic validates everything; API docs at `/docs`.
-- **Security:** a pairing token per device, a confirmation from the phone for risky actions, and
-  an audit log (who asked, what ran, the result). Tailscale decides who can *reach* the hub;
-  tokens decide whom the hub *trusts*.
-- **SQLite** (from Day 3): devices, tokens, audit log, tasks, life-tracker data, through
-  SQLModel/SQLAlchemy, so Postgres later is a `DATABASE_URL` change.
+- **Security:** a random pairing token per device (only its hash is stored), a confirmation
+  from the phone for risky actions (Day 4), and an audit log (who asked, what ran, the result).
+  Tailscale decides who can *reach* the hub; tokens decide whom the hub *trusts*.
+- **SQLite** (built on Day 3): devices, status history, audit log; later tasks and
+  life-tracker data. Through SQLModel/SQLAlchemy, so Postgres later is a `DATABASE_URL` change.
 - **Brain:** turns "is the Yoga charging?" into tool calls and short answers. It never touches
   devices directly: it calls tools on **MCP servers** (Model Context Protocol), one job each.
   Servers that need a model load it on demand and unload it after use.
@@ -108,7 +109,7 @@ closed on Yoga" and Piper can say it out loud.
 
 | Sprint | Days | Theme | Scope | Status |
 |---|---|---|---|---|
-| 1 | 1–5 | Device hub | Day 1 setup · Day 2 laptop agent · Day 3 hub backend (database) · Day 4 task manager and remote actions · Day 5 mobile app v1 | Days 1–2 done |
+| 1 | 1–5 | Device hub | Day 1 setup · Day 2 laptop agent · Day 3 hub backend (database) · Day 4 task manager and remote actions · Day 5 mobile app v1 | Days 1–3 done |
 | 2 | 6–10 | Brain and voice | Android agent, MCP + brain, voice pipeline (wake word Day 8), scenes and security pass (Day 9), evaluation (Day 10) | – |
 | 3 | 11–15 | Life tracker | Basket and notes RAG, routines and check-ins, vision + OCR + nightly batch, reports and evaluation, launch (`docker-compose.yml` on Day 15) | – |
 
@@ -204,7 +205,8 @@ openWakeWord **inside `.venv`** (so it must be downloaded again whenever `.venv`
   port of its own, and the hub can push commands down the same connection from Day 4. It sends a
   `StatusReport` every 5 s, counted start to start. Reconnecting uses the websockets library's
   own retry loop (`async for ... in connect(...)`), which retries network errors and HTTP 5xx.
-- **Pairing tokens (ADR-004):** token = `HMAC-SHA256(PAIRING_SECRET, "nexus-device-token:v1:<device>")`.
+- **Pairing tokens on Day 2 (ADR-004, replaced on Day 3 by ADR-005, see section 9):**
+  token = `HMAC-SHA256(PAIRING_SECRET, "nexus-device-token:v1:<device>")`.
   `scripts/pair_device.py <device>` prints the two lines for that device's `.env`
   (`AGENT_DEVICE_ID`, `AGENT_TOKEN`). The agent sends `Authorization: Bearer <token>` and
   `X-Nexus-Device: <device>` in the handshake headers, never in the URL. The hub makes the token
@@ -255,17 +257,90 @@ Git; `git clone https://github.com/<account>/nexus.git C:\dev\nexus`; `python -m
 lines in the **Yoga's** `.env`, with `AGENT_HUB_URL=ws://<Legion's Tailscale name>:8000/ws/agent`.
 Then `.\scripts\run_agent.ps1` on the Yoga.
 
-## 9. Where things stand now (2026-12-20)
+## 9. Day 3 (2026-12-20): hub backend
 
-- **Location:** the project was moved to `OneDrive\Documents\New folder` on the Legion. Its path
-  is far shorter than before (about 45 characters instead of about 180), which avoids problem 1
-  above. Git history was copied back after the move: all work is committed **locally**; there is
-  no GitHub remote yet.
-- **`.env`** is there with a real random `PAIRING_SECRET`, and the Legion is paired as `legion`.
-  Git ignores it. OneDrive uploads it to the owner's OneDrive.
-- **`.venv` (the Python environment, ~1.3 GB with the AI packages) is not in the new folder.**
-  Nothing runs until it is created again (inside the project, or outside OneDrive so it is not
-  uploaded). After rebuilding it, run `download_models.py` again for the wake-word model.
+| Ticket | Result |
+|---|---|
+| NX-301 SQLite schema: devices, status, actions_log (1 h, P0) | ✅ `hub/database.py` (SQLModel tables), `hub/store.py` (every read and write) |
+| NX-302 REST endpoints: register device, latest status (1.5 h, P0) | ✅ `hub/api.py` (endpoints below) |
+| NX-303 WebSocket that pushes live status to clients (2 h, P0) | ✅ `hub/live.py`: `/ws/live` |
+| NX-304 Device pairing token so only your agents can connect (1 h, P0) | ✅ Random tokens stored hashed (ADR-005) |
+| NX-305 Swagger docs check and error handling (0.5 h, P2) | ✅ `/docs` with an Authorize button and every error documented |
+
+**Tables (`data/nexus.db`, git-ignored):**
+- `devices`: `id` (e.g. legion), `kind` (`laptop` | `phone` | `app`), `token_hash` (SHA-256),
+  `created_at`, `last_seen`.
+- `status`: one row per report: `device_id`, `received_at` (hub clock), `collected_at` (agent
+  clock), `cpu_percent`, `ram_percent`, `disk_percent`, `battery_percent`, `plugged_in`, and
+  `report_json` (the full report). Index on (device_id, received_at). Rows older than
+  `STATUS_RETENTION_HOURS` (24) are deleted, checked at most every 10 minutes.
+- `actions_log` (audit log): `at`, `actor` (owner / device id), `action` (`device.registered`,
+  `device.repaired`, `device.removed`, `agent.connected`, `agent.disconnected`,
+  `agent.refused`), `device_id` (no foreign key, so it outlives a removed device), `result`
+  (`ok` / `refused` / `error`), `detail`.
+- Datetimes are stored as UTC (SQLite drops the zone; `as_utc` puts it back). SQLite runs in
+  WAL mode with foreign keys on. Tables are made with `create_all` (no Alembic yet).
+
+**Sign-in (ADR-005, replaces Day 2's HMAC tokens):**
+- Pairing creates a random token (`secrets.token_urlsafe(32)`), shown **once**; only its
+  SHA-256 hash is stored (plain SHA-256 is enough for 256-bit random tokens; bcrypt is for
+  guessable passwords).
+- Device: `Authorization: Bearer <token>` + `X-Nexus-Device: <id>` (the agent is unchanged).
+  **Owner:** `Authorization: Bearer <PAIRING_SECRET>` with no device header.
+- Rights: owner = everything; `app` = read devices, status, history and `/ws/live`;
+  `laptop` / `phone` = only send status on `/ws/agent`.
+- Removing a device or pairing it again (`replace`) cancels its token and closes its open
+  connection at once. Refusals and every pairing/removal/connection go to `actions_log`.
+- `scripts/pair_device.py <id> [--kind laptop|phone|app] [--replace]` pairs directly in the
+  database (the hub may be running or not) and prints the `.env` lines once.
+  `scripts/show_devices.py` now signs in as the owner.
+
+**REST (all errors are `{"detail": "..."}`):**
+
+| Method and path | Who | Answer |
+|---|---|---|
+| `POST /devices` {device_id, kind, replace} | owner | 201 {device_id, kind, token}; 409 if already paired |
+| `GET /devices` | owner, app | list of {device_id, kind, online, created_at, last_seen, status} |
+| `GET /devices/{id}` | owner, app | one device; 404 |
+| `GET /devices/{id}/status` | owner, app | {device_id, received_at, status}; 404 if no device or no report yet |
+| `GET /devices/{id}/history?limit=60` | owner, app | newest first: received_at, cpu, ram, disk, battery, plugged_in |
+| `DELETE /devices/{id}` | owner | 204; 404 |
+| `GET /actions?limit=50` | owner | audit log, newest first |
+| `GET /health` | anyone | {"status":"ok",...} |
+
+401 = missing or wrong token; 403 = signed in but not allowed; 422 = bad input (e.g. a device
+id with spaces); 500 = a bug, answered with a plain message (details only in the hub's log).
+
+**Live WebSocket `/ws/live` (owner or app; same headers):** first `{"type":"snapshot",
+"devices":[...]}`, then `{"type":"status", device_id, received_at, status}`,
+`{"type":"presence", device_id, online, at}`, `{"type":"device_added", device}` and
+`{"type":"device_removed", device_id}` as they happen. Each app has a queue of 100 updates;
+when full, the oldest is dropped (ADR-006). Agents' reports are saved, then pushed.
+
+**Code layout now:** `hub/main.py` (app factory, lifespan creates tables, catch-all 500
+handler), `config.py`, `database.py`, `store.py`, `security.py`, `auth.py`, `api.py`,
+`agents.py` (`/ws/agent`), `live.py` (`/ws/live`, presence, feed), `schemas.py`,
+`protocol.py`. `hub/devices.py` from Day 2 was removed. Database calls in async code run with
+`asyncio.to_thread`.
+
+**Verified:** 110 tests pass (store 9, API 14, agent socket 8, live 6, security 17, pair 4,
+show_devices 7, plus the older ones); ruff clean. End to end on the Legion: hub up in 1.9 s,
+first report stored 1.7 s after the agent started, live updates every 4.99 s, wrong tokens
+refused (401/403), an `app` cannot read the audit log, a removed device's token stops working,
+history survives a hub restart (agent back in 2.3 s), no secret in any log, database 32 KB.
+Fixed: the SQLite path was percent-encoded on Windows. Known limit: if the hub is killed hard,
+the agent's "disconnected" entry is missing from the audit log. New dependency:
+`sqlmodel==0.0.51` (SQLAlchemy 2.1.10).
+
+## 10. Where things stand now (2026-12-20, end of Day 3)
+
+- **Location:** the project is in `OneDrive\Documents\New folder` on the Legion (a short path,
+  about 45 characters, which avoids problem 1 above). All work is committed **locally**; there
+  is no GitHub remote yet.
+- **`.env`** holds a real random `PAIRING_SECRET` (the owner key) and the Legion's Day 3 token
+  (`legion` was paired again under ADR-005). Git ignores it; OneDrive uploads it.
+- **`.venv`** (~1.3 GB, with the AI packages and `sqlmodel`) is inside the project. OneDrive
+  uploads it too. Database: `data/nexus.db`.
 - Nothing is running. Ollama 0.40.24 and its 5 models are installed on the Legion.
 
 **Still to do by hand (owner)**
@@ -282,37 +357,40 @@ Then `.\scripts\run_agent.ps1` on the Yoga.
    rules that beat this Allow rule: list the Python rules, read them, remove only the pop-up ones.
 4. **Phone test:** start the hub with plain `.\scripts\run_hub.ps1` (0.0.0.0:8000) and open
    `http://<legion-tailscale-name>:8000/health` on the phone (type the full `http://`).
-5. **Tracker:** NX-102, NX-103, NX-105 and NX-201 to NX-205 are Done; NX-101 and NX-104 stay
-   open until steps 1–4 are done.
+5. **Tracker:** NX-102, NX-103, NX-105, NX-201 to NX-205 and NX-301 to NX-305 are Done;
+   NX-101 and NX-104 stay open until steps 1–4 are done.
+6. **The Yoga**, when set up, is paired with `pair_device.py yoga` (a new random token).
 
-**Next: Day 3, hub backend:** keep devices, their status history and the audit log in SQLite
-instead of memory. Planned later: random per-device tokens stored **hashed** in the database,
-with a "remove device" button and a last-used time, and pairing through a one-time code shown in
-the phone app; a log filter that hides tokens (Day 9 security pass); sending the process list
-less often (e.g. every 30 s) to cut the agent's CPU use.
+**Next: Day 4, task manager and remote actions:** the hub sends commands to an agent over its
+WebSocket (close an app, lock, sleep), with a confirmation step for risky actions and every
+action in `actions_log`. Planned later: pairing through a one-time code shown in the phone app;
+token expiry or last-used checks; a log filter that hides tokens (Day 9 security pass); sending
+the process list less often (e.g. every 30 s); Alembic migrations when a table must change.
 
-## 10. Files, settings and commands
+## 11. Files, settings and commands
 
 ```
 CLAUDE.md, README.md, LICENSE (MIT), .gitignore, .env.example, pyproject.toml (pytest + ruff, line length 100)
 requirements-agent.txt  pydantic 2.14.4, pydantic-settings 2.16.4, python-dotenv 1.2.4, psutil 7.2.2, websockets 17.4
-requirements.txt        -r agent + fastapi 0.168.3, uvicorn[standard] 0.58.0, httpx 0.29.0, pytest 9.2.0, ruff 0.17.8
+requirements.txt        -r agent + fastapi 0.168.3, uvicorn[standard] 0.58.0, httpx 0.29.0, sqlmodel 0.0.51, pytest 9.2.0, ruff 0.17.8
 requirements-ai.txt     -r requirements + faster-whisper 1.2.1, piper-tts 1.9.2, paddleocr 3.8.0, paddlepaddle 3.3.1, openwakeword 0.6.0
-hub/      config.py (settings from .env), main.py (app, /health), protocol.py (message models),
-          security.py (tokens), devices.py (device registry, /ws/agent, /devices)
+hub/      main.py (app, /health, 500 handler), config.py, protocol.py (agent report), database.py (tables),
+          store.py (DB reads/writes), security.py (tokens), auth.py (who may do what), api.py (REST),
+          agents.py (/ws/agent), live.py (/ws/live), schemas.py (API and live-message models)
 agents/windows/  collector.py (psutil readings), config.py (AGENT_* settings), agent.py (connect,
           send, reconnect), __main__.py (python -m agents.windows)
 scripts/  run_hub.ps1 (-BindHost, -Port, -Reload), run_agent.ps1, pair_device.py, show_devices.py,
           check_ollama.py, download_models.py, check_models.py, model_checks.py
-docs/     architecture.md, decisions.md (ADR-001 to 004), models.md, progress.md,
+docs/     architecture.md, decisions.md (ADR-001 to 006), models.md, progress.md,
           setup-tailscale.md, project-context.md (this file)
-tests/    conftest.py + 12 test files (77 tests)
+tests/    conftest.py, helpers.py + 15 test files (110 tests)
 data/, models/, mcp_servers/, mobile/   README only so far
 ```
 
 **`.env` keys:** HUB_HOST, HUB_PORT, OLLAMA_URL, BRAIN_MODEL, EMBED_MODEL, VISION_MODEL,
 WHISPER_MODEL / WHISPER_DEVICE / WHISPER_COMPUTE_TYPE (small, cpu, int8), PIPER_VOICE,
-PAIRING_SECRET, DATABASE_URL (`sqlite:///./data/nexus.db`), LOG_LEVEL; for the agent
+PAIRING_SECRET (owner key), DATABASE_URL (`sqlite:///./data/nexus.db`), STATUS_RETENTION_HOURS (24),
+LOG_LEVEL; for the agent
 AGENT_HUB_URL, AGENT_DEVICE_ID, AGENT_TOKEN, AGENT_INTERVAL_SECONDS (5), AGENT_TOP_PROCESSES
 (15), AGENT_RECONNECT_MIN_SECONDS / MAX (1 / 30), AGENT_LOG_LEVEL.
 
@@ -321,7 +399,7 @@ AGENT_HUB_URL, AGENT_DEVICE_ID, AGENT_TOKEN, AGENT_INTERVAL_SECONDS (5), AGENT_T
 ```powershell
 python -m venv .venv                                              # once
 .\.venv\Scripts\python.exe -m pip install -r requirements-ai.txt  # hub + AI (requirements.txt: hub only)
-.\.venv\Scripts\python.exe -m pytest                              # 77 tests
+.\.venv\Scripts\python.exe -m pytest                              # 110 tests
 .\scripts\run_hub.ps1 -BindHost 127.0.0.1                         # hub, this laptop only
 .\scripts\run_agent.ps1                                           # agent (second window)
 .\.venv\Scripts\python.exe scripts\show_devices.py --watch        # live view (third window)
@@ -329,7 +407,7 @@ python -m venv .venv                                              # once
 .\.venv\Scripts\python.exe scripts\check_models.py                # smoke-test all nine models
 ```
 
-## 11. Commit history (oldest first)
+## 12. Commit history (oldest first)
 
 ```
 2026-12-19  chore(repo): initial structure (NX-101)
@@ -350,9 +428,14 @@ python -m venv .venv                                              # once
             feat(scripts): show_devices --watch redraws every 5 s (NX-203)
             docs(progress): legion paired, hub and agent running
             docs: full project context for a new chat (this file)
+            docs: complete the project context for a new chat
+            feat(hub): sqlite tables for devices, status and audit log (NX-301)
+            feat(hub): random device tokens stored hashed, owner key (NX-304)
+            feat(hub): rest api, live websocket and error handling (NX-302, NX-303, NX-305)
+            docs: day 3 log, ADR-005/006 and project context (NX-301 to NX-305)
 ```
 
-## 12. Small known issues
+## 13. Small known issues
 
 - pytest shows one warning from Starlette about the `httpx` test client being deprecated in
   favour of `httpx2`. Harmless for now; revisit when test dependencies change.

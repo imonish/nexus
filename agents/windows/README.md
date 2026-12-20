@@ -14,7 +14,7 @@ that stays open.
 The message it sends, `StatusReport`, is defined once in [`hub/protocol.py`](../../hub/protocol.py)
 and shared with the hub. Tests: `tests/test_agent_*.py`. Design choices:
 [ADR-003](../../docs/decisions.md#adr-003-agents-keep-one-websocket-open-to-the-hub) (the
-connection) and [ADR-004](../../docs/decisions.md#adr-004-per-device-pairing-tokens-made-with-hmac)
+connection) and [ADR-005](../../docs/decisions.md#adr-005-random-device-tokens-stored-hashed-in-sqlite)
 (the tokens).
 
 ## What it sends
@@ -51,21 +51,15 @@ On the Yoga, by hand:
 
 ### 2. Pair it with the hub
 
-On the **Legion** (the hub), once for all devices, put a long random secret in `.env` as
-`PAIRING_SECRET=...`, then restart the hub. Make the secret with:
-
-```powershell
-.\.venv\Scripts\python.exe -c "import secrets; print(secrets.token_urlsafe(32))"
-```
-
-Then, for each laptop, still on the Legion:
+On the **Legion** (the hub), for each laptop:
 
 ```powershell
 .\.venv\Scripts\python.exe scripts\pair_device.py yoga
 ```
 
-It prints two lines, `AGENT_DEVICE_ID=yoga` and `AGENT_TOKEN=...`. Put them in **that laptop's**
-`.env`, and set where the hub is:
+It records the laptop in the hub's database and prints two lines, `AGENT_DEVICE_ID=yoga` and
+`AGENT_TOKEN=...`. The token is shown only this once (the hub keeps just its hash). Put the two
+lines in **that laptop's** `.env`, and set where the hub is:
 
 | Laptop | `AGENT_HUB_URL` |
 |--------|-----------------|
@@ -73,7 +67,9 @@ It prints two lines, `AGENT_DEVICE_ID=yoga` and `AGENT_TOKEN=...`. Put them in *
 | Yoga (through Tailscale) | `ws://<Legion's Tailscale name>:8000/ws/agent` |
 
 The token works like a password for that laptop: keep it out of git, screenshots and chats.
-If one leaks, change `PAIRING_SECRET` and pair every device again.
+If one leaks, or is lost, pair that laptop again with `--replace`: its old token stops working
+at once, and the other devices are not affected (ADR-005). To unpair a laptop completely, use
+`DELETE /devices/<id>` in the API docs (<http://localhost:8000/docs>).
 
 ### 3. Run it
 
@@ -93,7 +89,7 @@ run this on the Legion (it redraws every 5 seconds; leave out `--watch` to print
 | The agent says | What it means | What to do |
 |----------------|---------------|------------|
 | `AGENT_TOKEN is not set` (exit code 2) | This laptop is not paired | Step 2 |
-| `The hub refused this agent (HTTP 403)` (exit code 1) | Wrong token for this device name, or the hub's `PAIRING_SECRET` changed | Pair it again (step 2) |
+| `The hub refused this agent (HTTP 403)` (exit code 1) | Wrong token for this device name, the device was removed, or it was paired again | Pair it again with `--replace` (step 2) |
 | `connect failed; reconnecting in 4.0 seconds` | The hub is not running, or not reachable | Start the hub; the agent connects by itself. On the Yoga, check Tailscale |
 | `Lost the hub (...); reconnecting` | The hub stopped, or the network dropped | Nothing: it reconnects when the hub is back |
 

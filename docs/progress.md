@@ -167,3 +167,79 @@ Sprint 1 · Device hub
 ### Next: Day 3
 
 Hub backend: keep devices, their status history and the audit log in SQLite instead of memory.
+
+---
+
+## Day 3 (2026-12-20): Hub backend
+
+Sprint 1 · Device hub · budget 6 h
+
+### Tickets
+
+| Ticket | Title | Status | Notes |
+|--------|-------|--------|-------|
+| NX-301 | SQLite schema: devices, status, actions_log | ✅ Done | `hub/database.py` (SQLModel tables) and `hub/store.py` (every read and write). Reports older than 24 h are deleted. ADR-006. |
+| NX-302 | REST endpoints: register device, latest status | ✅ Done | `hub/api.py`: `POST /devices`, `GET /devices`, `GET /devices/{id}`, `GET /devices/{id}/status`, `GET /devices/{id}/history`, `DELETE /devices/{id}`, `GET /actions`. |
+| NX-303 | WebSocket that pushes live status to clients | ✅ Done | `hub/live.py`: `/ws/live` sends a snapshot, then every report and every connect or disconnect as it happens. |
+| NX-304 | Device pairing token so only your agents can connect | ✅ Done | Random token per device, only its SHA-256 hash stored; kinds `laptop`, `phone`, `app`; `PAIRING_SECRET` is now the owner key. Replaces ADR-004 with ADR-005. The agent did not change. |
+| NX-305 | Swagger docs check and error handling | ✅ Done | `/docs` has an Authorize button and lists every error answer; all errors are `{"detail": "..."}`; a bug answers 500 without inner details. |
+
+### Verified today
+
+- `pytest`: **110 passed** (77 on Day 2). New or rewritten: `test_store.py` 9, `test_api.py` 14,
+  `test_agent_socket.py` 8, `test_live.py` 6, `test_security.py` 17, `test_pair_device.py` 4,
+  `test_show_devices.py` 7. `ruff check` and `ruff format --check`: clean.
+- **End to end on the Legion** (real hub, real agent, the real database in `data/nexus.db`):
+  - hub up in 1.9 s; first report stored 1.7 s after the agent started;
+  - `/ws/live` sent a snapshot (`legion` online), then a status update every 4.99 s;
+  - REST: latest status, history newest first, `/docs` 200;
+  - refused: `GET /devices` without a token (401), an agent with a wrong token (403), `/ws/live`
+    without a token (403); an `app` device may read `/devices` but not the audit log (403);
+  - a removed device's token stopped working at once (401);
+  - the hub was restarted: the history was still there, and the agent was back online in 2.3 s;
+  - the audit log showed every pairing, removal, connection and refusal;
+  - **no secret or token in any log**; the database is 32 KB and git ignores it.
+- The Legion was paired again with a new random token (the Day 2 HMAC token no longer works).
+
+### Bugs found and fixed today
+
+- **The SQLite path was written percent-encoded on Windows** (`C%3A%5C...`). SQLAlchemy read it
+  back correctly, but it was unreadable in logs. The path is now written by hand.
+- A test wrongly expected old reports to be left for a manual clean-up; the hub already deletes
+  them while saving. The test now checks that.
+
+### Definition of done
+
+- [x] SQLite tables for devices, status and the audit log
+- [x] REST endpoints to pair a device and read its latest status
+- [x] A WebSocket pushes live status to clients
+- [x] Only paired devices connect, each with its own token
+- [x] Swagger docs complete, with clear errors
+- [x] `docs/progress.md` updated
+
+### Blocked / waiting on the owner
+
+- Still open from Day 1: **Tailscale** on all three devices (NX-104) and the **GitHub repo**
+  (NX-101). The Yoga needs both before it can run the agent.
+
+### Measurements
+
+| Metric | Value |
+|--------|-------|
+| Hub start-up (with the database) | 1.9 s |
+| First report stored after the agent starts | 1.7 s |
+| Live update interval seen by an app | 4.99 s |
+| Agent back after a hub restart | 2.3 s |
+| Database after the run | 32 KB (rows of ~1.5 KB; about 17,000 per laptop per day, kept 24 h) |
+
+### Notes
+
+- New dependency: `sqlmodel==0.0.51` (brings SQLAlchemy 2.1).
+- Tables are created at start-up with `create_all`; a migration tool (Alembic) comes when a table
+  first has to change.
+- If the hub is killed hard, the agent's "disconnected" line is missing from the audit log.
+
+### Next: Day 4
+
+Task manager and remote actions: the hub sends commands to an agent (close an app, lock, sleep),
+with a confirmation step for risky actions and every action in the audit log.
