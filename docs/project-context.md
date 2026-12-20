@@ -15,7 +15,8 @@
   anything outside the repo.
 - Steps only he can do (installing apps, signing in to accounts, creating the GitHub repo) go in
   a **clear checklist**. Don't try to do them yourself.
-- He keeps a **ticket tracker** (Day 1 = NX-101…105, Day 2 = NX-201…205, Day 3 = NX-301…305, Day 4 = NX-401…405;
+- He keeps a **ticket tracker** (Day 1 = NX-101…105, Day 2 = NX-201…205, Day 3 = NX-301…305, Day 4 = NX-401…405,
+  Day 5 = NX-501…505;
   each ticket shows hours and a priority P0–P2). A ticket is Done only
   when it is built and checked. Say plainly what is not done.
 - He pastes a **brief for each day**: goal, tickets, definition of done, and an end-of-day
@@ -460,32 +461,28 @@ Yoga, phone test, demo clip).
 - **Tailscale:** installed on the Legion (Tailscale name `nova`, 100.97.141.3) and the phone
   (`oneplus-11`, 100.126.219.50), same account. Firewall rule "Nexus Hub (Tailscale only)"
   allows TCP 8000 and 8081 from 100.64.0.0/10 on the Tailscale adapter. The Yoga is not on it yet.
-- Nothing is running. Ollama 0.40.24 and its 5 models are installed on the Legion.
+- Nothing runs at startup yet (start the hub, agent and app server by hand). Ollama 0.40.24 and its 5 models are installed on the Legion.
+
+**Already done by hand (2026-12-20):** Tailscale on the Legion and the phone; the firewall rule
+(Administrator PowerShell, ports 8000 and 8081, Tailscale only); Expo Go on the phone;
+`phone-app` paired; phone tested; demo clip recorded.
 
 **Still to do by hand (owner)**
 1. **GitHub (NX-101):** create an empty repo `nexus` at github.com/new (no README, licence or
    `.gitignore`), then `git remote add origin https://github.com/<username>/nexus.git` and
    `git push -u origin main`. Afterwards, check that the Mermaid diagrams render on GitHub.
-2. **Tailscale (NX-104), same account on all three devices:** Legion and Yoga:
-   `winget install --id Tailscale.Tailscale -e` (or tailscale.com/download/windows); phone: the
-   Play Store app. Turn on MagicDNS; `tailscale status` and `tailscale ip -4` show names and
-   `100.x` IPs; from the Yoga, `tailscale ping <legion>`.
-3. **Firewall on the Legion** (Administrator PowerShell):
-   `New-NetFirewallRule -DisplayName "Nexus Hub (Tailscale only)" -Direction Inbound -Action Allow -Protocol TCP -LocalPort 8000 -InterfaceAlias "Tailscale" -RemoteAddress 100.64.0.0/10 -Profile Any`.
-   If Windows shows a "blocked some features of Python" pop-up, its Cancel button makes Block
-   rules that beat this Allow rule: list the Python rules, read them, remove only the pop-up ones.
-4. **Phone test:** start the hub with plain `.\scripts\run_hub.ps1` (0.0.0.0:8000) and open
-   `http://<legion-tailscale-name>:8000/health` on the phone (type the full `http://`).
-5. **Tracker:** NX-102, NX-103, NX-105, NX-201 to NX-205, NX-301 to NX-305, NX-401 to NX-404,
-   and NX-501 to NX-505 are Done; NX-101, NX-104 and NX-405 stay open until steps 1, 2 (the Yoga)
-   and 6 are done.
-6. **The Yoga (NX-405):** follow the checklist in `agents/windows/README.md` (repo outside
-   OneDrive, pair `yoga`, run `install_agent_task.ps1`).
-7. **Optional on the Legion:** `.\scripts\install_agent_task.ps1` so its agent starts at logon.
+2. **Tailscale on the Yoga (NX-104):** `winget install --id Tailscale.Tailscale -e` (or
+   tailscale.com/download/windows), sign in with the same account, then from the Yoga
+   `tailscale ping nova`.
+3. **The Yoga (NX-405):** follow the checklist in `agents/windows/README.md` (repo outside
+   OneDrive, pair `yoga`, `AGENT_HUB_URL=ws://100.97.141.3:8000/ws/agent`, run
+   `install_agent_task.ps1`).
+4. **Optional on the Legion:** `.\scripts\install_agent_task.ps1` so its agent starts at logon.
+5. **Tracker:** NX-102, NX-103, NX-105, NX-201 to NX-205, NX-301 to NX-305, NX-401 to NX-404
+   and NX-501 to NX-505 are Done; NX-101, NX-104 and NX-405 stay open until steps 1–3 are done.
 
-8. **Phone (NX-503, NX-505):** follow "On the phone" in `mobile/README.md` (Tailscale and Expo Go
-   on the phone, pair `phone-app --kind app`, `REACT_NATIVE_PACKAGER_HOSTNAME=<legion>`, Wi-Fi
-   off), then record the 30-second demo clip.
+If Windows ever shows a "blocked some features of Python" pop-up, its Cancel button makes Block
+rules that beat the Allow rule: list the Python rules, read them, remove only the pop-up ones.
 
 **Next: Day 6 (Sprint 2 starts): the Android agent** (the phone reports its own status). Planned
 later: pairing through a one-time code shown in the phone app; token expiry or last-used checks;
@@ -568,6 +565,8 @@ cd mobile; npm test; npm run typecheck; npx expo start              # phone app 
             feat(hub): optional cors for the app's web preview (NX-501)
             feat(mobile): phone app v1 with device cards, task manager and pin (NX-501 to NX-504)
             docs: day 5 log, ADR-008, phone checklist and project context (NX-501 to NX-505)
+            docs: sprint 1 demo clip, phone tested over tailscale (NX-503, NX-505)
+            docs: session log for days 3 to 5 in the project context
 ```
 
 ## 15. Small known issues
@@ -575,3 +574,58 @@ cd mobile; npm test; npm run typecheck; npx expo start              # phone app 
 - pytest shows one warning from Starlette about the `httpx` test client being deprecated in
   favour of `httpx2`. Harmless for now; revisit when test dependencies change.
 - The Mermaid diagrams were never rendered locally; check them on GitHub after the first push.
+
+## 16. Session log: 2026-12-20, Days 3 to 5 (one Claude Code session)
+
+One long session built Days 3, 4 and 5, which finished **Sprint 1 (the device hub)**. In plain
+words: by the end of it, the owner can open an app on his phone, anywhere, see his laptop's
+battery and CPU live, open apps on it, and close programs after typing a PIN, and every action
+is written to an audit log.
+
+**What was built, day by day**
+
+| Day | Built | Tickets | Commits |
+|---|---|---|---|
+| 3 | Hub backend: SQLite tables (devices, status, audit log), random device tokens stored hashed, owner key, REST API, live WebSocket `/ws/live`, clear errors | NX-301 to NX-305 | c446bb4, d304135, 91bb6d6, 1ab14e5 |
+| 4 | Task manager and remote actions: process list from the agent, close process, open allowed app, confirmation step for risky actions, every step audited, startup-task script | NX-401 to NX-405 (405 waits for the Yoga) | 8c82064, 4c41056, 020fdc6 |
+| 5 | Phone app v1 (Expo): connect screen, PIN, live device cards, task manager with Close; hub CORS option for the browser preview; real phone over Tailscale; demo clip | NX-501 to NX-505 | cc939c7, 4179316, 0c15024, 9a7bb22 |
+
+**Numbers at the end:** 143 Python tests and 24 app tests pass; ruff, the TypeScript check and
+expo-doctor (20/20) are clean; ADR-005 to ADR-008 written; no secret in git or in any log.
+
+**Done on the real devices (with the owner):**
+1. Tailscale installed on the Legion (name `nova`, 100.97.141.3); the phone `oneplus-11`
+   (100.126.219.50) was already on the same account.
+2. Firewall rule added in an **Administrator** PowerShell (in a normal window it says "Access is
+   denied"): TCP 8000 (hub) and 8081 (app server), from Tailscale addresses only.
+3. `phone-app` paired by the owner himself, so only he saw the token.
+4. App loaded in Expo Go from `exp://100.97.141.3:8081`; hub address `http://100.97.141.3:8000`.
+5. From the phone: Calculator and Notepad opened on the Legion; the hub log shows the requests
+   coming from the phone's Tailscale address. Clip saved as `docs/demo/sprint1.mp4`.
+
+**Problems hit and how they were fixed (good interview stories)**
+- *Flaky test (Day 4):* the hub's last audit line when an agent disconnects was sometimes lost,
+  because the handler was cancelled mid-write. Fix: `asyncio.shield` around that write.
+- *Windows 11 name:* the memory process is `MemCompression`; added to the protected list.
+- *Browser "Cannot reach the hub" (Day 5):* the app called `fetch` stored on an object; browsers
+  refuse that ("Illegal invocation"). Fix: a small wrapper, plus a test that copies the rule.
+- *No refresh in a browser:* pull-to-refresh is phone-only; added a Refresh button.
+- *npm install failed* with ECONNRESET (network) and OneDrive file locks; a retry with more
+  network retries worked.
+- *Test process vanished:* a process started from a short shell call ends with that call; it was
+  run as a background task instead.
+
+**Decisions to be able to explain**
+- Commands go down the agent's existing WebSocket: no new port, works behind any router (ADR-007).
+- Risky actions need two steps (202 + confirm, same caller, 60 s): a mis-tap or a replayed
+  request cannot close anything (ADR-007).
+- The agent re-checks everything (protected names, its own PID, the PID's name, an app
+  allowlist): it does not trust the hub blindly.
+- The phone keeps its token in the Android Keystore and sends it only in headers; the PIN is a
+  salted hash; 5 wrong tries lock it for 30 s (ADR-008).
+- A logon task, not a Windows service, so opened apps appear on the desktop (ADR-007).
+- Everything stays in **one project folder** (`OneDrive\Documents\New folder`), as the owner
+  asked; the phone app is its `mobile` folder.
+
+**Open after this session:** NX-101 (GitHub push), NX-104 (Tailscale on the Yoga), NX-405
+(agent on the Yoga). **Next:** Day 6, the Android agent.
