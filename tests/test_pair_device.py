@@ -1,48 +1,50 @@
 """Tests for scripts/pair_device.py."""
 
 import pytest
-from pydantic import SecretStr
 
-from hub.config import Settings
-from hub.security import device_token
+from hub.store import Store
 from scripts import pair_device
 
-SECRET = SecretStr("s" * 40)
+
+def token_in(out: str) -> str:
+    return next(line for line in out.splitlines() if line.startswith("AGENT_TOKEN=")).split("=", 1)[
+        1
+    ]
 
 
-def use_secret(monkeypatch: pytest.MonkeyPatch, secret: SecretStr) -> None:
-    settings = Settings(_env_file=None, pairing_secret=secret)
-    monkeypatch.setattr(pair_device, "get_settings", lambda: settings)
-
-
-def test_prints_the_env_lines_for_the_device(
-    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+def test_pairs_the_device_and_prints_its_env_lines(
+    store: Store, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    use_secret(monkeypatch, SECRET)
-
-    assert pair_device.main(["Yoga"]) == 0
+    assert pair_device.main(["Yoga"], store=store) == 0
 
     out = capsys.readouterr().out
     assert "AGENT_DEVICE_ID=yoga" in out
-    assert f"AGENT_TOKEN={device_token(SECRET, 'yoga')}" in out
+    assert store.authenticate("yoga", token_in(out)) is not None
+    assert store.actions(limit=1)[0].action == "device.registered"
 
 
-def test_refuses_while_the_secret_is_the_example_value(
-    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
-) -> None:
-    use_secret(monkeypatch, SecretStr("change-me-to-a-long-random-string"))
+def test_pairing_again_needs_replace(store: Store, capsys: pytest.CaptureFixture[str]) -> None:
+    pair_device.main(["yoga"], store=store)
+    old = token_in(capsys.readouterr().out)
 
-    assert pair_device.main(["yoga"]) == 1
+    assert pair_device.main(["yoga"], store=store) == 1
+    assert "--replace" in capsys.readouterr().err
 
-    captured = capsys.readouterr()
-    assert "PAIRING_SECRET" in captured.err
-    assert "AGENT_TOKEN" not in captured.out
+    assert pair_device.main(["yoga", "--replace"], store=store) == 0
+    new = token_in(capsys.readouterr().out)
+    assert store.authenticate("yoga", old) is None
+    assert store.authenticate("yoga", new) is not None
 
 
-def test_refuses_a_bad_device_name(
-    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
-) -> None:
-    use_secret(monkeypatch, SECRET)
+def test_an_app_gets_a_bare_token(store: Store, capsys: pytest.CaptureFixture[str]) -> None:
+    assert pair_device.main(["phone-app", "--kind", "app"], store=store) == 0
 
-    assert pair_device.main(["my laptop"]) == 1
+    out = capsys.readouterr().out
+    assert "AGENT_TOKEN" not in out
+    assert store.get_device("phone-app").kind == "app"  # type: ignore[union-attr]
+
+
+def test_refuses_a_bad_device_name(store: Store, capsys: pytest.CaptureFixture[str]) -> None:
+    assert pair_device.main(["my laptop"], store=store) == 1
     assert "Invalid device id" in capsys.readouterr().err
+    assert store.list_devices() == []

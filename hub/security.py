@@ -1,29 +1,29 @@
-"""Pairing tokens: how a device proves to the hub which device it is.
+"""Pairing tokens and the owner key (NX-304, ADR-005).
 
-A device's token is an HMAC-SHA256 of its id, keyed with PAIRING_SECRET. Only the hub
-knows the secret, so only the hub can make tokens, and it checks a token by making it
-again. Every device gets its own token, so the Yoga's token cannot pass as the Legion.
-Changing PAIRING_SECRET cancels all tokens at once. A token table in the database,
-where one device can be removed on its own, can replace this later (see ADR-003).
+Every device gets its own random token when it is paired. The hub stores only the token's
+SHA-256 hash, so a stolen database file does not give away any token, and removing a device
+from the database cancels its token on its own.
+
+PAIRING_SECRET in .env is the **owner key**: whoever presents it may pair and remove devices
+and read everything. It never leaves the hub laptop except in the owner's own requests.
 """
 
 import hashlib
 import hmac
 import re
+import secrets
 
 from pydantic import SecretStr
 
 from hub.protocol import DEVICE_ID_PATTERN
 
 MIN_SECRET_LENGTH = 32
+TOKEN_BYTES = 32  # 256 random bits: guessing one is hopeless
 _DEVICE_ID = re.compile(DEVICE_ID_PATTERN)
 
 
-class PairingSecretMissing(RuntimeError):
-    """PAIRING_SECRET is still the example value, or too short to be safe."""
-
-
 def secret_is_set(secret: SecretStr) -> bool:
+    """False while PAIRING_SECRET is short or still the example value."""
     value = secret.get_secret_value()
     return len(value) >= MIN_SECRET_LENGTH and not value.startswith("change-me")
 
@@ -32,23 +32,29 @@ def is_valid_device_id(device_id: str) -> bool:
     return _DEVICE_ID.fullmatch(device_id) is not None
 
 
-def device_token(secret: SecretStr, device_id: str) -> str:
-    """The pairing token for one device. Raises if the secret or the id is unusable."""
+def new_token() -> str:
+    """A fresh random token, safe to put in a header or a .env file."""
+    return secrets.token_urlsafe(TOKEN_BYTES)
+
+
+def hash_token(token: str) -> str:
+    """What the database keeps instead of the token.
+
+    Plain SHA-256 is enough here. Slow hashes such as bcrypt protect short, human-made
+    passwords from guessing; a 256-bit random token cannot be guessed in the first place.
+    """
+    return hashlib.sha256(token.encode()).hexdigest()
+
+
+def token_matches(token: str, token_hash: str) -> bool:
+    """True if `token` is the one whose hash was stored. Never raises."""
+    # compare_digest takes the same time however many characters match, so response
+    # times do not reveal how close a guess was. Bytes, because it refuses non-ASCII str.
+    return hmac.compare_digest(hash_token(token).encode(), token_hash.encode())
+
+
+def is_owner_key(secret: SecretStr, presented: str) -> bool:
+    """True if `presented` is PAIRING_SECRET. Always False while the secret is not set."""
     if not secret_is_set(secret):
-        raise PairingSecretMissing("PAIRING_SECRET is not set to a long random value")
-    if not is_valid_device_id(device_id):
-        raise ValueError(
-            f"Invalid device id {device_id!r}: use 1-32 lowercase letters, digits or dashes"
-        )
-    message = f"nexus-device-token:v1:{device_id}".encode()
-    return hmac.new(secret.get_secret_value().encode(), message, hashlib.sha256).hexdigest()
-
-
-def verify_device_token(secret: SecretStr, device_id: str, token: str) -> bool:
-    """True only for the right token of a valid device id. Never raises."""
-    if not secret_is_set(secret) or not is_valid_device_id(device_id):
         return False
-    # compare_digest takes the same time however many characters match, so an
-    # attacker cannot find the token one character at a time by timing answers.
-    # Bytes, because it refuses str with non-ASCII characters (headers can have them).
-    return hmac.compare_digest(device_token(secret, device_id).encode(), token.encode())
+    return hmac.compare_digest(presented.encode(), secret.get_secret_value().encode())
