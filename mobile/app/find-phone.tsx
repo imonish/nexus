@@ -1,24 +1,14 @@
 import { useQuery } from '@tanstack/react-query';
 import * as ExpoLocation from 'expo-location';
 import { router, useLocalSearchParams } from 'expo-router';
-import { BellRing, MapPinOff, Navigation, Smartphone } from 'lucide-react-native';
-import { useState } from 'react';
+import { MapPinOff, Navigation, Smartphone } from 'lucide-react-native';
 import { Linking, Platform, StyleSheet, View } from 'react-native';
 
-import { useActionFlow } from '@/components/actions/ActionFlowProvider';
-import { BatteryReadout } from '@/components/device/Vitals';
 import { PhoneMap } from '@/components/find/PhoneMap';
+import { PhoneStatusCard } from '@/components/find/PhoneStatusCard';
 import { QueryView } from '@/components/QueryView';
 import { Screen } from '@/components/Screen';
-import {
-  AppText,
-  EmptyState,
-  GlassButton,
-  GlassCard,
-  GlassPill,
-  Skeleton,
-  useToast,
-} from '@/components/ui';
+import { EmptyState, GlassButton, GlassCard, Skeleton, useToast } from '@/components/ui';
 import { radii, spacing } from '@/constants/theme';
 import { ApiError } from '@/lib/api/errors';
 import type { Device, Location } from '@/lib/api/types';
@@ -102,15 +92,7 @@ export default function FindPhoneScreen() {
               errorTitle="Couldn't find your phone"
               loading={<Skeleton height={MAP_HEIGHT} radius={radii.card} />}
               loadingError={
-                isNoLocation(location.error) ? (
-                  <GlassCard padding={0}>
-                    <EmptyState
-                      icon={MapPinOff}
-                      title="No location yet"
-                      message={`Turn on "Share location" in Nexus > More on ${phone.name}.`}
-                    />
-                  </GlassCard>
-                ) : undefined
+                isNoLocation(location.error) ? <PhoneNotLocated phone={phone} /> : undefined
               }>
               {(position) => <PhoneFound phone={phone} location={position} />}
             </QueryView>
@@ -121,22 +103,31 @@ export default function FindPhoneScreen() {
   );
 }
 
+/** No map, but the phone can still ring: that is when it matters most. */
+function PhoneNotLocated({ phone }: { phone: Device }) {
+  const now = useNow();
+  return (
+    <View style={styles.content}>
+      <GlassCard padding={0}>
+        <EmptyState
+          icon={MapPinOff}
+          title="No location yet"
+          message={`Turn on "Share location" in Nexus > More on ${phone.name}.`}
+        />
+      </GlassCard>
+      <PhoneStatusCard
+        phone={phone}
+        title={phone.name}
+        detail={`Last seen ${timeAgo(phone.last_seen, now)}`}
+      />
+    </View>
+  );
+}
+
 function PhoneFound({ phone, location }: { phone: Device; location: Location }) {
   const now = useNow();
   const toast = useToast();
-  const { run } = useActionFlow();
   const place = usePlaceName(location);
-  const [ringing, setRinging] = useState(false);
-
-  const ring = () =>
-    run(
-      phone.id,
-      { type: 'ring' },
-      {
-        onStarted: () => setRinging(true),
-        onSettled: () => setRinging(false),
-      },
-    );
 
   const openDirections = () =>
     Linking.openURL(directionsUrl(location)).catch(() =>
@@ -150,49 +141,18 @@ function PhoneFound({ phone, location }: { phone: Device; location: Location }) 
       <View style={styles.mapFrame}>
         <PhoneMap location={location} name={phone.name} style={styles.map} />
       </View>
-
-      <GlassCard>
-        <View style={styles.header}>
-          <View style={styles.headerText}>
-            <AppText variant="headline" numberOfLines={2}>
-              {place.data ? `Near ${place.data}` : coordinates}
-            </AppText>
-            <AppText variant="footnote" tone="secondary">
-              {`Updated ${timeAgo(location.updated_at, now)} · accurate to ${location.accuracy_m} m`}
-            </AppText>
-          </View>
-          <GlassPill
-            label={phone.online ? 'Online' : 'Offline'}
-            tone={phone.online ? 'success' : 'neutral'}
-            size="sm"
-          />
-        </View>
-
-        <BatteryReadout battery={phone.battery} style={styles.battery} />
-
-        <View style={styles.buttons}>
-          <GlassButton
-            label={ringing ? 'Ringing…' : 'Ring'}
-            icon={BellRing}
-            variant="primary"
-            loading={ringing}
-            onPress={ring}
-            accessibilityHint={`Plays a loud sound on ${phone.name}, even on silent`}
-            fullWidth
-          />
-          <GlassButton
-            label="Directions"
-            icon={Navigation}
-            onPress={openDirections}
-            accessibilityHint="Opens your maps app"
-            fullWidth
-          />
-        </View>
-      </GlassCard>
-
-      <AppText variant="footnote" tone="secondary" align="center" style={styles.note}>
-        Ring plays a sound for up to a minute, even when the phone is on silent.
-      </AppText>
+      <PhoneStatusCard
+        phone={phone}
+        title={place.data ? `Near ${place.data}` : coordinates}
+        detail={`Updated ${timeAgo(location.updated_at, now)} · accurate to ${location.accuracy_m} m`}>
+        <GlassButton
+          label="Directions"
+          icon={Navigation}
+          onPress={openDirections}
+          accessibilityHint="Opens your maps app"
+          fullWidth
+        />
+      </PhoneStatusCard>
     </View>
   );
 }
@@ -208,24 +168,5 @@ const styles = StyleSheet.create({
   },
   map: {
     flex: 1,
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: spacing.md,
-  },
-  headerText: {
-    flex: 1,
-    gap: spacing.xxs,
-  },
-  battery: {
-    marginTop: spacing.lg,
-  },
-  buttons: {
-    gap: spacing.md,
-    marginTop: spacing.xl,
-  },
-  note: {
-    paddingHorizontal: spacing.lg,
   },
 });
