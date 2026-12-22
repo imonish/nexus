@@ -1,17 +1,20 @@
 name,unit,kcal_min,kcal_max,also
 Idli,piece,40,75,idly;rava idli;steamed rice cake
 Plain dosa,piece,110,190,dosa;dosai;sada dosa
-Masala dosa,piece,250,420,
+Masala dosa,piece,250,420,potato dosa
 Uttapam,piece,180,280,uthappam;onion uttapam
+Paniyaram,piece,35,70,kuzhi paniyaram;appe;paddu
 Medu vada,piece,90,150,vada;vadai;ulundu vadai
 Upma,bowl,190,280,rava upma
 Poha,bowl,190,290,aval;kanda poha;flattened rice
 Pongal,bowl,240,370,ven pongal;khara pongal
+Sweet pongal,bowl,280,450,sakkarai pongal;chakkara pongal
 Sambar,bowl,70,150,sambhar
 Rasam,bowl,25,70,
 Coconut chutney,bowl,60,130,chutney;white chutney
 Green chutney,bowl,10,40,mint chutney;coriander chutney
 Tomato chutney,bowl,30,80,red chutney
+Sweet chutney,bowl,40,120,tamarind chutney;date chutney;imli chutney
 Chapati,piece,70,120,roti;phulka;chapathi;rotli;flatbread
 Paratha,piece,180,300,parotta;plain paratha;kerala parotta
 Aloo paratha,piece,220,350,stuffed paratha
@@ -32,7 +35,7 @@ Vegetable biryani,plate,330,560,veg biryani;pulao;pulav;vegetable pulao
 Dal,bowl,110,210,dal tadka;dal fry;lentil soup;lentil curry;lentil;daal
 Dal makhani,bowl,220,380,
 Rajma,bowl,170,290,kidney bean curry
-Chole,bowl,190,330,chana masala;chickpea curry;channa
+Chole,bowl,190,330,chana masala;chickpea curry;channa;chickpea
 Paneer butter masala,bowl,300,480,paneer makhani;shahi paneer;paneer curry
 Palak paneer,bowl,220,370,spinach paneer
 Mixed vegetable curry,bowl,100,220,vegetable curry;sabzi;kurma;korma;curry;vegetable
@@ -54,10 +57,11 @@ Fried egg,piece,85,130,bulls eye;half boil
 Egg curry,bowl,200,330,
 Curd,bowl,70,130,yogurt;yoghurt;dahi
 Raita,bowl,60,130,onion raita
-Salad,bowl,20,70,green salad;cucumber;onion;vegetable salad
+Salad,bowl,20,70,green salad;cucumber;onion;vegetable salad;tomato;carrot;lime;lemon;green chilli;green chili
 Pickle,piece,10,40,achar
 Samosa,piece,180,310,
 Pakora,piece,40,80,bhaji;bajji;pakoda;fritter
+Bonda,piece,70,140,mysore bonda;aloo bonda;potato bonda
 Pav bhaji,plate,380,620,
 Vada pav,piece,240,380,
 Pani puri,piece,25,50,golgappa

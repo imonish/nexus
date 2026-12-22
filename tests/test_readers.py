@@ -188,6 +188,19 @@ async def test_a_meal_becomes_foods_and_a_range(photo: Path) -> None:
     assert requests[0]["format"]["properties"]["foods"]
 
 
+async def test_slices_are_not_bowls(photo: Path) -> None:
+    """Eight slices of tomato were once counted as eight servings (NX-1404)."""
+    foods = [
+        {"name": "tomato", "quantity": 8, "unit": "piece"},
+        {"name": "poha", "quantity": 1, "unit": "piece"},
+        {"name": "jalebi", "quantity": 2, "unit": "piece"},
+        {"name": "rice", "quantity": 2, "unit": "bowl"},
+    ]
+    meal = await MealReader(ollama({"foods": foods}), FoodTable()).read(photo)
+    portions = [food.portion for food in meal.foods]
+    assert portions == ["1 bowl", "1 bowl", "2 pieces", "2 bowls"]
+
+
 async def test_no_food_and_half_an_answer(photo: Path) -> None:
     for answer in ({"foods": []}, '{"foods": [{"name": "id'):
         with pytest.raises(Unreadable):
@@ -227,6 +240,9 @@ def test_portions_in_words() -> None:
         ("masala dosas", "Masala dosa"),
         ("chocolate cake", "Cake"),
         ("Chickn curry", "Chicken curry"),
+        ("Sweet chutney", "Sweet chutney"),
+        ("Tomato chutney", "Tomato chutney"),
+        ("Sliced tomatoes", "Salad"),
         ("Sushi", None),
     ],
 )
@@ -241,7 +257,7 @@ def test_the_table_makes_sense() -> None:
     assert len(foods) >= 90
     assert all(0 <= food.kcal_min <= food.kcal_max <= 1000 for food in foods)
     sushi = [SeenFood(name="Sushi", quantity=2, portion="2 pieces")]
-    assert table.calories(sushi) == (2 * UNKNOWN[0], 2 * UNKNOWN[1])  # honest: a wide range
+    assert table.calories(sushi) == UNKNOWN  # a wide range, but once: pieces can be tiny
 
 
 # ---- photos ------------------------------------------------------------------

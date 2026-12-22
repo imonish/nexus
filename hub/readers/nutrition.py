@@ -19,7 +19,7 @@ UNKNOWN = (80, 400)
 MAX_SERVINGS = 12
 # Words that say how it looks or was made, not what it is.
 FILLER = re.compile(
-    r"\b(a|of|with|fresh|hot|small|large|big|medium|some|homemade|cooked|indian|served|slices?"
+    r"\b(a|of|with|fresh|hot|small|large|big|medium|some|homemade|cooked|indian|served|sliced?s?"
     r"|pieces?|bowls?|plates?|cups?|glass(es)?)\b"
 )
 
@@ -35,9 +35,9 @@ class FoodRow:
 def simple(name: str) -> str:
     """ "Fresh Chapatis (2)" -> "chapati": what we compare."""
     words = FILLER.sub(" ", re.sub(r"[^a-z ]", " ", name.lower())).split()
+    # The plural: dosas, but also tomatoes.
     return " ".join(
-        word[:-1] if len(word) > 3 and word.endswith("s") and not word.endswith("ss") else word
-        for word in words
+        re.sub(r"(?<=o)es$|(?<=[^s])s$", "", word) if len(word) > 3 else word for word in words
     )
 
 
@@ -71,7 +71,10 @@ class FoodTable:
         low = high = 0.0
         for food in foods:
             row = self.find(food.name)
+            if row is None:  # one serving: we do not know how big one piece of it is
+                low, high = low + UNKNOWN[0], high + UNKNOWN[1]
+                continue
             servings = min(food.quantity, MAX_SERVINGS)
-            low += servings * (row.kcal_min if row else UNKNOWN[0])
-            high += servings * (row.kcal_max if row else UNKNOWN[1])
+            low += servings * row.kcal_min
+            high += servings * row.kcal_max
         return round(low / 10) * 10, round(high / 10) * 10
