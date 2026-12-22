@@ -35,6 +35,15 @@ export function useAddBasketNote() {
   });
 }
 
+export function useAddVoiceNote() {
+  const api = useApi();
+  const invalidate = useInvalidate();
+  return useMutation({
+    mutationFn: (audio: UploadFile) => api.addVoiceNote(audio),
+    onSuccess: () => invalidate(queryKeys.allBasket(), ['notes']),
+  });
+}
+
 export function useUpdateBasketItem() {
   const api = useApi();
   const queryClient = useQueryClient();

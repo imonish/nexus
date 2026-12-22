@@ -79,6 +79,7 @@ function applyEvent(queryClient: QueryClient, toast: ToastApi, event: WsServerEv
         found = true;
         return items.map((entry) => (entry.id === item.id ? item : entry));
       });
+      if (item.kind === 'note') void queryClient.invalidateQueries({ queryKey: ['notes'] });
       // A new item (e.g. added from another phone): let the lists refetch.
       if (!found) void queryClient.invalidateQueries({ queryKey: queryKeys.allBasket() });
       void queryClient.invalidateQueries({ queryKey: queryKeys.allReports() });

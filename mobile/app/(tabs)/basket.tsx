@@ -62,7 +62,6 @@ export default function BasketScreen() {
 
   return (
     <Screen
-      demoFeature="basket"
       title="Basket"
       subtitle="Meals, receipts and notes"
       refreshing={refreshing}

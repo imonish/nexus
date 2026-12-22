@@ -9,7 +9,7 @@ from pydantic import BaseModel, Field, StringConstraints
 from hub.database import BasketRecord, as_utc
 from hub.schemas import RequestBody
 
-MAX_NOTE = 2000  # characters in one note
+MAX_NOTE = 4000  # characters in one note: two minutes of speech fit easily
 
 NoteText = Annotated[
     str, StringConstraints(strip_whitespace=True, min_length=1, max_length=MAX_NOTE)

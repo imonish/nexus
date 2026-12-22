@@ -1,6 +1,8 @@
 // The Nexus hub's REST API. Every request carries the app's token and device id in headers
 // (never in the URL, which can end up in logs). Tested in __tests__/hubClient.test.ts.
 
+import type { BasketPatch } from '@/lib/api/types';
+
 import type {
   ActionEntry,
   ActionRequest,
@@ -8,6 +10,8 @@ import type {
   AssistantReply,
   Connection,
   DeviceSummary,
+  HubBasketItem,
+  HubNoteHit,
   HubScene,
   Me,
   PhoneReport,
@@ -17,6 +21,8 @@ import type {
 export const DEVICE_HEADER = 'X-Nexus-Device';
 const TIMEOUT_MS = 15_000; // the hub waits up to 10 s for an agent
 const ASSISTANT_TIMEOUT_MS = 75_000; // the first question may wait while the hub loads its models
+const PHOTO_TIMEOUT_MS = 60_000; // a few MB over mobile data
+const VOICE_NOTE_TIMEOUT_MS = 180_000; // two minutes of speech take the hub a while
 const SCENE_TIMEOUT_MS = 60_000; // several commands, one after the other
 
 /** An error the hub answered with ({"detail": "..."}), or a network problem (status 0). */
@@ -45,8 +51,8 @@ const callFetch: typeof fetch = (input, init) => fetch(input, init);
 
 export type ProcessSort = 'cpu' | 'memory' | 'name';
 
-/** A recording: its bytes, and what kind of sound file it is, e.g. "audio/m4a". */
-export type Recording = { bytes: Uint8Array<ArrayBuffer>; type: string };
+/** A recording or photo: its bytes, and what kind of file it is, e.g. "audio/m4a". */
+export type Upload = { bytes: Uint8Array<ArrayBuffer>; type: string };
 
 type RequestOptions = { auth?: boolean; timeoutMs?: number };
 
@@ -56,14 +62,14 @@ export class HubClient {
     private readonly fetcher: typeof fetch = callFetch,
   ) {}
 
-  /** Sends `body` as JSON, or a Recording as the sound file itself. */
+  /** Sends `body` as JSON, or an Upload as the file itself. */
   private async request<T>(
     method: string,
     path: string,
-    body?: object | Recording,
+    body?: object | Upload,
     { auth = true, timeoutMs = TIMEOUT_MS }: RequestOptions = {},
   ): Promise<T> {
-    const recording = body && 'bytes' in body ? (body as Recording) : null;
+    const upload = body && 'bytes' in body ? (body as Upload) : null;
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
     let response: Response;
@@ -72,9 +78,9 @@ export class HubClient {
         method,
         headers: {
           ...(auth ? authHeaders(this.connection) : {}),
-          ...(body ? { 'Content-Type': recording?.type ?? 'application/json' } : {}),
+          ...(body ? { 'Content-Type': upload?.type ?? 'application/json' } : {}),
         },
-        body: recording ? recording.bytes : body && JSON.stringify(body),
+        body: upload ? upload.bytes : body && JSON.stringify(body),
         signal: controller.signal,
       });
     } catch {
@@ -157,8 +163,37 @@ export class HubClient {
   }
 
   /** Ask with a recording. The answer has the transcript and a spoken reply. */
-  askAloud(recording: Recording): Promise<AssistantReply> {
+  askAloud(recording: Upload): Promise<AssistantReply> {
     return this.request('POST', '/assistant/voice', recording, { timeoutMs: ASSISTANT_TIMEOUT_MS });
+  }
+
+  /** What was added from `start` until just before `end`, newest first. */
+  basket(start: Date, end: Date): Promise<HubBasketItem[]> {
+    return this.request('GET', `/basket?start=${start.toISOString()}&end=${end.toISOString()}`);
+  }
+
+  addPhoto(kind: 'meal' | 'receipt', photo: Upload): Promise<HubBasketItem> {
+    return this.request('POST', `/basket/photo?kind=${kind}`, photo, {
+      timeoutMs: PHOTO_TIMEOUT_MS,
+    });
+  }
+
+  addNote(text: string): Promise<HubBasketItem> {
+    return this.request('POST', '/notes', { text });
+  }
+
+  addVoiceNote(recording: Upload): Promise<HubBasketItem> {
+    return this.request('POST', '/notes/voice', recording, { timeoutMs: VOICE_NOTE_TIMEOUT_MS });
+  }
+
+  changeItem(id: string, patch: BasketPatch): Promise<HubBasketItem> {
+    return this.request('PATCH', `/basket/${encodeURIComponent(id)}`, patch);
+  }
+
+  searchNotes(query: string): Promise<HubNoteHit[]> {
+    return this.request('GET', `/notes/search?q=${encodeURIComponent(query)}`, undefined, {
+      timeoutMs: ASSISTANT_TIMEOUT_MS, // the first search loads the embedding model
+    });
   }
 
   confirm(actionId: string): Promise<ActionResponse> {

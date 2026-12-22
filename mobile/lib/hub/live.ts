@@ -10,7 +10,7 @@ import { Platform } from 'react-native';
 import type { WsServerEvent } from '@/lib/api/types';
 import { backoffDelay, type RealtimeHandlers, type Unsubscribe } from '@/lib/api/ws';
 
-import { toActionResult, toDevice } from './adapter';
+import { toActionResult, toBasketItem, toDevice } from './adapter';
 import { authHeaders, type HubClient } from './client';
 import { applyLiveMessage, liveUrl } from './logic';
 import type { DeviceSummary, LiveMessage } from './types';
@@ -31,6 +31,9 @@ type NativeWebSocket = new (
 export function eventsFor(before: DeviceSummary[], message: LiveMessage): WsServerEvent[] {
   if (message.type === 'action') {
     return [{ type: 'action_update', data: toActionResult(message) }];
+  }
+  if (message.type === 'basket') {
+    return [{ type: 'basket_update', data: toBasketItem(message.item) }];
   }
   const after = applyLiveMessage(before, message);
   const events: WsServerEvent[] = [];
@@ -54,7 +57,9 @@ export function subscribeToHub(client: HubClient, handlers: RealtimeHandlers): U
 
   const apply = (message: LiveMessage) => {
     const events = eventsFor(devices, message);
-    if (message.type !== 'action') devices = applyLiveMessage(devices, message);
+    if (message.type !== 'action' && message.type !== 'basket') {
+      devices = applyLiveMessage(devices, message);
+    }
     events.forEach(handlers.onEvent);
   };
 

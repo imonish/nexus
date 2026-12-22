@@ -1,3 +1,4 @@
+import { addDays, fromISODate, startOfDay, startOfWeek } from '@/lib/dates';
 import { toAuditPage } from '@/lib/hub/activity';
 import { HubClient, HubError } from '@/lib/hub/client';
 import {
@@ -5,6 +6,7 @@ import {
   toActionResult,
   toApps,
   toAssistantReply,
+  toBasketItem,
   toDevices,
   toHubAction,
   toLocation,
@@ -70,16 +72,16 @@ async function callAssistant<T>(work: () => Promise<T>): Promise<T> {
   }
 }
 
-/** A recording's bytes. Expo's fetch reads file:// (phone) and blob: (browser) addresses. */
+/** A recording's or photo's bytes. Expo's fetch reads file:// (phone) and blob: (browser) addresses. */
 async function readFile(uri: string): Promise<Uint8Array<ArrayBuffer>> {
   return new Uint8Array(await (await fetch(uri)).arrayBuffer());
 }
 
 /**
  * The real Nexus hub. Today the hub does devices, the task manager, actions (close app, open
- * app, ring, scenes), phone reports, the assistant and the activity log; those go to it. Basket,
- * notes, routines and reports come in later sprint days, so until then they answer from the demo
- * hub (lib/api/mock.ts), and those screens say so (see `isLiveFeature`).
+ * app, ring, scenes), phone reports, the assistant, the activity log, the basket and notes; those
+ * go to it. Routines and reports come in later sprint days, so until then they answer from the
+ * demo hub (lib/api/mock.ts), and those screens say so (see `isLiveFeature`).
  */
 export function createRealClient({ hubUrl, deviceId, getToken }: RealClientOptions): ApiClient {
   const demo = createMockClient();
@@ -153,11 +155,32 @@ export function createRealClient({ hubUrl, deviceId, getToken }: RealClientOptio
         const recording = { bytes: await readFile(audio.uri), type: audio.type };
         return toAssistantReply(await (await hub()).askAloud(recording));
       }),
-    getBasket: (query) => demo.getBasket(query),
-    addBasketImage: (input) => demo.addBasketImage(input),
-    addBasketNote: (text) => demo.addBasketNote(text),
-    updateBasketItem: (id, patch) => demo.updateBasketItem(id, patch),
-    searchNotes: (query) => demo.searchNotes(query),
+    getBasket: ({ date, range }) =>
+      call(async () => {
+        // Only the phone knows its time zone, so it says when its day starts and ends.
+        const day = fromISODate(date);
+        const start = range === 'day' ? startOfDay(day) : startOfWeek(day);
+        const end = addDays(start, range === 'day' ? 1 : 7);
+        return (await (await hub()).basket(start, end)).map(toBasketItem);
+      }),
+    addBasketImage: ({ kind, image }) =>
+      call(async () => {
+        const photo = { bytes: await readFile(image.uri), type: image.type };
+        return toBasketItem(await (await hub()).addPhoto(kind, photo));
+      }),
+    addBasketNote: (text) => call(async () => toBasketItem(await (await hub()).addNote(text))),
+    addVoiceNote: (audio) =>
+      callAssistant(async () => {
+        const recording = { bytes: await readFile(audio.uri), type: audio.type };
+        return toBasketItem(await (await hub()).addVoiceNote(recording));
+      }),
+    updateBasketItem: (id, patch) =>
+      call(async () => toBasketItem(await (await hub()).changeItem(id, patch))),
+    searchNotes: (query) =>
+      call(async () => {
+        const hits = await (await hub()).searchNotes(query.trim());
+        return hits.map(({ item, score }) => ({ item: toBasketItem(item), score }));
+      }),
     getRoutines: () => demo.getRoutines(),
     createRoutine: (input) => demo.createRoutine(input),
     updateRoutine: (id, input) => demo.updateRoutine(id, input),

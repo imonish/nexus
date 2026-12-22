@@ -9,6 +9,7 @@ import type {
   ActionType,
   AppInfo,
   AssistantReply,
+  BasketItem,
   Device,
   Location,
   ProcessInfo,
@@ -20,6 +21,7 @@ import type {
   ActionResponse,
   AssistantReply as HubAssistantReply,
   DeviceSummary,
+  HubBasketItem,
   ProcessInfo as HubProcessInfo,
 } from './types';
 
@@ -156,6 +158,19 @@ export function toActionResult(response: ActionResponse): ActionResult {
       status === 'needs_confirmation'
         ? `${response.summary}?`
         : response.message || response.summary,
+  };
+}
+
+/** A basket item. The hub writes null for "none"; the screens leave it out. */
+export function toBasketItem(item: HubBasketItem): BasketItem {
+  return {
+    id: item.id,
+    kind: item.kind,
+    status: item.status,
+    created_at: item.created_at,
+    text: item.text ?? undefined,
+    image_url: item.image_url ?? undefined,
+    result: item.result ?? undefined,
   };
 }
 

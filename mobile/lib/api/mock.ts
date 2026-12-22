@@ -694,6 +694,11 @@ class MockHub implements ApiClient {
     return copy(item);
   }
 
+  async addVoiceNote(_audio: UploadFile): Promise<BasketItem> {
+    await latency(1_200, 2_000);
+    return this.addBasketNote('Demo voice note: your hub would write down what you said here.');
+  }
+
   async updateBasketItem(id: string, patch: BasketPatch): Promise<BasketItem> {
     await latency();
     const item = this.state.basket.find((entry) => entry.id === id);

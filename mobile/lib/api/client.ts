@@ -57,6 +57,8 @@ export interface ApiClient {
   getBasket(query: { date: string; range: BasketRange }): Promise<BasketItem[]>;
   addBasketImage(input: { kind: 'meal' | 'receipt'; image: UploadFile }): Promise<BasketItem>;
   addBasketNote(text: string): Promise<BasketItem>;
+  /** A spoken note: the hub writes it down. */
+  addVoiceNote(audio: UploadFile): Promise<BasketItem>;
   updateBasketItem(id: string, patch: BasketPatch): Promise<BasketItem>;
   searchNotes(query: string): Promise<NoteSearchHit[]>;
 
@@ -109,7 +111,7 @@ export function getApiClient({ mode, hubUrl, deviceId, getToken }: ClientSetting
  */
 export type HubFeature = 'devices' | 'assistant' | 'activity' | 'basket' | 'life' | 'reports';
 
-const LIVE: ReadonlySet<HubFeature> = new Set(['devices', 'assistant', 'activity']);
+const LIVE: ReadonlySet<HubFeature> = new Set(['devices', 'assistant', 'activity', 'basket']);
 
 export function isLiveFeature(mode: ApiMode, feature: HubFeature): boolean {
   return mode === 'real' && LIVE.has(feature);
