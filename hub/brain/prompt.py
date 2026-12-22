@@ -25,6 +25,13 @@ Reply to hello and thanks in a few words and call nothing.
 Answer in one or two short plain sentences with the numbers, without lists."""
 
 
+# For "hello" and "thanks", which get no tools. Without this line the model introduced itself
+# as another company's assistant.
+SMALL_TALK = (
+    "You are Nexus, the assistant on one person's own laptop. "
+    "Answer in one short friendly sentence, and do not list what you can do."
+)
+
 MUSIC_RULES = """
 Call play_music to play or resume music or a song, pause_music to pause or stop the music, \
 find_songs to look for songs without playing them."""

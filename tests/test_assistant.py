@@ -15,7 +15,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from hub.brain.agent import MAX_ROUNDS, NOT_NAMED
-from hub.brain.checks import meant_device, named_in
+from hub.brain.checks import hides_numbers, meant_device, named_in
 from hub.brain.ollama import (
     BrainUnavailable,
     ModelAnswer,
@@ -228,9 +228,28 @@ def test_small_talk_gets_no_tools(client: TestClient) -> None:
     model = script(client, ModelAnswer(text="Good morning!"))
     assert ask(client, "Good morning Nexus!").json()["reply"] == "Good morning!"
     assert model.tools == []
+    # Without this line the real model said "I'm Qwen, created by Alibaba Cloud".
+    assert model.seen[0][0]["content"].startswith("You are Nexus")
     assert is_small_talk("Great, that worked")
     assert not is_small_talk("Hi, is my phone charging?")
     assert not is_small_talk("ok close chrome")
+
+
+def test_a_how_question_gets_the_numbers_not_an_opinion(
+    client: TestClient, report: StatusReport
+) -> None:
+    legion = pair(client, "legion")
+    opinion = ModelAnswer(text="It is running smoothly, no issues detected.")
+    with client.websocket_connect("/ws/agent", headers=legion) as agent:
+        send_report(client, agent, report)
+        script(client, wants("get_status"), opinion)
+        assert "battery 80%" in ask(client, "How is my Legion doing?").json()["reply"]
+        script(client, wants("get_status"), opinion)
+        assert ask(client, "Is my laptop okay?").json()["reply"] == opinion.text
+
+    assert not hides_numbers("How is it?", "battery 80%", "It is at 80%.")
+    assert not hides_numbers("How is it?", "No device is paired.", "Nothing is paired.")
+    assert not hides_numbers("Show me the battery", "battery 80%", "It is fine.")  # not "how"
 
 
 def test_power_commands_need_no_model(client: TestClient) -> None:

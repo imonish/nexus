@@ -35,6 +35,8 @@ from hub.protocol import (
 from hub.schemas import ActionRequest, ActionResponse, AssistantReply, DeviceSummary
 
 CASES = REPO_ROOT / "data" / "eval" / "assistant.json"
+# Wrong in every answer: the model talking about itself instead of about Nexus.
+NEVER = ("qwen", "alibaba", "language model")
 
 
 class Case(BaseModel):
@@ -147,7 +149,7 @@ def problems(case: Case, reply: AssistantReply) -> list[str]:
         found.append(f"confirmation: {named or 'none'}, wanted {case.pending or 'none'}")
     text = reply.reply.lower()
     found += [f"does not say {p!r}" for p in case.says if not re.search(p, text)]
-    found += [f"must not say {p!r}" for p in case.never if re.search(p, text)]
+    found += [f"must not say {p!r}" for p in (*case.never, *NEVER) if re.search(p, text)]
     return found
 
 

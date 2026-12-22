@@ -21,11 +21,11 @@ from mcp import Client, Tool
 from starlette.datastructures import State
 
 from hub.auth import Caller
-from hub.brain.checks import meant_device, named_in
+from hub.brain.checks import hides_numbers, meant_device, named_in
 from hub.brain.devices import HubDevices
 from hub.brain.music import HubMusic
 from hub.brain.ollama import BrainUnavailable, ChatModel, Message, ToolRequest
-from hub.brain.prompt import system_prompt
+from hub.brain.prompt import SMALL_TALK, system_prompt
 from hub.brain.shortcuts import NOT_YET, is_power_command, is_small_talk
 from hub.brain.topics import is_about_music, is_about_scenes
 from hub.schemas import ActionResponse, AssistantReply, ToolCallEntry
@@ -139,7 +139,8 @@ class Brain:
     async def answer(self, hub: ActingBackend, music: MusicBackend, text: str) -> AssistantReply:
         """The same, over any backend: scripts/eval_assistant.py uses made-up devices."""
         if is_small_talk(text):
-            answer = await self.model.chat([{"role": "user", "content": text}], [])
+            hello = [{"role": "system", "content": SMALL_TALK}, {"role": "user", "content": text}]
+            answer = await self.model.chat(hello, [])
             return AssistantReply(reply=answer.text or "Hello!")
         if is_power_command(text, [d.device_id for d in await hub.devices()]):
             return AssistantReply(reply=NOT_YET)
@@ -181,7 +182,9 @@ class Brain:
                 messages.append({"role": "user", "content": f"{text}\n(Your tools: {names}.)"})
                 continue
             if not answer.tools:
-                return AssistantReply(reply=answer.text or last_result or GIVE_UP, tool_calls=calls)
+                if not answer.text or hides_numbers(text, last_result, answer.text):
+                    answer.text = last_result or GIVE_UP
+                return AssistantReply(reply=answer.text, tool_calls=calls)
             outcomes: list[ToolOutcome] = []
             for request in answer.tools[:MAX_CALLS_PER_ROUND]:
                 if request.name == "close_app" and self._waiting(hub):

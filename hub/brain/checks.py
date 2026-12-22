@@ -1,13 +1,15 @@
-"""Checks on what the model asks for, against what the owner really said.
+"""Checks on what the model asks for and says, against what the owner said and the tool found.
 
-A 3B model sometimes fills in a name nobody mentioned. These two rules only compare its tool
-call with the question, so they work the same for every app and device.
+A 3B model sometimes fills in a name nobody mentioned, or an opinion no tool gave. These rules
+only compare texts, so they work the same for every app and device.
 """
 
 import re
 
 LAPTOP = re.compile(r"\b(?:laptop|computer|pc|notebook)\b", re.IGNORECASE)
 PHONE = re.compile(r"\b(?:phone|mobile)\b", re.IGNORECASE)
+HOW = re.compile(r"\bhow\b", re.IGNORECASE)
+DIGIT = re.compile(r"\d")
 
 
 def named_in(question: str, name: str) -> bool:
@@ -29,3 +31,10 @@ def meant_device(question: str, device: str) -> str:
     if PHONE.search(question):
         return "my phone"
     return device
+
+
+def hides_numbers(question: str, facts: str, answer: str) -> bool:
+    """ "How is my Legion doing?" wants numbers. The model had just read "memory 86% used" and
+    said "running smoothly, no issues detected", which it made up. Then the tool's own
+    sentence is the better answer."""
+    return bool(HOW.search(question) and DIGIT.search(facts) and not DIGIT.search(answer))
