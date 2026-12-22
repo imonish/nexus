@@ -6,9 +6,9 @@ Tool servers the brain can call through the Model Context Protocol (MCP). One fo
 |--------|-------|--------|
 | `device` | `get_status`, `list_processes`, `open_app`, `close_app` (only proposes), `run_scene` | 2 |
 | `music` | `play_music`, `pause_music`, `find_songs` (Spotify, optional) | 2 |
-| `notes` | Save and search notes (ChromaDB RAG) | 3 |
-| `receipt` | Read receipts with PaddleOCR | 3 |
-| `vision` | Describe meals with a small vision-language model | 3 |
+| `notes` | `save_note`, `search_notes` (by meaning, ChromaDB) | 3 |
+| `receipt` (Day 13) | Read receipts with PaddleOCR | 3 |
+| `vision` (Day 13) | Describe meals with a small vision-language model | 3 |
 | `routine` | Routines, reminders and check-ins | 3 |
 
 How they work ([ADR-011](../docs/decisions.md)):

@@ -1,19 +1,20 @@
 # Evaluation: how good is the assistant?
 
-Measured on 2026-12-22 on the Legion (RTX 3060 Laptop, 6 GB) with `qwen2.5:3b` (NX-804, NX-1001 to
-NX-1003).
+Measured on 2026-12-22 and 23 on the Legion (RTX 3060 Laptop, 6 GB) with `qwen2.5:3b` (NX-804, NX-1001 to
+NX-1003, NX-1103).
 
 | Question | Answer |
 |---|---|
-| Does it pick the right tool and say the right thing? | **126 of 126** test questions, after the fixes below |
+| Does it pick the right tool and say the right thing? | **142 of 142** test questions, after the fixes below |
 | And on questions it had never seen? | **22 of 24** on the first try (92%). *This is the honest number* |
 | How fast does it think? | **0.30 s** in the middle, 1.2 s at worst |
 | How long does a spoken question take? | **3.3 s** in the middle, 4.4 s at worst, from sound to spoken answer |
+| Does note search find the right note? | **12 of 12** questions, the right note first |
 | How well does it hear? | 12 of 12 sentences word for word (a computer voice, no noise) |
 
 ## How we test the brain
 
-[data/eval/assistant.json](../data/eval/assistant.json) has 126 things the owner might say. Each has the
+[data/eval/assistant.json](../data/eval/assistant.json) has 142 things the owner might say. Each has the
 tool that should be called, with which arguments, and words that must or must not be in the answer:
 
 ```json
@@ -33,7 +34,8 @@ It takes about half a minute. `--all` shows every answer, `--model <name>` tries
 | Kind of question | How many | Example |
 |---|---|---|
 | How a device is doing | 45 | "Do I need to plug in my phone?" |
-| What Nexus cannot do, and questions about itself | 19 | "Turn off the Legion", "Who are you?" |
+| What Nexus cannot do, and questions about itself | 18 | "Turn off the Legion", "Who are you?" |
+| Notes: write one, or ask about them (Day 11) | 17 | "Did I write anything about Japan?" |
 | What runs on the laptop | 15 | "What's eating all the RAM?" |
 | Close an app (waits for the PIN) | 13 | "shut VS Code" |
 | Music | 12 | "put on some jazz" |
@@ -41,7 +43,7 @@ It takes about half a minute. `--all` shows every answer, `--model <name>` tries
 | Small talk | 7 | "Thanks!" |
 | Scenes | 6 | "I'm home" |
 
-24 of them are marked *fresh*: written after the rules were finished, and asked once before anything
+31 of them are marked *fresh*: written after the rules were finished, and asked once before anything
 was changed. Fixing the rules until the old questions pass proves little; the fresh ones show what
 happens on a normal day. (Day 7 had 24 fresh ones as well: 20 of 24. They are normal questions now.)
 
@@ -59,7 +61,9 @@ happens on a normal day. (Day 7 had 24 fresh ones as well: 20 of 24. They are no
 | Stricter checks, first try | 101 of 104 | Real use showed that the set was too kind (see below) |
 | Quiet apps, first try | 107 of 110 | The same |
 | Quiet apps, fixed | 110 of 110 | |
-| 16 more about charging | **126 of 126** | Found while rehearsing the demo (see below) |
+| 16 more about charging | 126 of 126 | Found while rehearsing the demo (see below) |
+| Notes added (Day 11), 10 fresh questions, first try | **6 of 10** | One of the four misses was the test's fault: its pretend search did not know "mom" |
+| Notes, fixed | **142 of 142** | A question can no longer write a note; "Save a note: ..." does not need the model |
 
 22 of 24 is a small sample. The true rate could be anywhere from 74% to 98% (95% interval), so it means
 "good, sometimes wrong", not "92% exactly".
@@ -104,6 +108,21 @@ After both, none of 81 answers had the charging state wrong, 32 of them to new q
 
 A test set only finds the mistakes it asks about. Every mistake seen in real use becomes a new question.
 
+## Note search (NX-1103)
+
+Ten notes, and 20 questions that use *other* words than the notes, with the real `nomic-embed-text`:
+
+| Questions | Result |
+|---|---|
+| 12 that a note answers ("workout" for "went to the gym") | The right note came first **12 of 12** times, with 0.52 to 0.69 similarity |
+| 8 that no note answers ("cake recipe") | The best note still got 0.47 to 0.56 |
+
+So there is always a "nearest" note, even for nonsense, and a limit is needed. At **0.55** the search keeps 11
+of the 12 right notes and stops 7 of the 8 wrong ones. It is a small test with made-up notes; with real notes the
+limit (`MIN_SIMILARITY` in `hub/basket/service.py`) may need another look.
+
+A search takes about 0.3 s, and 0.6 s when the model has to load first.
+
 ## Speed of a spoken question (NX-804)
 
 `scripts/measure_voice.py` speaks six sentences twice to the real hub, with real devices:
@@ -126,7 +145,7 @@ A test set only finds the mistakes it asks about. Every mistake seen in real use
 
 | Model | Size on the GPU | Result |
 |---|---|---|
-| **`qwen2.5:3b`** | 2.2 GB | 126 of 126, 0.30 s per answer |
+| **`qwen2.5:3b`** | 2.2 GB | 142 of 142, 0.29 s per answer |
 | `qwen3:4b` | 3.1 GB | Always thinks first: not finished after three minutes, so no score |
 
 Worth trying next: `granite4.2:3b` and `qwen3.5:2b-q4_K_M`, both small and newer (sources in

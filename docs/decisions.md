@@ -739,3 +739,67 @@ rule says Tailscale only ([security.md](security.md)). There were also no limits
 
 - A device that is not on Tailscale can never use the hub, not even at home.
 - The limits are per address, so the programs on the Legion share one (300 a minute is plenty).
+
+## ADR-017: The basket is a table plus files
+
+**Date:** 2026-12-23 (Day 11, NX-1101)
+**Status:** Accepted
+
+### Context
+
+Photos of meals and receipts arrive during the day, and models read them at night (Day 13), because only
+one big model fits on the GPU.
+
+### Decision
+
+- **One table `basket`** for meals, receipts and notes, with a status: pending, processed or failed. That
+  *is* the queue.
+- **Photos are files** in `data/photos/`, under a random name that the hub picks.
+- **The request's body is the photo itself,** like a recording. The first bytes must be those of a JPEG, PNG or
+  WebP; the limit is 12 MB.
+- **The phone says when its day starts and ends.** The hub does not guess its time zone.
+
+### Why
+
+1. A queue program (Redis, Celery) is one more thing to run. For one person, a table is enough, and it
+   survives a restart.
+2. Pictures inside SQLite make the database big and slow to copy.
+3. A sender can claim any file name or type. Not using either means nothing can be written outside the folder, and
+   no web page or program can pose as a photo.
+
+### Trade-offs we accept
+
+- A backup needs the database *and* the folder.
+
+## ADR-018: Notes live in SQLite; ChromaDB only finds them
+
+**Date:** 2026-12-23 (Day 11, NX-1102, NX-1103)
+**Status:** Accepted
+
+### Context
+
+"Car repair" should find "service the bike". Word search cannot do that. An embedding model turns a text into
+768 numbers, and texts that mean the same get similar numbers.
+
+### Decision
+
+- **SQLite keeps the notes.** ChromaDB (`data/chroma/`) keeps only their numbers.
+- **Before every search the two are compared,** and new or changed notes are embedded.
+- **Our own Ollama model** (`nomic-embed-text`) makes the numbers, not ChromaDB's default one. Telemetry is off.
+- **Below 0.55 similarity a note does not count,** unless it holds the very words (for names).
+- **The hub decides who writes.** A question never gets the `save_note` tool, and "Save a note: ..." is saved word for
+  word without asking the model.
+
+### Why
+
+1. One source of truth. If the index breaks, delete the folder and it is rebuilt.
+2. A note written while Ollama is off is not lost; the next search picks it up.
+3. The embedding model needs 0.4 GB, so it fits beside the brain, and it leaves the GPU after 2 minutes.
+4. A diary should keep what was said. The 3B model likes to improve it, and once it made a note up.
+
+### Trade-offs we accept
+
+- ChromaDB brings 30 more packages. For a few hundred notes plain `numpy` would do; ChromaDB is the usual tool
+  for this and keeps working with many more.
+- 0.55 comes from 20 questions. It still lets some near misses through ("my dentist appointment" finds the job
+  interview), so the assistant is told to answer only from what the notes say.

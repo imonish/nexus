@@ -7,18 +7,20 @@ the hub only over Tailscale. On the Android phone it is also the **phone agent**
 Home / Assistant / Basket / Life / More, plus device detail, Find my phone, Reports and Activity.
 It was designed on demo data; under it sit our tested hub parts (ADR-010):
 
-| Feature                                                        | Data                                               | Ticket         |
-| -------------------------------------------------------------- | -------------------------------------------------- | -------------- |
-| Devices (Home, device detail): battery, CPU, RAM, uptime, live | real hub                                           | NX-501, NX-601 |
-| Task manager, Close app (PIN, then the hub's confirmation)     | real hub                                           | NX-502         |
-| Open app (the laptop's allowed apps)                           | real hub                                           | NX-502         |
-| Assistant: type, or hold the mic and talk; answers aloud       | real hub                                           | NX-703, NX-801 |
-| Scenes ("I'm home") on Home: whatever the hub's `.env` says    | real hub                                           | NX-901         |
-| Activity: the hub's audit log in plain words                   | real hub                                           | NX-903         |
-| Find my phone: map (OpenStreetMap, no API key) and Ring        | real hub                                           | NX-602, NX-603 |
-| Background report every ~15 min with the app closed            | real hub                                           | NX-604         |
-| Lock, Shut down                                                | not in the hub yet: the app says so                | later          |
-| Basket, Life, Reports                                          | demo data, with a "Demo data · real on Day N" note | Days 11–14     |
+| Feature                                                        | Data                                               | Ticket           |
+| -------------------------------------------------------------- | -------------------------------------------------- | ---------------- |
+| Devices (Home, device detail): battery, CPU, RAM, uptime, live | real hub                                           | NX-501, NX-601   |
+| Task manager, Close app (PIN, then the hub's confirmation)     | real hub                                           | NX-502           |
+| Open app (the laptop's allowed apps)                           | real hub                                           | NX-502           |
+| Assistant: type, or hold the mic and talk; answers aloud       | real hub                                           | NX-703, NX-801   |
+| Scenes ("I'm home") on Home: whatever the hub's `.env` says    | real hub                                           | NX-901           |
+| Activity: the hub's audit log in plain words                   | real hub                                           | NX-903           |
+| Find my phone: map (OpenStreetMap, no API key) and Ring        | real hub                                           | NX-602, NX-603   |
+| Background report every ~15 min with the app closed            | real hub                                           | NX-604           |
+| Lock, Shut down                                                | not in the hub yet: the app says so                | later            |
+| Basket: photos and receipts to the hub's queue                 | real hub (read by the models from Day 13)          | NX-1101          |
+| Notes: type or speak, search by meaning                        | real hub                                           | NX-1103, NX-1104 |
+| Life, Reports                                                  | demo data, with a "Demo data · real on Day N" note | Days 12–14       |
 
 **Pairing.** Hub address (e.g. `http://100.97.141.3:8000`), device id and token from
 `scripts\pair_device.py phone --kind phone` on the Legion. The app checks them with `GET /me`
@@ -28,7 +30,7 @@ state. "Use demo mode" runs everything on sample data with no hub.
 **PIN.** Only closing an app needs it. After 5 wrong tries the app locks for 30 s, then twice as long each
 time, up to an hour. The PIN is kept as a salted hash and never leaves the phone.
 
-**Voice.** The app records only while you hold the mic. The sound goes to your own hub, which turns it
+**Voice.** The app records only while you hold the mic, or until you tap Stop in a voice note. The sound goes to your own hub, which turns it
 into text and forgets it.
 
 **Privacy.** Location is "while using the app" only. The owner's design asked for "Allow all the
@@ -40,12 +42,13 @@ time"; that was removed on purpose, so a background report has battery but no pl
 app/                       screens (Expo Router): (tabs)/, device/[id], find-phone, pairing, ...
 components/                the owner's UI kit and screen parts
 lib/api/client.ts          ApiClient interface; picks the demo hub or the real hub
-lib/api/real.ts            the real hub: devices, processes, actions, location; later features -> demo
+lib/api/real.ts            the real hub: devices, processes, actions, basket, notes; later features -> demo
 lib/api/mock.ts            the demo hub (sample data)
 lib/hub/types.ts           the hub's JSON shapes (mirror of hub/schemas.py)
 lib/hub/client.ts          HubClient: REST calls with the token in headers, clear errors
 lib/hub/adapter.ts         hub JSON <-> screen shapes (pure, tested)
 lib/hub/activity.ts        audit log entries -> plain words for the Activity screen
+lib/hub/files.ts           photos and sounds from the hub, with the token
 lib/hub/live.ts            /ws/live on the phone (headers, reconnects), polling in a browser
 lib/agent/phoneAgent.ts    Day 6 phone agent: /ws/agent, reports, answers "ring"
 lib/agent/reportTask.ts    NX-604 background task (own build only)
@@ -144,6 +147,14 @@ The hub and the agent run on the Legion, Tailscale is on, and the media volume i
    (Try it with the calculator, not Notepad: Windows brings back your old Notepad tabs, and closing an app
    this way does not save them.)
 4. **More → All activity:** all of it is listed, with "You" as the one who asked.
+
+## Try Day 11 on the phone (checklist)
+
+1. **Basket → + → Receipt → Take photo.** It appears as "Pending"; tap it to see the photo. (The hub reads it from
+   Day 13 on.)
+2. **+ → Note → Speak it instead.** Say a sentence, tap **Stop and save**. The message shows what was heard.
+3. Search for it with _other_ words, for example "motorcycle" for a note about your bike.
+4. **Assistant:** "Save a note: ...", then "What did I note about ...?"
 
 ## First setup on the phone (owner checklist, NX-503)
 

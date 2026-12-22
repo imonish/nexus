@@ -573,7 +573,19 @@ Activity in the app was demo data (now the real audit log).
 repeatable. Several mistakes were only found by using the real hub ("I'm Qwen, created by Alibaba
 Cloud"; a quiet Notepad reported as closed; "on battery" with the charger in); each became a new test question.
 
-## 12. Where things stand now (2026-12-22, end of Day 10)
+## 11g. Day 11 (2026-12-23): basket and notes memory (Sprint 3 starts)
+
+| Ticket | Result |
+|---|---|
+| NX-1101 Basket upload with a type tag (P0) | ✅ table `basket` + files in `data/photos/`; photos stay "pending" until Day 13 |
+| NX-1102 Notes MCP server (P0) | ✅ `save_note`, `search_notes`, offered only for questions about notes |
+| NX-1103 ChromaDB note search (P0) | ✅ right note first for 12 of 12 questions; SQLite holds the notes, ChromaDB is only an index |
+| NX-1104 Voice note (P1) | ✅ up to 2 minutes, `POST /notes/voice`; the recording is not kept |
+
+Decisions: ADR-017 (basket) and ADR-018 (notes). Branch `feat/life-tracker`. The plan for Days 12 to 14, from the
+owner's board, is at the end of the Day 10 part of `docs/progress.md`. Checked in the browser version, not on the phone yet.
+
+## 12. Where things stand now (2026-12-23, end of Day 11)
 
 - **Location:** the project is in `OneDrive\Documents\New folder` on the Legion (a short path,
   about 45 characters, which avoids problem 1 above). All work is committed **locally**; there
@@ -613,7 +625,7 @@ Cloud"; a quiet Notepad reported as closed; "on battery" with the charger in); e
    OneDrive, pair `yoga`, `AGENT_HUB_URL=ws://100.97.141.3:8000/ws/agent`, run
    `install_agent_task.ps1`).
 4. **Optional on the Legion:** `.\scripts\install_agent_task.ps1` so its agent starts at logon.
-5. **Tracker:** everything up to Day 10 is Done, except NX-101, NX-104 and NX-405 (steps 1–3), NX-902
+5. **Tracker:** everything up to Day 11 is Done, except NX-101, NX-104 and NX-405 (steps 1–3), NX-902
    (step 7) and NX-805 (step 8).
 6. **Phone battery setting:** Settings → Apps → Nexus → Battery → allow background activity, so
    OnePlus does not stop the 15-minute background task.
@@ -629,8 +641,8 @@ Cloud"; a quiet Notepad reported as closed; "on battery" with the charger in); e
 If Windows ever shows a "blocked some features of Python" pop-up, its Cancel button makes Block
 rules that beat the Allow rule: list the Python rules, read them, remove only the pop-up ones.
 
-**Next: Sprint 3, Day 11: the basket and notes search (RAG).** Planned
-later: pairing through a one-time code shown in the phone app; token expiry or last-used checks;
+**Next: Sprint 3, Day 12: routines and check-ins (NX-1201 to NX-1204).** Planned
+later: deleting a note or photo; pairing through a one-time code shown in the phone app; token expiry or last-used checks;
 biometrics for the app; sending the process list less often; Alembic migrations when a table must
 change; the assistant remembering the question before.
 
@@ -639,7 +651,7 @@ change; the assistant remembering the question before.
 ```
 CLAUDE.md, README.md, LICENSE (MIT), .gitignore, .env.example, pyproject.toml (pytest + ruff, line length 100)
 requirements-agent.txt  pydantic 2.14.4, pydantic-settings 2.16.4, python-dotenv 1.2.4, psutil 7.2.2, websockets 17.4
-requirements.txt        -r agent + fastapi 0.168.3, uvicorn[standard] 0.58.0, httpx 0.29.0, sqlmodel 0.0.51, pytest 9.2.0, ruff 0.17.8
+requirements.txt        -r agent + fastapi 0.168.3, uvicorn[standard] 0.58.0, httpx 0.29.0, sqlmodel 0.0.51, chromadb 1.5.9, pytest 9.2.0, ruff 0.17.8
 requirements-ai.txt     -r requirements + faster-whisper 1.2.1, piper-tts 1.9.2, paddleocr 3.8.0, paddlepaddle 3.3.1, openwakeword 0.6.0
 hub/      main.py (app, /health, 500 handler), config.py, protocol.py (agent report), database.py (tables),
           store.py (DB reads/writes), security.py (tokens), auth.py (who may do what), api.py (REST),
@@ -647,20 +659,20 @@ hub/      main.py (app, /health, 500 handler), config.py, protocol.py (agent rep
           commands.py (send a command, wait for the answer), actions.py (what an action may do),
           pending.py (waiting confirmations), actions_api.py (their routes), scenes.py, guard.py
           (addresses and limits), assistant.py (/assistant/...), brain/ (agent, prompt, topics, checks,
-          shortcuts, ollama, devices, music), speech/ (engine, replies), spotify/ (auth, player)
-mcp_servers/  device/ and music/ (in-memory MCP servers); Sprint 3 adds notes, receipt, vision, routine
+          shortcuts, ollama, devices, music, notes), basket/ (api, store, notes, service, models), speech/ (engine, replies), spotify/ (auth, player)
+mcp_servers/  device/, music/ and notes/ (in-memory MCP servers); Sprint 3 adds receipt, vision, routine
 agents/windows/  collector.py (psutil readings), config.py (AGENT_* settings), agent.py (connect,
           send, answer commands, reconnect, --log-file), actions.py (list/kill/open), __main__.py
 agents/wake/     wake word listener (optional): listener.py, config.py (WAKE_* settings), __main__.py
 scripts/  run_hub.ps1 (-BindHost, -Port, -Reload), run_agent.ps1, install_agent_task.ps1, pair_device.py, show_devices.py,
           check_ollama.py, download_models.py, check_models.py, model_checks.py,
           eval_assistant.py (score the brain), measure_voice.py (latency), spotify_login.py
-docs/     architecture.md, decisions.md (ADR-001 to 016), evaluation.md, models.md, progress.md,
+docs/     architecture.md, decisions.md (ADR-001 to 018), evaluation.md, models.md, progress.md,
           security.md, setup-tailscale.md, project-context.md (this file), demo/
-tests/    conftest.py, helpers.py + 27 test files (284 tests)
+tests/    conftest.py, helpers.py + 29 test files (332 tests)
 mobile/   Expo app: app/ (screens), components/, lib/ (api, hub, agent, assistant, store, security),
-          __tests__/ (63 jest tests)
-data/     eval/assistant.json (126 questions); models/ README only so far
+          __tests__/ (69 jest tests)
+data/     eval/assistant.json (142 questions); photos/ and chroma/ (not in git); models/ README only so far
 ```
 
 **`.env` keys:** HUB_HOST, HUB_PORT, OLLAMA_URL, BRAIN_MODEL, EMBED_MODEL, VISION_MODEL,
@@ -672,7 +684,7 @@ AGENT_HUB_URL, AGENT_DEVICE_ID, AGENT_TOKEN, AGENT_INTERVAL_SECONDS (5), AGENT_T
 (`name=program;...`). Since Days 7 to 9: BRAIN_PRELOAD, BRAIN_TIMEOUT_SECONDS (60), SPEECH_PRELOAD,
 ALLOWED_NETWORKS (this laptop and Tailscale), RATE_LIMIT_PER_MINUTE (300), ASSISTANT_LIMIT_PER_MINUTE
 (30), WRONG_TOKENS_PER_MINUTE (20), SCENES (`home=vscode,chrome,music`), SPOTIFY_CLIENT_ID,
-SPOTIFY_REDIRECT_URI, SPOTIFY_TOKEN_FILE; for the wake word WAKE_HUB_URL, WAKE_DEVICE_ID, WAKE_TOKEN,
+SPOTIFY_REDIRECT_URI, SPOTIFY_TOKEN_FILE; since Day 11 PHOTOS_FOLDER, NOTES_INDEX; for the wake word WAKE_HUB_URL, WAKE_DEVICE_ID, WAKE_TOKEN,
 WAKE_WORD, WAKE_THRESHOLD.
 
 **Commands** (PowerShell, from the project folder):
@@ -680,8 +692,8 @@ WAKE_WORD, WAKE_THRESHOLD.
 ```powershell
 python -m venv .venv                                              # once
 .\.venv\Scripts\python.exe -m pip install -r requirements-ai.txt  # hub + AI (requirements.txt: hub only)
-.\.venv\Scripts\python.exe -m pytest                              # 284 tests
-.\.venv\Scripts\python.exe scripts\eval_assistant.py              # score the brain, 126 questions
+.\.venv\Scripts\python.exe -m pytest                              # 332 tests
+.\.venv\Scripts\python.exe scripts\eval_assistant.py              # score the brain, 142 questions
 .\.venv\Scripts\python.exe scripts\measure_voice.py               # time a spoken question (hub running)
 cd mobile; npm test; npm run typecheck; npx expo start              # phone app (see mobile/README.md)
 .\scripts\run_hub.ps1 -BindHost 127.0.0.1                         # hub, this laptop only

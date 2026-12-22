@@ -56,7 +56,7 @@ the brain should stay near 2 GB.
 
 | Model | Download | What we know |
 |-------|----------|--------------|
-| **`qwen2.5:3b`** (now) | 1.9 GB | **Our test:** 126 of 126, 0.3 s per answer |
+| **`qwen2.5:3b`** (now) | 1.9 GB | **Our test:** 142 of 142, 0.3 s per answer |
 | `qwen3:4b` (deleted) | 2.5 GB | **Our test:** always reasons first, far too slow for commands |
 | `granite4.2:3b` | 2.2 GB | Its maker reports a high tool-calling score. No independent test found |
 | `qwen3.5:2b-q4_K_M` | 1.9 GB | Newer, made for tools, also reads pictures. No independent test of this size found |

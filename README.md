@@ -32,7 +32,8 @@ phone, talk to a local LLM by voice, and track daily life, with all AI running o
 - **Scenes:** "I'm home" opens my work apps and starts the music, by voice or with one tap.
 - **Life tracker** (Sprint 3): log meals from a photo (vision model + nutrition table) and receipts (OCR),
   with routines, reminders and daily check-ins.
-- **Searchable notes** (Sprint 3): ask questions about my own notes with local retrieval (RAG).
+- **Searchable notes:** type or speak a note, find it by meaning, and ask the assistant about it, with local
+  retrieval (RAG).
 - **Private by design:** no paid APIs, no cloud AI, data stays on my devices, and devices talk
   only over a private Tailscale network.
 
@@ -57,7 +58,8 @@ flowchart TB
         subgraph servers["MCP servers"]
             device["device"]
             music["music<br/>Spotify, optional"]
-            later["Sprint 3: notes, receipt,<br/>vision, routine<br/>models load on demand"]
+            notes["notes<br/>ChromaDB search"]
+            later["Sprint 3: receipt,<br/>vision, routine<br/>models load on demand"]
         end
     end
 
@@ -200,7 +202,7 @@ A 15-day build in three sprints.
 |--------|------|-------|-------|--------|
 | 1 | 1–5 | **Device hub** | Setup, laptop agent, hub backend, task manager and remote actions, mobile app v1 | Done |
 | 2 | 6–10 | **Brain and voice** | Android agent, MCP + brain, voice pipeline, scenes and security pass, evaluation | Done |
-| 3 | 11–15 | **Life tracker** | Basket and notes RAG, routines and check-ins, vision + OCR + nightly batch, reports and evaluation, launch | Next |
+| 3 | 11–15 | **Life tracker** | Basket and notes RAG, routines and check-ins, vision + OCR + nightly batch, reports and evaluation, launch | In progress |
 
 Progress is logged daily in [docs/progress.md](docs/progress.md); design choices are recorded
 in [docs/decisions.md](docs/decisions.md).

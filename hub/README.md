@@ -7,7 +7,7 @@ The central FastAPI service that runs on the Legion. Everything else talks to it
 | `main.py` | Builds the app: routers, start-up (database, models), size limits, the catch-all error handler | NX-305 |
 | `guard.py` | Looks at every request first: is the address allowed, is it asking too often? | NX-903, NX-904 |
 | `config.py` | The only place settings are read from `.env` | NX-102 |
-| `database.py` | The SQLite tables: `devices`, `status`, `phone_status`, `actions_log` | NX-301, NX-601 |
+| `database.py` | The SQLite tables: `devices`, `status`, `phone_status`, `actions_log`, `basket` | NX-301, NX-601, NX-1101 |
 | `store.py` | Every database read and write | NX-301 |
 | `security.py` | Random device tokens, their hashes, the owner key | NX-304 |
 | `auth.py` | Who is asking (owner, laptop, phone or app) and what each may do | NX-304 |
@@ -20,12 +20,13 @@ The central FastAPI service that runs on the Legion. Everything else talks to it
 | `actions_api.py` | REST: process list, start, confirm and cancel an action, `GET /scenes` | NX-401 to NX-404, NX-901 |
 | `scenes.py` | Reads `SCENES` and runs a scene's steps | NX-901 |
 | `assistant.py` | REST: ask by text or voice, fetch the spoken answer | NX-703, NX-801 |
-| `brain/` | The assistant: `agent.py` (question, tools, answer), `prompt.py`, `ollama.py` (the model), `devices.py` and `music.py` (what the tools may use), and the small rules in `topics.py`, `checks.py`, `shortcuts.py` | NX-702 to NX-704, NX-1003 |
+| `basket/` | Photos, receipts and notes: `api.py` (REST), `store.py` (rows and photo files), `notes.py` (search by meaning with ChromaDB), `service.py`, `models.py` | NX-1101, NX-1103, NX-1104 |
+| `brain/` | The assistant: `agent.py` (question, tools, answer), `prompt.py`, `ollama.py` (the model), `devices.py`, `music.py` and `notes.py` (what the tools may use), and the small rules in `topics.py`, `checks.py`, `shortcuts.py` | NX-702 to NX-704, NX-1003 |
 | `speech/` | faster-whisper hears, Piper speaks, both on the CPU | NX-802, NX-803 |
 | `spotify/` | Sign-in and player, optional | NX-902 |
 | `schemas.py` | Request, response and live-message models | |
 | `protocol.py` | The reports agents send (`StatusReport` for laptops, `PhoneReport` for phones) and the commands they get | NX-203, NX-601 |
 
-Later: the scheduler and the basket queue.
+Later: the scheduler.
 
 Run it with `scripts/run_hub.ps1`; API docs at <http://localhost:8000/docs>.

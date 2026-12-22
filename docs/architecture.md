@@ -93,12 +93,12 @@ natural language ("is the Yoga charging?") into tool calls and short answers. It
 fit the 6 GB budget with room for one specialist model; see
 [ADR-001](decisions.md#adr-001-a-3b-model-as-the-always-loaded-brain). Small rules in code stand around
 it: they choose which tools it sees, and compare what it wants to do with what the owner said
-([ADR-012](decisions.md)). It gets 126 of 126 test questions right ([evaluation.md](evaluation.md)).
+([ADR-012](decisions.md)). It gets 142 of 142 test questions right ([evaluation.md](evaluation.md)).
 
 **MCP client and MCP servers (`mcp_servers/`).** The brain does not touch devices or files
 directly. It calls **tools** exposed by MCP servers, using the Model Context Protocol, a standard
 way for LLMs to discover and call tools. Each server does one job: `device` (status, apps and scenes
-through the agents) and `music` (Spotify, optional); in Sprint 3 `notes` (ChromaDB search for RAG),
+through the agents), `music` (Spotify, optional) and `notes` (ChromaDB search for RAG); later in Sprint 3
 `receipt` (PaddleOCR), `vision` (a small vision-language model for meals) and `routine`
 (reminders and check-ins). They run inside the hub, in memory, and act with the rights of the person
 who asked, so the assistant can never do more than the app's buttons
@@ -115,7 +115,12 @@ only do harmless things, so it needs no PIN ([ADR-014](decisions.md)).
 **Basket queue and nightly batch.** Heavy, non-urgent AI work (describing meal photos, reading
 receipts, summarising the day) goes into a "basket" instead of running immediately. A nightly
 job empties the basket one model at a time while the laptop is idle. This keeps the GPU free
-during the day and never needs two large models in VRAM together.
+during the day and never needs two large models in VRAM together. Since Day 11 the queue exists
+(`hub/basket/`): photos are files, their status is a table ([ADR-017](decisions.md)); the nightly job follows on Day 13.
+
+**Notes (`hub/basket/notes.py`).** Typed or spoken notes live in SQLite. ChromaDB keeps an embedding of each one, so
+"car repair" finds "service the bike", and the assistant can answer from them
+([ADR-018](decisions.md)).
 
 **Windows agents (`agents/windows/`).** A small Python process on the Legion and the Yoga. It
 keeps one WebSocket open to the hub (`/ws/agent`), signs in with its pairing token, and every

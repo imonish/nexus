@@ -618,3 +618,37 @@ model was never needed.
 | 12 Routines and check-ins | NX-1201 routine screen: add, edit, delete with times (P0) · NX-1202 local notifications for each routine (P0) · NX-1203 yes/no check-ins saved to the hub (P0) · NX-1204 geofence: log leaving home and reaching college (P1) |
 | 13 Vision, OCR and nightly batch | NX-1301 receipt server: PaddleOCR, then the LLM to JSON (amount, merchant, date) (P0) · NX-1302 vision server: meal photo to foods and portions (P0) · NX-1303 calorie range from an Indian nutrition table (P1) · NX-1304 nightly batch: load each model once, process the basket, unload (P0) · NX-1305 record peak VRAM and load times (P1) |
 | 14 Reports and final evaluation | NX-1401 daily summary by the brain (P0) · NX-1402 weekly report: sleep, meals, gym, spending (P1) · NX-1403 evaluate 20 receipts: % of fields right (P0) · NX-1404 evaluate 20 meal photos: calorie error (P1) |
+
+## Day 11 (2026-12-23): Basket and notes memory (branch `feat/life-tracker`)
+
+| Ticket | Title | Status | Notes |
+|--------|-------|--------|-------|
+| NX-1101 | Basket: upload a photo or receipt to a queue with a type tag | ✅ Done | `POST /basket/photo?kind=meal` or `receipt`. Photos wait as "pending"; Day 13 reads them. |
+| NX-1102 | Notes MCP server: `save_note`, `search_notes` | ✅ Done | The assistant offers them only when the question is about notes. |
+| NX-1103 | ChromaDB embeddings for note search (RAG) | ✅ Done | Right note first for **12 of 12** questions; about 0.3 s per search ([evaluation.md](evaluation.md)). |
+| NX-1104 | Voice note: speak a diary entry, saved as text | ✅ Done | Tap, talk (up to 2 minutes), tap. Five seconds of speech take 2.5 s. |
+
+### Verified
+
+- `pytest`: 332 passed. App: 69 jest tests. `ruff`, `tsc` and ESLint are clean. Assistant: 142 of 142.
+- With the real models on a second hub with throwaway data: photo, notes, voice note, search, and questions like
+  "Did I write down who paid for lunch?" (0.6 s). Brain and note search together use 3.4 of 6 GB on the GPU.
+- In the browser version of the app: upload a receipt, see its photo, speak a note, search for it.
+- **Not yet on the phone:** it is not connected. The new build is ready to install.
+
+### Bugs found and fixed
+
+- **A question could write a note.** "Which gift did I write down for mom?" saved a made-up note. A question never
+  gets the `save_note` tool now.
+- **"Remember my locker is number 12"** got "cannot do that yet". When the sentence already says what to
+  write, the hub saves it itself, word for word, without the model.
+- ChromaDB brought a newer PyYAML than PaddleOCR accepts. Both fit with an older `kubernetes` package (ChromaDB
+  needs it, we do not); it is fixed in `requirements-ai.txt`.
+
+### Known limits
+
+- Names are hard to hear: "Ravi" became "Revy". Tap the note to correct it.
+- A note or photo can be corrected, not deleted yet.
+- Notes and photos are in the project folder, which OneDrive copies to Microsoft's cloud ([security.md](security.md)).
+
+**Next:** Day 12, routines and check-ins.
