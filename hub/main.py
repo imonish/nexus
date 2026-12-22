@@ -28,6 +28,8 @@ from hub.brain.ollama import OllamaChat
 from hub.commands import CommandBus
 from hub.config import Settings, get_settings
 from hub.guard import Guard
+from hub.life import LifeStore
+from hub.life.api import router as life_router
 from hub.live import LiveFeed, Presence
 from hub.live import router as live_router
 from hub.pending import PendingActions
@@ -110,7 +112,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app.add_middleware(
             CORSMiddleware,
             allow_origins=settings.cors_origin_list,
-            allow_methods=["GET", "POST", "PATCH", "DELETE"],
+            allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
             allow_headers=["Authorization", "Content-Type", DEVICE_HEADER],
         )
     # Added last, so it is the outermost layer: nothing runs before it.
@@ -133,11 +135,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.speech = speech
     embedder = OllamaEmbedder(settings.ollama_url, settings.embed_model)
     app.state.basket = Basket(store.engine, settings, embedder)
+    app.state.life = LifeStore(store.engine)
     app.state.replies = SpokenReplies()
     app.include_router(api_router)
     app.include_router(actions_router)
     app.include_router(assistant_router)
     app.include_router(basket_router)
+    app.include_router(life_router)
     app.include_router(agents_router)
     app.include_router(live_router)
 

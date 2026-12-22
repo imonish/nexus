@@ -8,7 +8,7 @@ SQLite stores datetimes without a time zone. The hub always writes UTC, and `as_
 the zone back when a row is read.
 """
 
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Any
 
@@ -106,6 +106,42 @@ class BasketRecord(SQLModel, table=True):
     text: str | None = None
     photo: str | None = Field(default=None, max_length=64)  # the file's name
     result_json: str | None = None
+
+
+class RoutineRecord(SQLModel, table=True):
+    """Something the owner does on fixed days at a fixed time (NX-1201)."""
+
+    __tablename__ = "routines"
+
+    id: str = Field(primary_key=True, max_length=32)
+    title: str = Field(max_length=60)
+    time: str = Field(max_length=5)  # "18:30", in the phone's time zone
+    days: str = Field(default="", max_length=7)  # "135": 0 = Sunday to 6 = Saturday
+    ask_checkin: bool = True
+    created_at: datetime
+
+
+class CheckInRecord(SQLModel, table=True):
+    """An answered check-in (NX-1203). No foreign key: it outlives its routine, for reports."""
+
+    __tablename__ = "checkins"
+
+    routine_id: str = Field(primary_key=True, max_length=32)
+    day: date = Field(primary_key=True)
+    title: str = Field(max_length=60)  # the routine's name on that day
+    answer: str = Field(default="", max_length=3)  # "yes" or "no"
+    answered_at: datetime = Field(default_factory=utc_now)
+
+
+class PlaceEventRecord(SQLModel, table=True):
+    """The phone left or reached home or college (NX-1204). Where that is, only it knows."""
+
+    __tablename__ = "place_events"
+
+    at: datetime = Field(primary_key=True)
+    device_id: str = Field(primary_key=True, max_length=40)
+    place: str = Field(primary_key=True, max_length=16)
+    event: str = Field(max_length=8)  # "left" or "reached"
 
 
 def resolve_database_url(database_url: str) -> str:

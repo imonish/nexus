@@ -45,7 +45,8 @@ def test_every_route_wants_a_token(patient: TestClient) -> None:
     for route in all_routes(client.app.routes):
         path = getattr(route, "path", "").replace("{device_id}", "yoga")
         path = path.replace("{action_id}", "abc").replace("{reply_id}", "abc")
-        path = path.replace("{item_id}", "0" * 32)
+        path = path.replace("{item_id}", "0" * 32).replace("{routine_id}", "0" * 32)
+        path = path.replace("{day}", "2026-12-23")
         if isinstance(route, APIRoute) and path not in OPEN_TO_ALL:
             for method in route.methods:
                 answer = client.request(method, path, json=example_body(path, method))
@@ -55,14 +56,20 @@ def test_every_route_wants_a_token(patient: TestClient) -> None:
             with pytest.raises(WebSocketDisconnect), client.websocket_connect(path):
                 pass
             checked += 1
-    assert checked >= 24
+    assert checked >= 32
 
 
 def example_body(path: str, method: str) -> dict | None:
     """A valid body, or FastAPI would complain about that first."""
+    routine = {"title": "Gym", "time": "18:30", "days": [1]}
+    if method == "PUT":
+        return routine
     if method != "POST":
         return None
     return {
+        "/routines": routine,
+        f"/checkins/{'0' * 32}_2026-12-23": {"answer": "yes"},
+        "/places/events": {"place": "home", "event": "left", "at": "2026-12-23T08:00:00Z"},
         "/devices": {"device_id": "x"},
         "/devices/yoga/actions": {"action": "open_app", "app": "notepad"},
         "/assistant/message": {"text": "hello"},
