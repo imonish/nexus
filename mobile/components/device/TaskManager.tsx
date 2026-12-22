@@ -24,6 +24,7 @@ import { formatCpu, formatMemory, timeAgo } from '@/lib/format';
 import {
   filterProcesses,
   friendlyProcessName,
+  MAX_PROCESS_ROWS,
   sortProcesses,
   type ProcessSort,
 } from '@/lib/processes';
@@ -69,10 +70,11 @@ export function TaskManager({ device, processes, now }: TaskManagerProps) {
 
   const offline = !device.online || isOfflineError(processes.error);
   const total = processes.data?.length ?? 0;
-  const shown = useMemo(
+  const matches = useMemo(
     () => sortProcesses(filterProcesses(processes.data ?? [], search), sort),
     [processes.data, search, sort],
   );
+  const shown = matches.slice(0, MAX_PROCESS_ROWS);
 
   const close = async (process: ProcessInfo) => {
     const { pid } = process;
@@ -106,7 +108,7 @@ export function TaskManager({ device, processes, now }: TaskManagerProps) {
         right={
           !offline && processes.data ? (
             <AppText variant="footnote" tone="tertiary">
-              {search.trim() ? `${shown.length} of ${total}` : `${total} open`}
+              {search.trim() ? `${matches.length} of ${total}` : `${total} open`}
             </AppText>
           ) : undefined
         }
@@ -159,19 +161,26 @@ export function TaskManager({ device, processes, now }: TaskManagerProps) {
                   />
                 </GlassCard>
               ) : (
-                <GlassCard padding={0}>
-                  {shown.map((process, index) => (
-                    <ProcessRow
-                      key={process.pid}
-                      process={process}
-                      sort={sort}
-                      first={index === 0}
-                      asking={askingPid === process.pid}
-                      closing={closingPids.has(process.pid)}
-                      onClose={() => void close(process)}
-                    />
-                  ))}
-                </GlassCard>
+                <>
+                  <GlassCard padding={0} blur={false}>
+                    {shown.map((process, index) => (
+                      <ProcessRow
+                        key={process.pid}
+                        process={process}
+                        sort={sort}
+                        first={index === 0}
+                        asking={askingPid === process.pid}
+                        closing={closingPids.has(process.pid)}
+                        onClose={() => void close(process)}
+                      />
+                    ))}
+                  </GlassCard>
+                  {matches.length > shown.length ? (
+                    <AppText variant="footnote" tone="secondary" align="center" style={styles.more}>
+                      {`Showing ${shown.length} of ${matches.length}. Search by name or PID to find the others.`}
+                    </AppText>
+                  ) : null}
+                </>
               )
             }
           </QueryView>
@@ -236,6 +245,7 @@ function ProcessRow({ process, sort, first, asking, closing, onClose }: ProcessR
         <GlassButton
           label="Close"
           size="sm"
+          blur={false}
           onPress={onClose}
           loading={asking}
           accessibilityLabel={`Close ${name}`}
@@ -268,6 +278,9 @@ function ProcessListSkeleton() {
 const styles = StyleSheet.create({
   body: {
     gap: spacing.md,
+  },
+  more: {
+    marginTop: spacing.md,
   },
   row: {
     flexDirection: 'row',

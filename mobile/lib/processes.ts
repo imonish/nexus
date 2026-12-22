@@ -2,6 +2,12 @@ import type { ProcessInfo } from '@/lib/api/types';
 
 export type ProcessSort = 'cpu' | 'memory' | 'name';
 
+/**
+ * How many rows the task manager draws. A laptop runs 300+ processes, and drawing them all
+ * froze the owner's phone (2026-12-22). Search still looks through every process.
+ */
+export const MAX_PROCESS_ROWS = 30;
+
 /** Readable names for common Windows processes. Anything else just loses its ".exe". */
 const KNOWN_NAMES: Record<string, string> = {
   'chrome.exe': 'Chrome',

@@ -18,6 +18,8 @@ export type GlassButtonProps = {
   loading?: boolean;
   disabled?: boolean;
   fullWidth?: boolean;
+  /** Pass false in lists: every live blur costs GPU time on each frame. */
+  blur?: boolean;
   /** Spoken name when the visible label isn't enough, e.g. "Close Chrome" for a "Close" button. */
   accessibilityLabel?: string;
   accessibilityHint?: string;
@@ -42,6 +44,7 @@ export function GlassButton({
   loading = false,
   disabled = false,
   fullWidth = false,
+  blur = true,
   accessibilityLabel,
   accessibilityHint,
   style,
@@ -64,6 +67,7 @@ export function GlassButton({
       style={[fullWidth ? styles.fullWidth : styles.auto, style]}>
       <GlassSurface
         radius={radii.pill}
+        blur={blur}
         fillColor={FILL[variant]}
         highlight={variant !== 'glass'}
         style={[

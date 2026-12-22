@@ -10,6 +10,8 @@ export type GlassCardProps = {
   children: ReactNode;
   style?: StyleProp<ViewStyle>;
   padding?: number;
+  /** Pass false for tall cards: a live blur as high as a long list can freeze the phone. */
+  blur?: boolean;
   /** Makes the whole card tappable (with press scale + haptic). */
   onPress?: () => void;
   accessibilityLabel?: string;
@@ -21,6 +23,7 @@ export function GlassCard({
   children,
   style,
   padding = spacing.xl,
+  blur = true,
   onPress,
   accessibilityLabel,
   accessibilityHint,
@@ -28,6 +31,7 @@ export function GlassCard({
   const card = (
     <GlassSurface
       radius={radii.card}
+      blur={blur}
       style={[{ padding }, style]}
       accessible={!onPress && accessibilityLabel ? true : undefined}
       accessibilityLabel={onPress ? undefined : accessibilityLabel}>
