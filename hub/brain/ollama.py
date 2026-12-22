@@ -72,10 +72,22 @@ def read_answer(message: dict[str, Any]) -> ModelAnswer:
     return ModelAnswer(text=text.strip(), tools=tools)
 
 
+def ollama_client(
+    url: str, timeout: float, transport: httpx.AsyncBaseTransport | None = None
+) -> httpx.AsyncClient:
+    """Loading the certificates for https takes 0.3 s, and plain http:// never uses them."""
+    return httpx.AsyncClient(
+        base_url=url,
+        timeout=httpx.Timeout(timeout, connect=3),
+        verify=url.startswith("https"),
+        transport=transport,
+    )
+
+
 class OllamaChat:
     def __init__(self, url: str, model: str, timeout: float) -> None:
         self.model = model
-        self._client = httpx.AsyncClient(base_url=url, timeout=httpx.Timeout(timeout, connect=3))
+        self._client = ollama_client(url, timeout)
 
     async def chat(self, messages: list[Message], tools: list[dict[str, Any]]) -> ModelAnswer:
         body = {

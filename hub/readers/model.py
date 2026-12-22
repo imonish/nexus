@@ -11,7 +11,7 @@ from typing import Any, TypeVar
 import httpx
 from pydantic import BaseModel, ValidationError
 
-from hub.brain.ollama import KEEP_ALIVE, OPTIONS
+from hub.brain.ollama import KEEP_ALIVE, OPTIONS, ollama_client
 
 logger = logging.getLogger("nexus.hub.readers")
 Shape = TypeVar("Shape", bound=BaseModel)
@@ -40,9 +40,7 @@ class JsonModel:
         self.model, self.stays = model, stays
         # The same context size as the brain's: with another one Ollama would load it again.
         self.options = {**OPTIONS, "num_predict": 600}
-        self._client = httpx.AsyncClient(
-            base_url=url, timeout=httpx.Timeout(timeout, connect=3), transport=transport
-        )
+        self._client = ollama_client(url, timeout, transport)
 
     async def _chat(self, messages: list[dict[str, Any]], **more: Any) -> dict[str, Any]:
         body = {
