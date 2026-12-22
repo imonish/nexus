@@ -217,7 +217,7 @@ def audit_log(
     ] = None,
     brief: Annotated[
         bool,
-        Query(description="Leave out connections, and requests that only waited for a yes"),
+        Query(description="Only what was done: no connections, questions or requests for a yes"),
     ] = False,
 ) -> list[ActionEntry]:
     """The latest audit-log entries, newest first. Nobody can change or delete them here.

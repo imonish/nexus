@@ -29,7 +29,7 @@ logger = logging.getLogger("nexus.hub.store")
 
 PRUNE_EVERY = timedelta(minutes=10)
 # Left out of a brief audit log: they say nothing about what was done on a device.
-NOT_IN_BRIEF = ("agent.connected", "agent.disconnected", "action.requested")
+NOT_IN_BRIEF = ("agent.connected", "agent.disconnected", "action.requested", "assistant.asked")
 
 
 class DeviceExists(Exception):

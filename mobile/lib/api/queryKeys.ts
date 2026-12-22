@@ -6,6 +6,7 @@ import type { BasketRange } from './types';
  */
 export const queryKeys = {
   devices: () => ['devices'] as const,
+  scenes: () => ['scenes'] as const,
   processes: (deviceId: string) => ['devices', deviceId, 'processes'] as const,
   apps: (deviceId: string) => ['devices', deviceId, 'apps'] as const,
   location: (deviceId: string) => ['devices', deviceId, 'location'] as const,

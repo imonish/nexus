@@ -2,11 +2,13 @@
 // (never in the URL, which can end up in logs). Tested in __tests__/hubClient.test.ts.
 
 import type {
+  ActionEntry,
   ActionRequest,
   ActionResponse,
   AssistantReply,
   Connection,
   DeviceSummary,
+  HubScene,
   Me,
   PhoneReport,
   ProcessList,
@@ -15,6 +17,7 @@ import type {
 export const DEVICE_HEADER = 'X-Nexus-Device';
 const TIMEOUT_MS = 15_000; // the hub waits up to 10 s for an agent
 const ASSISTANT_TIMEOUT_MS = 75_000; // the first question may wait while the hub loads its models
+const SCENE_TIMEOUT_MS = 60_000; // several commands, one after the other
 
 /** An error the hub answered with ({"detail": "..."}), or a network problem (status 0). */
 export class HubError extends Error {
@@ -125,9 +128,22 @@ export class HubClient {
     );
   }
 
-  /** open_app and ring_phone run at once; kill_process answers needs_confirmation (HTTP 202). */
+  /** The scenes the owner set up on the hub, e.g. "home". */
+  scenes(): Promise<HubScene[]> {
+    return this.request('GET', '/scenes');
+  }
+
+  /** The audit log, newest first, without connections and questions. `before`: older than this. */
+  actions(limit: number, before?: number): Promise<ActionEntry[]> {
+    const older = before === undefined ? '' : `&before=${before}`;
+    return this.request('GET', `/actions?brief=true&limit=${limit}${older}`);
+  }
+
+  /** Only kill_process waits for a yes (HTTP 202, needs_confirmation); the others run at once. */
   requestAction(deviceId: string, action: ActionRequest): Promise<ActionResponse> {
-    return this.request('POST', `/devices/${encodeURIComponent(deviceId)}/actions`, action);
+    const timeoutMs = action.action === 'run_scene' ? SCENE_TIMEOUT_MS : TIMEOUT_MS;
+    const path = `/devices/${encodeURIComponent(deviceId)}/actions`;
+    return this.request('POST', path, action, { timeoutMs });
   }
 
   /** Ask the brain something in words. */

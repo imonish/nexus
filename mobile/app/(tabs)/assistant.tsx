@@ -16,6 +16,7 @@ import { useApi } from '@/lib/hooks/useApi';
 
 /** What the real hub can answer today. */
 const LIVE_SUGGESTIONS = [
+  "I'm home",
   "How's my Legion doing?",
   'Is my phone charging?',
   'What is using the most memory?',

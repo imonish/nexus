@@ -6,14 +6,13 @@ import { colors, spacing, withAlpha } from '@/constants/theme';
 import { isLiveFeature, type HubFeature } from '@/lib/api/client';
 import { selectApiMode, useSession } from '@/lib/store/session';
 
-type ComingFeature = Exclude<HubFeature, 'devices' | 'assistant'>;
+type ComingFeature = Exclude<HubFeature, 'devices' | 'assistant' | 'activity'>;
 
 /** When each feature reaches the real hub, in the 15-day sprint plan. */
 const COMING: Record<ComingFeature, string> = {
   basket: 'Day 11',
   life: 'Day 12',
   reports: 'Day 14',
-  activity: 'Day 9',
 };
 
 /**

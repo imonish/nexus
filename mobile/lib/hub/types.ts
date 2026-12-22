@@ -91,7 +91,25 @@ export interface ProcessList {
 export type ActionRequest =
   | { action: 'kill_process'; pid: number; name: string }
   | { action: 'open_app'; app: string }
-  | { action: 'ring_phone'; seconds: number };
+  | { action: 'ring_phone'; seconds: number }
+  | { action: 'run_scene'; scene: string };
+
+/** GET /scenes (Day 9): a scene set in the hub's .env, and what it does, step by step. */
+export interface HubScene {
+  scene: string;
+  steps: string[];
+}
+
+/** GET /actions: one line of the audit log. The newest has the highest id. */
+export interface ActionEntry {
+  id: number;
+  at: string;
+  actor: string;
+  action: string;
+  device_id: string | null;
+  result: string;
+  detail: string;
+}
 
 export type ActionState = 'needs_confirmation' | 'done' | 'failed' | 'cancelled';
 

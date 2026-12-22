@@ -1,3 +1,4 @@
+import { toAuditPage } from '@/lib/hub/activity';
 import { HubClient, HubError } from '@/lib/hub/client';
 import {
   isSupportedAction,
@@ -76,9 +77,9 @@ async function readFile(uri: string): Promise<Uint8Array<ArrayBuffer>> {
 
 /**
  * The real Nexus hub. Today the hub does devices, the task manager, actions (close app, open
- * app, ring), phone reports and the assistant; those go to it. Basket, notes, routines, reports
- * and the activity log come in later sprint days, so until then they answer from the demo hub
- * (lib/api/mock.ts), and those screens say so (see `isLiveFeature`).
+ * app, ring, scenes), phone reports, the assistant and the activity log; those go to it. Basket,
+ * notes, routines and reports come in later sprint days, so until then they answer from the demo
+ * hub (lib/api/mock.ts), and those screens say so (see `isLiveFeature`).
  */
 export function createRealClient({ hubUrl, deviceId, getToken }: RealClientOptions): ApiClient {
   const demo = createMockClient();
@@ -118,6 +119,11 @@ export function createRealClient({ hubUrl, deviceId, getToken }: RealClientOptio
     getProcesses: (id) =>
       call(async () => (await (await hub()).processes(id)).processes.map(toProcess)),
     getApps: (id) => call(async () => toApps(await summary(id))),
+    getScenes: () =>
+      call(async () => {
+        const scenes = await (await hub()).scenes();
+        return scenes.map(({ scene, steps }) => ({ id: scene, steps }));
+      }),
     createAction: (id, body) =>
       call(async () => {
         const request = toHubAction(body);
@@ -160,7 +166,11 @@ export function createRealClient({ hubUrl, deviceId, getToken }: RealClientOptio
     answerCheckin: (id, answer) => demo.answerCheckin(id, answer),
     getDailyReport: (date) => demo.getDailyReport(date),
     getWeeklyReport: (weekStart) => demo.getWeeklyReport(weekStart),
-    getAuditLog: (params) => demo.getAuditLog(params),
+    getAuditLog: ({ limit = 50, cursor } = {}) =>
+      call(async () => {
+        const before = cursor ? Number(cursor) : undefined;
+        return toAuditPage(await (await hub()).actions(limit, before), limit, deviceId);
+      }),
 
     subscribe: (handlers) => {
       let unsubscribe: (() => void) | null = null;

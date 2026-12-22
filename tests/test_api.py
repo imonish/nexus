@@ -163,6 +163,7 @@ def test_the_audit_log_comes_in_pages(client: TestClient) -> None:
     pair(client, "yoga")
     store = client.app.state.store
     store.log("yoga", "agent.connected", "yoga")
+    store.log("owner", "assistant.asked", None, "ok", "get_status")
     store.log("owner", "action.requested", "yoga", "pending", "Close x.exe (PID 1) on yoga")
     store.log("owner", "action.cancelled", "yoga", "cancelled", "Close x.exe (PID 1) on yoga")
 
@@ -170,6 +171,7 @@ def test_the_audit_log_comes_in_pages(client: TestClient) -> None:
     assert [e["action"] for e in everything] == [
         "action.cancelled",
         "action.requested",
+        "assistant.asked",
         "agent.connected",
         "device.registered",
     ]

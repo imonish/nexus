@@ -4,10 +4,8 @@ import {
   Activity,
   BarChart3,
   Bell,
-  CircleCheck,
   Database,
   KeyRound,
-  CircleX,
   Info,
   LogOut,
   MapPin,
@@ -21,9 +19,9 @@ import { Fragment, useState } from 'react';
 import { router } from 'expo-router';
 import { ActivityIndicator, StyleSheet, Switch, View } from 'react-native';
 
+import { ActivityRow } from '@/components/ActivityRow';
 import { AppearancePicker } from '@/components/AppearancePicker';
 import { ConnectionPill } from '@/components/ConnectionPill';
-import { DemoDataNote } from '@/components/DemoDataNote';
 import { ChangePinSheet } from '@/components/settings/ChangePinSheet';
 import { ListRow, RowDivider } from '@/components/ListRow';
 import { QueryView } from '@/components/QueryView';
@@ -153,7 +151,7 @@ export default function MoreScreen() {
         />
       </GlassCard>
 
-      <SectionHeader title="Recent activity" right={<DemoDataNote feature="activity" />} />
+      <SectionHeader title="Recent activity" />
       <QueryView
         query={recent}
         errorTitle="Couldn't load activity"
@@ -171,12 +169,7 @@ export default function MoreScreen() {
             {page.items.map((entry, index) => (
               <Fragment key={entry.id}>
                 {index > 0 ? <RowDivider /> : null}
-                <ListRow
-                  icon={entry.status === 'failed' ? CircleX : CircleCheck}
-                  iconTone={entry.status === 'failed' ? 'danger' : 'accent'}
-                  title={entry.action}
-                  subtitle={`${entry.device_name} · ${entry.by} · ${timeAgo(entry.at, now)}`}
-                />
+                <ActivityRow entry={entry} when={timeAgo(entry.at, now)} />
               </Fragment>
             ))}
           </GlassCard>
@@ -243,7 +236,7 @@ export default function MoreScreen() {
           icon={KeyRound}
           iconTone="accent"
           title="Change PIN"
-          subtitle="Needed for scenes, closing apps, lock and shut down"
+          subtitle="Needed for closing apps, lock and shut down"
           onPress={() => setChangePinOpen(true)}
         />
         <RowDivider />
