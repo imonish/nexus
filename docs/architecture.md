@@ -25,7 +25,8 @@ flowchart TB
         subgraph servers["MCP servers"]
             device["device"]
             music["music<br/>Spotify, optional"]
-            later["Sprint 3: notes, receipt,<br/>vision, routine<br/>models load on demand"]
+            notes["notes"]
+            readers["receipt, vision<br/>only in the nightly batch"]
         end
     end
 
@@ -116,11 +117,18 @@ only do harmless things, so it needs no PIN ([ADR-014](decisions.md)).
 receipts, summarising the day) goes into a "basket" instead of running immediately. A nightly
 job empties the basket one model at a time while the laptop is idle. This keeps the GPU free
 during the day and never needs two large models in VRAM together. Since Day 11 the queue exists
-(`hub/basket/`): photos are files, their status is a table ([ADR-017](decisions.md)); the nightly job follows on Day 13.
+(`hub/basket/`): photos are files, their status is a table ([ADR-017](decisions.md)). Since Day 13 the nightly job
+(`hub/nightly/`) reads them with the `receipt` and `vision` servers, one model at a time ([ADR-020](decisions.md)).
 
 **Notes (`hub/basket/notes.py`).** Typed or spoken notes live in SQLite. ChromaDB keeps an embedding of each one, so
 "car repair" finds "service the bike", and the assistant can answer from them
 ([ADR-018](decisions.md)).
+
+**Routines and check-ins (`hub/life/`).** The hub stores routines, yes/no answers, hours of sleep, and "left home" or
+"reached college". The phone rings and watches the places by itself ([ADR-019](decisions.md)).
+
+**Reports (`hub/reports/`).** Python counts the day and the week; the brain only turns the numbers into a sentence,
+which the hub checks ([ADR-021](decisions.md)).
 
 **Windows agents (`agents/windows/`).** A small Python process on the Legion and the Yoga. It
 keeps one WebSocket open to the hub (`/ws/agent`), signs in with its pairing token, and every

@@ -30,8 +30,8 @@ phone, talk to a local LLM by voice, and track daily life, with all AI running o
 - **Voice commands to a local LLM:** speech is transcribed locally, and a small model decides
   which tool to call through the Model Context Protocol (MCP).
 - **Scenes:** "I'm home" opens my work apps and starts the music, by voice or with one tap.
-- **Life tracker** (Sprint 3): log meals from a photo (vision model + nutrition table) and receipts (OCR),
-  with routines, reminders and daily check-ins.
+- **Life tracker:** receipts (OCR) and meals (vision model + nutrition table) are read from photos at night, one model
+  at a time. Routines with reminders and check-ins, and a daily and weekly report.
 - **Searchable notes:** type or speak a note, find it by meaning, and ask the assistant about it, with local
   retrieval (RAG).
 - **Private by design:** no paid APIs, no cloud AI, data stays on my devices, and devices talk
@@ -188,7 +188,7 @@ agents/windows/   Python laptop agent
 agents/wake/      wake word listener for the Legion (optional)
 mobile/           Expo React Native app (+ Android agent)
 models/           model configs only, never weights
-data/             evaluation test sets
+data/             nutrition table, evaluation test sets
 tests/            pytest tests
 docs/             architecture, decisions, evaluation, security, progress, setup guides
 scripts/          setup and helper scripts

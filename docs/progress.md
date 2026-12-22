@@ -652,3 +652,46 @@ model was never needed.
 - Notes and photos are in the project folder, which OneDrive copies to Microsoft's cloud ([security.md](security.md)).
 
 **Next:** Day 12, routines and check-ins.
+
+## Day 12 (2026-12-23): Routines and check-ins
+
+| Ticket | Title | Status | Notes |
+|--------|-------|--------|-------|
+| NX-1201 | Routine screen: add, edit, delete with times | ✅ Done | Life tab. Saved on the hub, so the reports can use them. |
+| NX-1202 | Local notification for each routine | ✅ Built | The phone rings by itself, without the hub, with Done and Skip. **To try on the phone.** |
+| NX-1203 | Yes/no check-ins saved to the hub | ✅ Done | One answer per routine and day; it can be changed. |
+| NX-1204 | Geofence: log leaving home and reaching college | ✅ Built | Off until you turn it on in Life. The places stay on the phone. **To try on the phone.** |
+
+- **Bug found on review:** Android forgets the two circles after a phone restart, and the code that starts them
+  again was never called. Fixed and tested. Unpairing now stops the watching too.
+
+## Day 13 (2026-12-23): Vision, OCR and nightly batch
+
+| Ticket | Title | Status | Notes |
+|--------|-------|--------|-------|
+| NX-1301 | Receipt server: PaddleOCR, then the LLM to JSON | ✅ Done | Amount, date, shop and category. |
+| NX-1302 | Vision server: meal photo to foods and portions | 🟡 Built, not proven | The model answers in 0.9 s, but it has not seen a real meal photo yet (see NX-1404). |
+| NX-1303 | Calorie range from an Indian nutrition table | ✅ Done | 96 foods. The values are approximate ([data/README.md](../data/README.md)). |
+| NX-1304 | Nightly batch: load each model once, process, unload | ✅ Done | At 02:00, or **Read now** in the Basket tab. |
+| NX-1305 | Record peak VRAM and load times | ✅ Done | In the table `batch_runs`; numbers in [evaluation.md](evaluation.md). |
+
+## Day 14 (2026-12-23): Reports and final evaluation
+
+| Ticket | Title | Status | Notes |
+|--------|-------|--------|-------|
+| NX-1401 | Daily summary by the brain | ✅ Done | The hub counts, the brain only writes the sentence, and the hub checks it. |
+| NX-1402 | Weekly report: sleep, meals, gym, spending | ✅ Done | Sleep is typed in (Life → Sleep last night). |
+| NX-1403 | Evaluate 20 receipts: % of fields right | ✅ Done | **77 of 80 fields (96%)**, on receipts we made ourselves. |
+| NX-1404 | Evaluate 20 meal photos: calorie error | ⏳ Waiting | Scoring and a list of 20 free photos are ready. The photos need the owner's OK to download. |
+
+### Verified (Days 12 to 14)
+
+- `pytest`: 415 passed. App: 80 jest tests. `ruff`, `tsc` and ESLint are clean.
+- In the browser version, on a test hub: add a routine, answer a check-in, type in sleep, read the weekly report,
+  and "Read now" turned a receipt photo into "Paradise Family Restaurant, ₹881".
+- The whole test suite takes 26 s instead of 139 s: every test loaded the https certificates (0.3 s each time) for
+  a connection to the own computer that never uses https.
+- The "Demo data" labels are gone: every screen shows real data now.
+- **Not yet on the phone:** reminders, the home and college log, and photos from the camera.
+
+**Next:** try it on the phone, NX-1404, then Day 15 (launch).

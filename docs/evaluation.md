@@ -1,7 +1,7 @@
 # Evaluation: how good is the assistant?
 
 Measured on 2026-12-22 and 23 on the Legion (RTX 3060 Laptop, 6 GB) with `qwen2.5:3b` (NX-804, NX-1001 to
-NX-1003, NX-1103).
+NX-1003, NX-1103, NX-1305, NX-1401, NX-1403).
 
 | Question | Answer |
 |---|---|
@@ -10,6 +10,8 @@ NX-1003, NX-1103).
 | How fast does it think? | **0.30 s** in the middle, 1.2 s at worst |
 | How long does a spoken question take? | **3.3 s** in the middle, 4.4 s at worst, from sound to spoken answer |
 | Does note search find the right note? | **12 of 12** questions, the right note first |
+| Does it read receipts correctly? | **77 of 80** fields (96%), on 20 receipts it had never seen. *We made them ourselves* |
+| Does it read meals correctly? | *Not measured yet* (NX-1404) |
 | How well does it hear? | 12 of 12 sentences word for word (a computer voice, no noise) |
 
 ## How we test the brain
@@ -141,6 +143,45 @@ A search takes about 0.3 s, and 0.6 s when the model has to load first.
 - **From the phone, the network comes on top.** Usually it is hardly noticeable (0.04 s there and back).
   On a slow moment of mobile data, a 3-second recording once needed 6 s to arrive.
 
+## Receipts (NX-1403)
+
+20 receipts from made-up shops, drawn by `scripts/make_receipts.py` with paper noise, blur and a slight turn. The rules
+were tuned on 20 *other* receipts, from other shops, so these were new to the hub.
+
+| Field | Right |
+|---|---|
+| Amount | 20 of 20 |
+| Date | 20 of 20 |
+| Shop | 20 of 20 |
+| Category | 17 of 20 |
+| **All fields** | **77 of 80 (96%)** |
+| All four right on one receipt | 17 of 20 |
+
+- The three mistakes are all categories, and all "Shopping" (twice called Groceries, once Bills).
+- On the practice receipts it was 91% before the fixes: the model took the cash or the change for the total.
+- **Real, crumpled receipts will score lower.** To test your own, put them with an `answers.json` in a folder that git
+  ignores: `eval_receipts.py --folder <folder>`.
+
+## The nightly batch: time and GPU memory (NX-1305)
+
+Five photos on the Legion, 45.5 s in all. The hub measures this in every batch.
+
+| Step | Load | Read | Unload | Most GPU memory in use |
+|---|---|---|---|---|
+| 2 receipts (OCR on the CPU, then the brain) | 9.2 s | 23.4 s | 0.7 s | 2.9 GB |
+| 3 meals (`qwen2.5vl:3b`) | 5.6 s | 2.6 s | 3.7 s, with the brain back | **4.8 GB** of 6 |
+
+## Daily and weekly summaries (NX-1401)
+
+23 made-up days and weeks: **22 sentences** from the brain passed the check (every number is one we gave it, no praise
+or blame), 0.6 s each. The other one was replaced by the hub's own plain sentence.
+
+## Meals (NX-1404): not measured yet
+
+`scripts/eval_meals.py` compares the foods and the calories with what a person saw in the photo. It needs 20 real
+photos. `data/eval/meals/sources.json` lists 20 free ones from Wikimedia Commons, and
+`scripts/get_meal_photos.py` downloads them.
+
 ## Which model?
 
 | Model | Size on the GPU | Result |
@@ -156,3 +197,4 @@ Worth trying next: `granite4.2:3b` and `qwen3.5:2b-q4_K_M`, both small and newer
 - We wrote the questions ourselves, in English. Another person will say things differently.
 - The voice was a computer's, in silence. A real voice with a fan or music behind it is harder.
 - One question at a time: the assistant does not remember the question before.
+- The receipts were drawn by a program. Real ones are crumpled, faded and badly lit.

@@ -33,8 +33,9 @@ time, up to an hour. The PIN is kept as a salted hash and never leaves the phone
 **Voice.** The app records only while you hold the mic, or until you tap Stop in a voice note. The sound goes to your own hub, which turns it
 into text and forgets it.
 
-**Privacy.** Location is "while using the app" only. The owner's design asked for "Allow all the
-time"; that was removed on purpose, so a background report has battery but no place.
+**Privacy.** Location is "while using the app", unless you turn on the home and college log in Life: Android needs
+"Allow all the time" for that. The two places stay on the phone; the hub only hears "left home" and the time. The
+background report still sends a place only if you share your location.
 
 ## Files
 
@@ -155,6 +156,16 @@ The hub and the agent run on the Legion, Tailscale is on, and the media volume i
 2. **+ → Note → Speak it instead.** Say a sentence, tap **Stop and save**. The message shows what was heard.
 3. Search for it with _other_ words, for example "motorcycle" for a note about your bike.
 4. **Assistant:** "Save a note: ...", then "What did I note about ...?"
+
+## Try Days 12 to 14 on the phone (checklist)
+
+1. **Life → +:** add a routine two minutes from now, close the app and lock the phone. It should ring; tap **Done** on
+   the notification and look in Life whether it is ticked.
+2. **Life → Sleep last night:** type in your hours.
+3. **Life → Places:** at home, tap **I'm here now** next to Home, then turn on **Log leaving and arriving**. Android
+   opens its settings: choose **Allow all the time**. At college, do the same for College. The next time you leave home, "Left home" appears.
+4. **Basket → + → Receipt**, then a meal photo, then **Read now**. After about a minute both show what was read.
+5. **Life → Weekly report.**
 
 ## First setup on the phone (owner checklist, NX-503)
 

@@ -803,3 +803,72 @@ one big model fits on the GPU.
   for this and keeps working with many more.
 - 0.55 comes from 20 questions. It still lets some near misses through ("my dentist appointment" finds the job
   interview), so the assistant is told to answer only from what the notes say.
+
+## ADR-019: Routines ring on the phone; places never leave it
+
+**Date:** 2026-12-23 (Day 12, NX-1201 to NX-1204)
+**Status:** Accepted
+
+### Decision
+
+- **The phone plans the reminders itself** (local notifications). The hub only stores the routines.
+- **A check-in is stored only when it is answered.** "Not answered" is worked out, never saved.
+- **An answer keeps the routine's name,** so last week's report is still right after a routine is deleted.
+- **Home and college are saved only on the phone.** Android watches two circles of 200 m, and the hub hears "left
+  home at 08:40", never where home is. This is off until the owner turns it on, and entries are deleted after 90 days.
+
+### Why
+
+1. A reminder must ring when the laptop is off or the phone has no internet.
+2. Android's own geofence uses far less battery than asking for the position all the time.
+3. Where somebody lives is the most private thing here, and the hub does not need it.
+
+### Trade-offs we accept
+
+- It needs the "Allow all the time" location permission, which Nexus avoided until now.
+- Android can report a crossing a few minutes late.
+
+## ADR-020: Photos are read at night, one model at a time
+
+**Date:** 2026-12-23 (Day 13, NX-1301 to NX-1305)
+**Status:** Accepted
+
+### Decision
+
+- **One batch at 02:00** (`NIGHTLY_AT`), or when the owner taps "Read now": first all receipts, then the brain
+  leaves the GPU, then all meals, then the brain comes back.
+- **PaddleOCR runs in its own process,** which ends after the batch.
+- **For the total of a receipt, printed "Total" lines decide.** The model only chooses between numbers that are
+  really on the paper.
+- **Calories are a range,** from our own table, not from the model.
+
+### Why
+
+1. The meal model and the brain do not fit into 6 GB together. Loading each once for all photos costs 9 s a night
+   instead of 9 s for every photo.
+2. A process that ends gives all its memory back. Inside the hub, PaddleOCR would keep its memory all day.
+3. The model took "Cash" or "Change" for the total. Rules are better at that, and the model is better at names.
+4. A photo does not show how much oil is in a curry. One exact number would be a lie.
+
+### Trade-offs we accept
+
+- A photo is read hours later, unless you ask for it. During a batch the assistant answers slowly.
+- The nutrition table is approximate (see `data/README.md`).
+
+## ADR-021: The hub counts, the brain only writes
+
+**Date:** 2026-12-23 (Day 14, NX-1401, NX-1402)
+**Status:** Accepted
+
+### Decision
+
+- **Python adds up the day and the week.** The brain gets finished facts ("slept 7.5 hours") and writes one or two
+  sentences.
+- **Every sentence is checked.** Each number must be one we gave it, and it may not judge ("great job", "too
+  much"). If the check fails, the hub writes a plain sentence itself.
+- A finished summary is stored, and written again only when the facts change.
+
+### Why
+
+1. A 3B model adds up badly and likes to praise. Both are worse than a dry sentence.
+2. The check makes a wrong number impossible to miss, so the report can be trusted.

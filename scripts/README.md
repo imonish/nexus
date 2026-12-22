@@ -13,8 +13,12 @@ Setup and helper scripts. Run them from the repo root.
   with `PAIRING_SECRET`. Add `--watch` to redraw it every 5 seconds until Ctrl+C.
 - `spotify_login.py`: sign Nexus in to Spotify (optional). Without a client id it explains, step by
   step, how to get one.
-- `eval_assistant.py`: score the brain on the 126 questions in `data/eval/`, on made-up devices. About
+- `eval_assistant.py`: score the brain on the 142 questions in `data/eval/`, on made-up devices. About
   half a minute; `--all` shows every answer, `--model <name>` compares another model.
+- `make_receipts.py`: draw the test receipts (`--practice` draws the ones used for tuning).
+- `eval_receipts.py`: score receipt reading, about two minutes. `--folder` tests your own receipts.
+- `get_meal_photos.py`: download the 20 free meal photos for `eval_meals.py` (about 6 MB, from Wikimedia Commons).
+- `eval_meals.py`: score meal reading: foods found, and how far off the calories are.
 - `measure_voice.py`: time a spoken question step by step on the running hub (about a minute).
 - `check_ollama.py`: send a test prompt to the brain model and time the reply.
 - `download_models.py`: download every AI model (see `docs/models.md`). Safe to re-run.

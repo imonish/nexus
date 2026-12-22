@@ -7,9 +7,9 @@ Tool servers the brain can call through the Model Context Protocol (MCP). One fo
 | `device` | `get_status`, `list_processes`, `open_app`, `close_app` (only proposes), `run_scene` | 2 |
 | `music` | `play_music`, `pause_music`, `find_songs` (Spotify, optional) | 2 |
 | `notes` | `save_note`, `search_notes` (by meaning, ChromaDB) | 3 |
-| `receipt` (Day 13) | Read receipts with PaddleOCR | 3 |
-| `vision` (Day 13) | Describe meals with a small vision-language model | 3 |
-| `routine` | Routines, reminders and check-ins | 3 |
+| `receipt` | `read_receipt` (PaddleOCR, then the brain); only for the nightly batch | 3 |
+| `vision` | `describe_meal` (small vision model); only for the nightly batch | 3 |
+| `routine` | Not built: routines work in the app, the assistant cannot change them yet | later |
 
 How they work ([ADR-011](../docs/decisions.md)):
 

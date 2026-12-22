@@ -95,6 +95,8 @@ What this means for Nexus:
   (~1 GB) is more than 6 GB. Ollama handles it safely by swapping, but the next command
   waits ~3 s for the brain to reload. Running photos in the **nightly batch** (already the
   plan for Sprint 3) means the swap happens once a night, not after every photo.
+- **Measured in the real batch (Day 13):** at most 4.8 GB in use with the meal model, 2.9 GB with receipts
+  ([evaluation.md](evaluation.md)).
 - **If a photo ever needs an answer during the day,** `moondream` fits next to the brain.
   Its answers are weaker and it has a quirk (below), so it stays the backup.
 - **Another brain replaces this one; the two never run side by side.** Together they would leave
