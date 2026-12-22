@@ -609,3 +609,12 @@ model was never needed.
 - From before: GitHub (NX-101), Tailscale on the Yoga (NX-104), the agent on the Yoga (NX-405).
 
 **Next:** Sprint 3, Day 11: the basket and notes search.
+
+## Sprint 3 plan (from the owner's board, 2026-12-22)
+
+| Day | Tickets |
+|-----|---------|
+| 11 Basket and notes memory | NX-1101 basket upload with a type tag (P0) · NX-1102 notes MCP server: save_note, search_notes (P0) · NX-1103 ChromaDB note search, RAG (P0) · NX-1104 voice note saved as text (P1) |
+| 12 Routines and check-ins | NX-1201 routine screen: add, edit, delete with times (P0) · NX-1202 local notifications for each routine (P0) · NX-1203 yes/no check-ins saved to the hub (P0) · NX-1204 geofence: log leaving home and reaching college (P1) |
+| 13 Vision, OCR and nightly batch | NX-1301 receipt server: PaddleOCR, then the LLM to JSON (amount, merchant, date) (P0) · NX-1302 vision server: meal photo to foods and portions (P0) · NX-1303 calorie range from an Indian nutrition table (P1) · NX-1304 nightly batch: load each model once, process the basket, unload (P0) · NX-1305 record peak VRAM and load times (P1) |
+| 14 Reports and final evaluation | NX-1401 daily summary by the brain (P0) · NX-1402 weekly report: sleep, meals, gym, spending (P1) · NX-1403 evaluate 20 receipts: % of fields right (P0) · NX-1404 evaluate 20 meal photos: calorie error (P1) |
