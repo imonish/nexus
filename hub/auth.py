@@ -14,11 +14,13 @@ What each may do:
 - a "laptop" device: only send its own status on /ws/agent.
 """
 
+import asyncio
+import contextlib
 import logging
 from dataclasses import dataclass
 from typing import Annotated
 
-from fastapi import Depends, HTTPException, Request, status
+from fastapi import Depends, HTTPException, Request, WebSocket, status
 from fastapi.security import APIKeyHeader, HTTPAuthorizationCredentials, HTTPBearer
 from starlette.requests import HTTPConnection
 
@@ -28,6 +30,7 @@ from hub.security import is_owner_key
 logger = logging.getLogger("nexus.hub.auth")
 
 OWNER = "owner"
+RECHECK_SECONDS = 10.0
 
 
 @dataclass(frozen=True)
@@ -69,6 +72,26 @@ def identify(connection: HTTPConnection) -> Caller | None:
         return None
     device = state.store.authenticate(device_id, token)
     return Caller(device.id, device.kind) if device else None
+
+
+async def close_when_revoked(websocket: WebSocket, caller: Caller) -> None:
+    """Runs beside an open WebSocket and closes it once its token stops working.
+
+    A token is checked when the connection opens, and that connection can stay open for days.
+    Without this, a phone that was removed (or got a new token with pair_device.py) would keep
+    receiving live data until it reconnects (found in the Day 9 security review)."""
+    while True:
+        await asyncio.sleep(RECHECK_SECONDS)
+        try:
+            still = await asyncio.to_thread(identify, websocket)
+        except Exception:  # a database hiccup is no reason to cut anyone off
+            logger.exception("Could not check the token of %s again", caller.name)
+            continue
+        if still != caller:
+            logger.warning("Closing a connection of %s: its token was cancelled", caller.name)
+            with contextlib.suppress(RuntimeError):  # it may be closing already
+                await websocket.close(code=status.WS_1008_POLICY_VIOLATION)
+            return
 
 
 # These two only describe the headers for Swagger, so /docs shows an "Authorize" button.

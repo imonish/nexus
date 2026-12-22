@@ -2,10 +2,8 @@
 
 from pathlib import Path
 
-from fastapi.testclient import TestClient
-
 from hub.main import create_app
-from tests.helpers import hub_settings
+from tests.helpers import hub_client, hub_settings
 
 PREVIEW = "http://localhost:8081"
 PREFLIGHT = {
@@ -16,7 +14,7 @@ PREFLIGHT = {
 
 
 def test_no_browser_page_is_allowed_by_default(tmp_path: Path) -> None:
-    with TestClient(create_app(hub_settings(tmp_path))) as client:
+    with hub_client(create_app(hub_settings(tmp_path))) as client:
         response = client.options("/devices", headers=PREFLIGHT)
 
     assert "access-control-allow-origin" not in response.headers
@@ -24,7 +22,7 @@ def test_no_browser_page_is_allowed_by_default(tmp_path: Path) -> None:
 
 def test_the_expo_web_preview_can_be_allowed(tmp_path: Path) -> None:
     settings = hub_settings(tmp_path, cors_origins=f"{PREVIEW}, http://127.0.0.1:8081")
-    with TestClient(create_app(settings)) as client:
+    with hub_client(create_app(settings)) as client:
         allowed = client.options("/devices", headers=PREFLIGHT)
         other = client.options("/devices", headers={**PREFLIGHT, "Origin": "http://evil.test"})
 

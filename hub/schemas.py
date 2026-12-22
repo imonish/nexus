@@ -6,14 +6,28 @@ These are what the phone app (Day 5) will read. The messages agents send are in 
 from datetime import datetime
 from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, Field, StringConstraints
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
 
-from hub.protocol import DEVICE_ID_PATTERN, AppName, DeviceReport, ProcessInfo
+from hub.protocol import (
+    DEVICE_ID_PATTERN,
+    RESERVED_DEVICE_IDS,
+    AppName,
+    DeviceReport,
+    ProcessInfo,
+)
 
 # "laptop" runs an agent; "phone" (the Nexus app on the Android phone, Day 6) reports itself
 # and is also a remote control; "app" is only a remote control (e.g. the app in a browser).
 DeviceKind = Literal["laptop", "phone", "app"]
 DeviceId = Annotated[str, StringConstraints(pattern=DEVICE_ID_PATTERN)]
+MAX_QUESTION = 1000  # characters in one question to the assistant
+
+
+class RequestBody(BaseModel):
+    """What callers send. A field we do not know is refused instead of ignored, so a typo like
+    "replce" is noticed, and nobody can slip something past the checks (NX-904)."""
+
+    model_config = ConfigDict(extra="forbid")
 
 
 class ErrorResponse(BaseModel):
@@ -22,11 +36,18 @@ class ErrorResponse(BaseModel):
     detail: str = Field(examples=["No device called 'yoga'"])
 
 
-class RegisterRequest(BaseModel):
+class RegisterRequest(RequestBody):
     device_id: DeviceId = Field(examples=["yoga"])
     kind: DeviceKind = "laptop"
     # true gives an already paired device a new token; its old token stops working.
     replace: bool = False
+
+    @field_validator("device_id")
+    @classmethod
+    def _not_reserved(cls, value: str) -> str:
+        if value in RESERVED_DEVICE_IDS:
+            raise ValueError(f"{value!r} is reserved, choose another name")
+        return value
 
 
 class RegisterResponse(BaseModel):
@@ -77,6 +98,7 @@ class StatusPoint(BaseModel):
 class ActionEntry(BaseModel):
     """One line of the audit log."""
 
+    id: int  # the newest has the highest; ask for older ones with `before`
     at: datetime
     actor: str
     action: str
@@ -94,7 +116,7 @@ class ProcessList(BaseModel):
     processes: list[ProcessInfo]
 
 
-class KillProcessRequest(BaseModel):
+class KillProcessRequest(RequestBody):
     """Close a process. Risky: it waits for a confirmation, then the agent ends it at once
     (unsaved work in it is lost)."""
 
@@ -109,14 +131,27 @@ class KillProcessRequest(BaseModel):
     )
 
 
-class OpenAppRequest(BaseModel):
+class OpenAppRequest(RequestBody):
     """Open an app from the laptop's AGENT_APPS list. Not risky: it runs at once."""
 
     action: Literal["open_app"]
     app: AppName = Field(examples=["notepad"])
 
 
-class RingPhoneRequest(BaseModel):
+class RunSceneRequest(RequestBody):
+    """Run a scene from SCENES, e.g. "home" (NX-901). It only opens allowed apps and plays or
+    pauses music, so it runs at once. `done` means every step worked."""
+
+    action: Literal["run_scene"]
+    scene: AppName = Field(examples=["home"])
+
+
+class SceneInfo(BaseModel):
+    scene: str = Field(examples=["home"])
+    steps: list[str] = Field(examples=[["Open vscode", "Open chrome", "Play music"]])
+
+
+class RingPhoneRequest(RequestBody):
     """Make a phone play a loud alarm and vibrate (NX-603). Phones only; runs at once."""
 
     action: Literal["ring_phone"]
@@ -124,7 +159,8 @@ class RingPhoneRequest(BaseModel):
 
 
 ActionRequest = Annotated[
-    KillProcessRequest | OpenAppRequest | RingPhoneRequest, Field(discriminator="action")
+    KillProcessRequest | OpenAppRequest | RunSceneRequest | RingPhoneRequest,
+    Field(discriminator="action"),
 ]
 
 ActionState = Literal["needs_confirmation", "done", "failed", "cancelled"]
@@ -144,8 +180,13 @@ class ActionResponse(BaseModel):
 # ---- the assistant (Day 7) -----------------------------------------------------------
 
 
-class AssistantRequest(BaseModel):
-    text: str = Field(min_length=1, max_length=1000, examples=["How is my Legion doing?"])
+Question = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=MAX_QUESTION)
+]
+
+
+class AssistantRequest(RequestBody):
+    text: Question = Field(examples=["How is my Legion doing?"])
 
 
 class ToolCallEntry(BaseModel):

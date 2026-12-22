@@ -10,13 +10,13 @@ from fastapi.testclient import TestClient
 from hub.main import create_app
 from hub.protocol import BatteryStatus, ProcessInfo, StatusReport, SystemStatus
 from hub.store import Store
-from tests.helpers import hub_settings
+from tests.helpers import hub_client, hub_settings
 
 
 @pytest.fixture
 def client(tmp_path: Path) -> Iterator[TestClient]:
     """A running hub (lifespan included, so its tables exist) on its own SQLite file."""
-    with TestClient(create_app(hub_settings(tmp_path))) as test_client:
+    with hub_client(create_app(hub_settings(tmp_path))) as test_client:
         yield test_client
 
 

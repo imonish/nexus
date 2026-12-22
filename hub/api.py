@@ -42,9 +42,9 @@ def errors(*codes: int) -> dict[int | str, dict[str, Any]]:
         404: "No such device, or no report yet",
         409: "That device is already paired",
         410: "The confirmation expired; ask again",
-        411: "The request does not say how big it is",
         413: "The recording is too long",
         422: "Nothing was understood",
+        429: "Too many requests from this address; wait as long as Retry-After says",
         502: "The agent (or the brain) could not do it",
         503: "The device is offline, or voice does not work on this hub",
         504: "The agent did not answer in time",
@@ -210,12 +210,24 @@ async def remove_device(
 )
 def audit_log(
     request: Request,
-    _owner: Annotated[Caller, Depends(require_owner)],
+    _caller: Annotated[Caller, Depends(require_reader)],
     limit: Annotated[int, Query(ge=1, le=500, description="How many entries")] = 50,
+    before: Annotated[
+        int | None, Query(ge=1, description="Only entries older than this id")
+    ] = None,
+    brief: Annotated[
+        bool,
+        Query(description="Leave out connections, and requests that only waited for a yes"),
+    ] = False,
 ) -> list[ActionEntry]:
-    """The latest audit-log entries, newest first."""
+    """The latest audit-log entries, newest first. Nobody can change or delete them here.
+
+    Since Day 9 the owner's app may read them too: whoever may control the devices should be
+    able to see what was done with them. A laptop may not.
+    """
     return [
         ActionEntry(
+            id=entry.id,
             at=as_utc(entry.at),
             actor=entry.actor,
             action=entry.action,
@@ -223,5 +235,5 @@ def audit_log(
             result=entry.result,
             detail=entry.detail,
         )
-        for entry in request.app.state.store.actions(limit)
+        for entry in request.app.state.store.actions(limit, before, brief)
     ]

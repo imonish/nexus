@@ -26,7 +26,7 @@ from fastapi import (
 from pydantic import ValidationError
 from starlette.datastructures import State
 
-from hub.auth import Caller, client_address, current_caller, identify
+from hub.auth import Caller, client_address, close_when_revoked, current_caller, identify
 from hub.database import utc_now
 from hub.protocol import (
     AGENT_MESSAGE_ADAPTER,
@@ -97,6 +97,7 @@ async def agent_socket(websocket: WebSocket) -> None:
     await asyncio.to_thread(
         state.store.log, device_id, "agent.connected", device_id, detail=f"from {address}"
     )
+    watcher = asyncio.create_task(close_when_revoked(websocket, caller))
     try:
         while True:
             message = await websocket.receive_text()
@@ -122,6 +123,7 @@ async def agent_socket(websocket: WebSocket) -> None:
     except (WebSocketDisconnect, RuntimeError):  # RuntimeError: the hub closed it already
         pass
     finally:
+        watcher.cancel()
         state.commands.detach(device_id, websocket)
         if state.presence.disconnected(device_id, websocket):
             state.feed.publish(LivePresence(device_id=device_id, online=False, at=utc_now()))

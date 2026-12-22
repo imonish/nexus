@@ -1,134 +1,81 @@
-"""Task manager and remote actions (NX-401 to NX-404).
+"""Remote actions: the one way to do something on a device (NX-401 to NX-404, NX-901).
 
-- NX-401  GET  /devices/{id}/processes        asks the agent for every running process.
-- NX-402  POST /devices/{id}/actions          close a process, or open an allowed app;
-          since Day 6 (NX-603) also ring a phone.
-- NX-403  Risky actions (closing a process) are not run straight away. The hub answers 202
-          with an action id; the same caller must confirm it within ACTION_CONFIRM_SECONDS:
-          POST /actions/{action_id}/confirm  (or  .../cancel).
-- NX-404  Every request, refusal, confirmation, cancellation, expiry and result goes into
-          the audit log, and is pushed to apps on /ws/live.
+- Risky actions (closing a process) are not run straight away: the hub answers with an action
+  id, and the same caller must confirm it within ACTION_CONFIRM_SECONDS (NX-403).
+- Every request, refusal, confirmation, cancellation, expiry and result goes into the audit
+  log, and is pushed to apps on /ws/live (NX-404).
+- A scene (NX-901) is several steps in a row: open allowed apps, play or pause music.
 
-Waiting confirmations live in memory on purpose: after a hub restart nothing old can be
-confirmed by mistake.
+The REST routes (hub/actions_api.py) and the assistant's tools (hub/brain/devices.py) both
+call submit_action(), so nobody has a shorter way around the checks.
 """
 
 import asyncio
 import logging
 import secrets
-from dataclasses import dataclass
-from datetime import datetime, timedelta
-from typing import Annotated, Literal
+from datetime import datetime
 
-from fastapi import APIRouter, Depends, HTTPException, Path, Query, Request, Response, status
+from fastapi import HTTPException, status
 from starlette.datastructures import State
 
-from hub.api import PathDeviceId, errors, not_found
-from hub.auth import Caller, require_controller, require_reader
+from hub.api import not_found
+from hub.auth import Caller
 from hub.commands import AgentOffline, AgentTimeout, Command, new_command_id
 from hub.database import Device, utc_now
 from hub.protocol import (
     PROTECTED_PROCESSES,
+    CommandResult,
     KillProcessCommand,
     ListProcessesCommand,
     OpenAppCommand,
     ProcessInfo,
     RingCommand,
 )
+from hub.scenes import SceneStep, in_words
 from hub.schemas import (
     ActionRequest,
     ActionResponse,
     ActionState,
     KillProcessRequest,
     LiveAction,
-    OpenAppRequest,
-    ProcessList,
     RingPhoneRequest,
+    RunSceneRequest,
 )
+from hub.spotify import SpotifyError
 
 logger = logging.getLogger("nexus.hub.actions")
-router = APIRouter()
 
-RISKY_ACTIONS = frozenset({"kill_process"})  # Day 9 adds shutdown, restart and delete
+RISKY_ACTIONS = frozenset({"kill_process"})  # shutdown, restart and delete will join it
 # Which kind of device each action is for: a phone has no processes, a laptop cannot ring.
-KIND_OF_ACTION = {"kill_process": "laptop", "open_app": "laptop", "ring_phone": "phone"}
-
-AnyAction = KillProcessRequest | OpenAppRequest | RingPhoneRequest
-
-ActionId = Annotated[str, Path(pattern=r"^[A-Za-z0-9_-]{1,64}$")]
-SortKey = Literal["cpu", "memory", "name"]
-
-
-@dataclass(frozen=True)
-class PendingAction:
-    id: str
-    device_id: str
-    requested_by: str
-    request: AnyAction
-    summary: str
-    expires_at: datetime
+KIND_OF_ACTION = {
+    "kill_process": "laptop",
+    "open_app": "laptop",
+    "run_scene": "laptop",
+    "ring_phone": "phone",
+}
+MUSIC_APP = "spotify"  # opened instead when the hub itself cannot start the music
 
 
-class PendingActions:
-    """Risky actions waiting for their confirmation."""
-
-    def __init__(self, ttl: timedelta) -> None:
-        self.ttl = ttl
-        self._items: dict[str, PendingAction] = {}
-
-    def add(
-        self,
-        device_id: str,
-        requested_by: str,
-        request: AnyAction,
-        summary: str,
-        now: datetime,
-    ) -> PendingAction:
-        # Random and long, so an action id cannot be guessed.
-        pending = PendingAction(
-            secrets.token_urlsafe(16), device_id, requested_by, request, summary, now + self.ttl
-        )
-        self._items[pending.id] = pending
-        return pending
-
-    def get(self, action_id: str) -> PendingAction | None:
-        return self._items.get(action_id)
-
-    def remove(self, action_id: str) -> None:
-        self._items.pop(action_id, None)
-
-    def pop_expired(self, now: datetime) -> list[PendingAction]:
-        expired = [item for item in self._items.values() if item.expires_at <= now]
-        for item in expired:
-            del self._items[item.id]
-        return expired
-
-    def __len__(self) -> int:
-        return len(self._items)
-
-
-def summary_of(request: AnyAction, device_id: str) -> str:
+def summary_of(request: ActionRequest, device_id: str) -> str:
     if isinstance(request, KillProcessRequest):
         return f"Close {request.name} (PID {request.pid}) on {device_id}"
     if isinstance(request, RingPhoneRequest):
         return f"Ring {device_id} for {request.seconds} s"
+    if isinstance(request, RunSceneRequest):
+        return f"Run the {request.scene} scene on {device_id}"
     return f"Open {request.app} on {device_id}"
 
 
-def command_for(request: AnyAction) -> Command:
+def command_for(request: ActionRequest) -> Command:
     if isinstance(request, KillProcessRequest):
         return KillProcessCommand(id=new_command_id(), pid=request.pid, name=request.name)
     if isinstance(request, RingPhoneRequest):
         return RingCommand(id=new_command_id(), seconds=request.seconds)
-    return OpenAppCommand(id=new_command_id(), app=request.app)
+    return open_command(request.app)
 
 
-def sort_processes(processes: list[ProcessInfo], key: SortKey) -> list[ProcessInfo]:
-    if key == "name":
-        return sorted(processes, key=lambda p: (p.name.lower(), p.pid))
-    if key == "memory":
-        return sorted(processes, key=lambda p: (p.memory_mb, p.cpu_percent), reverse=True)
-    return sorted(processes, key=lambda p: (p.cpu_percent, p.memory_mb), reverse=True)
+def open_command(app: str) -> OpenAppCommand:
+    return OpenAppCommand(id=new_command_id(), app=app)
 
 
 async def audit(
@@ -142,7 +89,7 @@ def answer(
     by: str,
     action_id: str,
     device_id: str,
-    request: AnyAction,
+    request: ActionRequest,
     summary: str,
     action_state: ActionState,
     message: str = "",
@@ -190,18 +137,64 @@ async def expire_old(state: State) -> None:
         )
 
 
+async def run_step(state: State, device_id: str, step: SceneStep) -> CommandResult:
+    """One step of a scene. Raises AgentOffline or AgentTimeout like any command."""
+    if step.action == "open_app":
+        return await state.commands.send(device_id, open_command(step.value))
+    try:
+        if step.action == "pause_music":
+            message = await state.spotify.pause()
+        else:
+            message = await state.spotify.play(step.value)
+    except SpotifyError as exc:
+        if step.action == "play_music":
+            # Not connected, or Spotify is not open anywhere: open it, if this laptop may.
+            opened = await state.commands.send(device_id, open_command(MUSIC_APP))
+            if opened.ok:
+                return opened
+        return CommandResult(id="music", ok=False, message=str(exc))
+    return CommandResult(id="music", ok=True, message=message)
+
+
+async def run_scene(state: State, device_id: str, scene: str) -> CommandResult:
+    """Every step, one after the other. A step that fails does not stop the others, but then
+    the scene is not "done": the message says what worked and what did not."""
+    opened: list[str] = []
+    said: list[str] = []
+    problems: list[str] = []
+    for step in state.scenes[scene]:
+        result = await run_step(state, device_id, step)
+        if not result.ok:
+            problems.append(f"{step.label}: {result.message}")
+        elif step.action == "open_app":
+            opened.append(step.value)
+        elif result.message.startswith("Opened "):  # the music app instead of the music
+            opened.append(MUSIC_APP)
+            said.append("Press play there to start the music")
+        else:
+            said.append(result.message)
+    parts = [f"Opened {in_words(opened)}"] if opened else []
+    parts += said
+    if problems:
+        parts.append(f"Not done: {'; '.join(problems)}")
+    return CommandResult(id="scene", ok=not problems, message=". ".join(parts))
+
+
 async def execute(
     state: State,
     by: str,
     action_id: str,
     device_id: str,
-    request: AnyAction,
+    request: ActionRequest,
     summary: str,
     confirmed: bool,
 ) -> ActionResponse:
     """Send the action to the agent, wait for its answer, log and report it."""
     try:
-        result = await state.commands.send(device_id, command_for(request))
+        if isinstance(request, RunSceneRequest):
+            result = await run_scene(state, device_id, request.scene)
+        else:
+            result = await state.commands.send(device_id, command_for(request))
         ok, message = result.ok, result.message
     except AgentOffline:
         ok, message = False, f"{device_id} went offline before it answered"
@@ -250,7 +243,7 @@ async def read_processes(state: State, device_id: str) -> list[ProcessInfo]:
 
 
 async def submit_action(
-    state: State, caller: Caller, device_id: str, body: AnyAction
+    state: State, caller: Caller, device_id: str, body: ActionRequest
 ) -> ActionResponse:
     """The one way to ask for an action: every check, the confirmation and the audit log.
 
@@ -273,6 +266,11 @@ async def submit_action(
         raise HTTPException(
             status.HTTP_403_FORBIDDEN, f"Nexus never closes {body.name}: Windows needs it"
         )
+    if isinstance(body, RunSceneRequest) and body.scene not in state.scenes:
+        known = ", ".join(state.scenes) or "none yet, see SCENES in .env"
+        raise HTTPException(
+            status.HTTP_404_NOT_FOUND, f"No scene called {body.scene!r}. Scenes: {known}"
+        )
     if not state.commands.is_connected(device_id):
         await audit(state, caller.name, "action.refused", device_id, "offline", summary)
         raise offline(device_id)
@@ -293,131 +291,3 @@ async def submit_action(
         )
     action_id = secrets.token_urlsafe(16)
     return await execute(state, caller.name, action_id, device_id, body, summary, False)
-
-
-@router.get(
-    "/devices/{device_id}/processes",
-    response_model=ProcessList,
-    responses=errors(400, 401, 403, 404, 502, 503, 504),
-    tags=["task manager"],
-)
-async def list_processes(
-    device_id: PathDeviceId,
-    request: Request,
-    _caller: Annotated[Caller, Depends(require_reader)],
-    sort: Annotated[SortKey, Query(description="cpu and memory: highest first")] = "cpu",
-    limit: Annotated[int, Query(ge=1, le=2000, description="How many processes")] = 300,
-) -> ProcessList:
-    """Every process running on the device now, read by its agent (NX-401)."""
-    processes = sort_processes(await read_processes(request.app.state, device_id), sort)
-    return ProcessList(
-        device_id=device_id, process_count=len(processes), processes=processes[:limit]
-    )
-
-
-@router.post(
-    "/devices/{device_id}/actions",
-    response_model=ActionResponse,
-    responses={
-        202: {"model": ActionResponse, "description": "Risky: confirm it to run it"},
-        **errors(400, 401, 403, 404, 503),
-    },
-    tags=["remote actions"],
-)
-async def request_action(
-    device_id: PathDeviceId,
-    body: ActionRequest,
-    request: Request,
-    response: Response,
-    caller: Annotated[Caller, Depends(require_controller)],
-) -> ActionResponse:
-    """Ask a device to do something.
-
-    Laptops: `open_app` runs at once (answer 200, state `done` or `failed`). `kill_process` is
-    risky: the answer is 202 with state `needs_confirmation` and an `action_id`; nothing
-    happens until you POST `/actions/{action_id}/confirm` before `expires_at`.
-    Phones: `ring_phone` runs at once.
-    """
-    result = await submit_action(request.app.state, caller, device_id, body)
-    if result.state == "needs_confirmation":
-        response.status_code = status.HTTP_202_ACCEPTED
-    return result
-
-
-async def _take_pending(state: State, action_id: str, caller: Caller, verb: str) -> PendingAction:
-    pending = state.pending.get(action_id)
-    if pending is None:
-        raise HTTPException(
-            status.HTTP_404_NOT_FOUND,
-            "No action is waiting with this id: it was already confirmed, cancelled or "
-            "expired, or it never existed",
-        )
-    if pending.requested_by != caller.name:
-        await audit(
-            state,
-            caller.name,
-            f"action.{verb}",
-            pending.device_id,
-            "refused",
-            f"{pending.summary}: asked by {pending.requested_by}",
-        )
-        raise HTTPException(
-            status.HTTP_403_FORBIDDEN, f"Only the one who asked for this action can {verb} it"
-        )
-    state.pending.remove(action_id)
-    return pending
-
-
-@router.post(
-    "/actions/{action_id}/confirm",
-    response_model=ActionResponse,
-    responses=errors(401, 403, 404, 410),
-    tags=["remote actions"],
-)
-async def confirm_action(
-    action_id: ActionId,
-    request: Request,
-    caller: Annotated[Caller, Depends(require_controller)],
-) -> ActionResponse:
-    """Run a risky action you asked for. The answer says whether it was done."""
-    state = request.app.state
-    pending = await _take_pending(state, action_id, caller, "confirm")
-    if pending.expires_at <= utc_now():
-        await audit(
-            state, caller.name, "action.expired", pending.device_id, "expired", pending.summary
-        )
-        raise HTTPException(
-            status.HTTP_410_GONE,
-            f"This confirmation expired after {state.pending.ttl.total_seconds():g} s; ask again",
-        )
-    return await execute(
-        state, caller.name, pending.id, pending.device_id, pending.request, pending.summary, True
-    )
-
-
-@router.post(
-    "/actions/{action_id}/cancel",
-    response_model=ActionResponse,
-    responses=errors(401, 403, 404),
-    tags=["remote actions"],
-)
-async def cancel_action(
-    action_id: ActionId,
-    request: Request,
-    caller: Annotated[Caller, Depends(require_controller)],
-) -> ActionResponse:
-    """Drop a risky action you asked for, without running it."""
-    state = request.app.state
-    pending = await _take_pending(state, action_id, caller, "cancel")
-    await audit(
-        state, caller.name, "action.cancelled", pending.device_id, "cancelled", pending.summary
-    )
-    return answer(
-        state,
-        caller.name,
-        pending.id,
-        pending.device_id,
-        pending.request,
-        pending.summary,
-        "cancelled",
-    )
