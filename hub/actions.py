@@ -226,21 +226,10 @@ async def execute(
     )
 
 
-@router.get(
-    "/devices/{device_id}/processes",
-    response_model=ProcessList,
-    responses=errors(400, 401, 403, 404, 502, 503, 504),
-    tags=["task manager"],
-)
-async def list_processes(
-    device_id: PathDeviceId,
-    request: Request,
-    _caller: Annotated[Caller, Depends(require_reader)],
-    sort: Annotated[SortKey, Query(description="cpu and memory: highest first")] = "cpu",
-    limit: Annotated[int, Query(ge=1, le=2000, description="How many processes")] = 300,
-) -> ProcessList:
-    """Every process running on the device now, read by its agent (NX-401)."""
-    state = request.app.state
+async def read_processes(state: State, device_id: str) -> list[ProcessInfo]:
+    """Ask the device's agent for every running process. Raises HTTPException if it can't.
+
+    The REST API and the brain's tools (Day 7) both use this."""
     device = await ensure_device(state, device_id)
     if device.kind != "laptop":
         raise wrong_kind(device, "laptop", "The process list")
@@ -257,7 +246,70 @@ async def list_processes(
         raise HTTPException(
             status.HTTP_502_BAD_GATEWAY, result.message or "The agent could not list processes"
         )
-    processes = sort_processes(result.processes, sort)
+    return result.processes
+
+
+async def submit_action(
+    state: State, caller: Caller, device_id: str, body: AnyAction
+) -> ActionResponse:
+    """The one way to ask for an action: every check, the confirmation and the audit log.
+
+    The REST API and the brain's tools (Day 7) both come through here, so the assistant can
+    never do more than the app's own buttons. Raises HTTPException when it is refused.
+    """
+    device = await ensure_device(state, device_id)
+    await expire_old(state)
+    summary = summary_of(body, device_id)
+    wanted = KIND_OF_ACTION[body.action]
+    if device.kind != wanted:
+        await audit(
+            state, caller.name, "action.refused", device_id, "refused", f"{summary}: not a {wanted}"
+        )
+        raise wrong_kind(device, wanted, body.action)
+    if isinstance(body, KillProcessRequest) and body.name.lower() in PROTECTED_PROCESSES:
+        await audit(
+            state, caller.name, "action.refused", device_id, "refused", f"{summary}: protected"
+        )
+        raise HTTPException(
+            status.HTTP_403_FORBIDDEN, f"Nexus never closes {body.name}: Windows needs it"
+        )
+    if not state.commands.is_connected(device_id):
+        await audit(state, caller.name, "action.refused", device_id, "offline", summary)
+        raise offline(device_id)
+
+    if body.action in RISKY_ACTIONS:
+        pending = state.pending.add(device_id, caller.name, body, summary, utc_now())
+        await audit(state, caller.name, "action.requested", device_id, "pending", summary)
+        return answer(
+            state,
+            caller.name,
+            pending.id,
+            device_id,
+            body,
+            summary,
+            "needs_confirmation",
+            f"Confirm within {state.pending.ttl.total_seconds():g} s to run it",
+            pending.expires_at,
+        )
+    action_id = secrets.token_urlsafe(16)
+    return await execute(state, caller.name, action_id, device_id, body, summary, False)
+
+
+@router.get(
+    "/devices/{device_id}/processes",
+    response_model=ProcessList,
+    responses=errors(400, 401, 403, 404, 502, 503, 504),
+    tags=["task manager"],
+)
+async def list_processes(
+    device_id: PathDeviceId,
+    request: Request,
+    _caller: Annotated[Caller, Depends(require_reader)],
+    sort: Annotated[SortKey, Query(description="cpu and memory: highest first")] = "cpu",
+    limit: Annotated[int, Query(ge=1, le=2000, description="How many processes")] = 300,
+) -> ProcessList:
+    """Every process running on the device now, read by its agent (NX-401)."""
+    processes = sort_processes(await read_processes(request.app.state, device_id), sort)
     return ProcessList(
         device_id=device_id, process_count=len(processes), processes=processes[:limit]
     )
@@ -286,44 +338,10 @@ async def request_action(
     happens until you POST `/actions/{action_id}/confirm` before `expires_at`.
     Phones: `ring_phone` runs at once.
     """
-    state = request.app.state
-    device = await ensure_device(state, device_id)
-    await expire_old(state)
-    summary = summary_of(body, device_id)
-    wanted = KIND_OF_ACTION[body.action]
-    if device.kind != wanted:
-        await audit(
-            state, caller.name, "action.refused", device_id, "refused", f"{summary}: not a {wanted}"
-        )
-        raise wrong_kind(device, wanted, body.action)
-    if isinstance(body, KillProcessRequest) and body.name.lower() in PROTECTED_PROCESSES:
-        await audit(
-            state, caller.name, "action.refused", device_id, "refused", f"{summary}: protected"
-        )
-        raise HTTPException(
-            status.HTTP_403_FORBIDDEN, f"Nexus never closes {body.name}: Windows needs it"
-        )
-    if not state.commands.is_connected(device_id):
-        await audit(state, caller.name, "action.refused", device_id, "offline", summary)
-        raise offline(device_id)
-
-    if body.action in RISKY_ACTIONS:
-        pending = state.pending.add(device_id, caller.name, body, summary, utc_now())
-        await audit(state, caller.name, "action.requested", device_id, "pending", summary)
+    result = await submit_action(request.app.state, caller, device_id, body)
+    if result.state == "needs_confirmation":
         response.status_code = status.HTTP_202_ACCEPTED
-        return answer(
-            state,
-            caller.name,
-            pending.id,
-            device_id,
-            body,
-            summary,
-            "needs_confirmation",
-            f"Confirm within {state.pending.ttl.total_seconds():g} s to run it",
-            pending.expires_at,
-        )
-    action_id = secrets.token_urlsafe(16)
-    return await execute(state, caller.name, action_id, device_id, body, summary, False)
+    return result
 
 
 async def _take_pending(state: State, action_id: str, caller: Caller, verb: str) -> PendingAction:

@@ -73,6 +73,9 @@ class ProcessInfo(BaseModel):
     name: str
     cpu_percent: float = Field(ge=0)  # share of the whole CPU, like Task Manager shows
     memory_mb: float = Field(ge=0)  # working set: the RAM the process is using now
+    # When it started, in seconds since 1970; None if Windows would not say. Chrome and other
+    # apps run as many processes with one name: the oldest is the main one (Day 7, close_app).
+    started_at: float | None = None
 
 
 class StatusReport(BaseModel):

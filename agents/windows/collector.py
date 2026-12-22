@@ -18,7 +18,7 @@ from hub.protocol import BatteryStatus, ProcessInfo, StatusReport, SystemStatus
 MB = 1024**2
 GB = 1024**3
 IDLE_PID = 0  # "System Idle Process" measures idle time; it is not a real program
-PROCESS_FIELDS = ["pid", "name", "cpu_percent", "memory_info"]
+PROCESS_FIELDS = ["pid", "name", "cpu_percent", "memory_info", "create_time"]
 SYSTEM_DRIVE = os.environ.get("SystemDrive", "") + os.sep  # C:\ on Windows, / elsewhere
 
 
@@ -70,6 +70,7 @@ def busiest_processes(
                 name=row["name"],
                 cpu_percent=round((row.get("cpu_percent") or 0.0) / cpu_count, 1),
                 memory_mb=round(memory.rss / MB, 1) if memory else 0.0,
+                started_at=row.get("create_time"),
             )
         )
     processes.sort(key=lambda p: (p.cpu_percent, p.memory_mb), reverse=True)
