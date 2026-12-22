@@ -33,6 +33,7 @@ class FakeHub:
 
     def __init__(self, devices: list[DeviceSummary]) -> None:
         self._devices = devices
+        self.scenes: list[str] = []
         self.asked: list[tuple[str, ActionRequest]] = []
         self.offline = False
 
@@ -83,12 +84,24 @@ def call(hub: FakeHub, tool: str, **arguments: Any) -> tuple[bool, str]:
     return asyncio.run(run())
 
 
-def test_offers_exactly_the_four_tools(hub: FakeHub) -> None:
+def test_offers_exactly_these_tools(hub: FakeHub) -> None:
     async def names() -> list[str]:
         async with Client(build_device_server(hub)) as client:
             return [tool.name for tool in (await client.list_tools()).tools]
 
-    assert asyncio.run(names()) == ["get_status", "list_processes", "open_app", "close_app"]
+    four = ["get_status", "list_processes", "open_app", "close_app"]
+    assert asyncio.run(names()) == four
+    hub.scenes = ["home"]
+    assert asyncio.run(names()) == [*four, "run_scene"]
+
+
+def test_runs_a_scene_by_its_name(hub: FakeHub) -> None:
+    hub.scenes = ["home", "focus"]
+    assert call(hub, "run_scene", scene="Home")[0]
+    device_id, request = hub.asked[0]
+    assert (device_id, request.action, request.scene) == ("legion", "run_scene", "home")
+    ok, text = call(hub, "run_scene", scene="party")
+    assert (ok, text) == (False, "There is no scene called 'party'. Scenes: home, focus.")
 
 
 def test_status_of_one_device_and_of_all(hub: FakeHub) -> None:

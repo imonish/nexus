@@ -10,15 +10,13 @@ from fastapi import APIRouter, Depends, HTTPException, Path, Request, Response, 
 from hub.api import errors
 from hub.auth import Caller, require_controller, require_reader
 from hub.brain.ollama import BrainUnavailable
-from hub.schemas import AssistantReply, AssistantRequest
+from hub.schemas import MAX_QUESTION, AssistantReply, AssistantRequest
 from hub.speech import SpeechError, UnreadableAudio, spoken
 
 logger = logging.getLogger("nexus.hub.assistant")
 router = APIRouter(prefix="/assistant", tags=["assistant"])
 
-MAX_UPLOAD_BYTES = 5 * 1024 * 1024  # the app stops at 60 s, about 1 MB
-MAX_QUESTION = 1000  # characters, the same as AssistantRequest
-
+MAX_VOICE_BYTES = 5 * 1024 * 1024  # the app stops at 60 s, about 1 MB
 VOICE_BODY = {
     "requestBody": {
         "required": True,
@@ -36,7 +34,7 @@ async def ask_brain(request: Request, caller: Caller, text: str) -> AssistantRep
         raise HTTPException(status.HTTP_502_BAD_GATEWAY, str(exc)) from None
 
 
-@router.post("/message", response_model=AssistantReply, responses=errors(401, 403, 502))
+@router.post("/message", response_model=AssistantReply, responses=errors(401, 403, 429, 502))
 async def send_message(
     body: AssistantRequest,
     request: Request,
@@ -54,25 +52,17 @@ async def read_upload(request: Request) -> bytes:
     """The recording: the request's body is the sound file itself. A body parameter would make
     FastAPI read the whole upload before it checks the token; reading it here, after the check,
     means a stranger's upload is never read."""
-    try:
-        size = int(request.headers.get("content-length", ""))
-    except ValueError:
-        raise HTTPException(
-            status.HTTP_411_LENGTH_REQUIRED, "Send the size of the recording"
-        ) from None
-    if size > MAX_UPLOAD_BYTES:
-        raise HTTPException(
-            status.HTTP_413_CONTENT_TOO_LARGE, "That recording is too long. Keep it under a minute"
-        )
-    if size == 0:
+    recording = await request.body()
+    if not recording:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "The recording is empty")
-    return await request.body()
+    return recording
 
 
 @router.post(
     "/voice",
     response_model=AssistantReply,
-    responses=errors(400, 401, 403, 411, 413, 422, 502, 503),
+    max_body_size=MAX_VOICE_BYTES,
+    responses=errors(400, 401, 403, 413, 422, 429, 502, 503),
     openapi_extra=VOICE_BODY,
 )
 async def send_voice(

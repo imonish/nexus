@@ -25,9 +25,17 @@ Reply to hello and thanks in a few words and call nothing.
 Answer in one or two short plain sentences with the numbers, without lists."""
 
 
-def system_prompt(devices: list[DeviceSummary]) -> str:
-    """The rules, plus the names of the devices. No battery or CPU here on purpose: with the
-    numbers in the prompt the model would answer from them instead of reading fresh ones."""
+MUSIC_RULES = """
+Call play_music to play or resume music or a song, pause_music to pause or stop the music, \
+find_songs to look for songs without playing them."""
+
+
+def system_prompt(
+    devices: list[DeviceSummary], scenes: list[str] | None = None, music: bool = False
+) -> str:
+    """The rules, plus the names of the devices, and of the scenes if the question is about
+    them. No battery or CPU here on purpose: with the numbers in the prompt the model would
+    answer from them instead of reading fresh ones."""
     lines = []
     for device in devices:
         if device.kind == "app":
@@ -35,4 +43,11 @@ def system_prompt(devices: list[DeviceSummary]) -> str:
         apps = getattr(device.status, "apps", [])
         can_open = f", can open: {', '.join(apps)}" if apps else ""
         lines.append(f"- {device.device_id}: {device.kind}{can_open}")
-    return f"{RULES}\n\nDevices:\n" + ("\n".join(lines) or "- none paired yet")
+    rules = RULES + (MUSIC_RULES if music else "")
+    prompt = f"{rules}\n\nDevices:\n" + ("\n".join(lines) or "- none paired yet")
+    if scenes:
+        prompt += (
+            f"\n\nScenes: {', '.join(scenes)}. Call run_scene when the user names one, "
+            "or says they are home."
+        )
+    return prompt

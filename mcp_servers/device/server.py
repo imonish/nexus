@@ -1,9 +1,10 @@
-"""The device MCP server (NX-701): four tools over the hub's devices.
+"""The device MCP server (NX-701): five tools over the hub's devices.
 
 - get_status      battery, CPU, memory and online state;
 - list_processes  the busiest apps on a laptop;
 - open_app        start an app from the laptop's own AGENT_APPS list;
-- close_app       propose closing an app; the owner must confirm it with the PIN.
+- close_app       propose closing an app; the owner must confirm it with the PIN;
+- run_scene       run a scene from the hub's SCENES list, e.g. "home" (NX-901).
 
 The server decides nothing about safety itself. It works through a DeviceBackend, which the
 hub gives it for one signed-in caller (hub/brain/devices.py). So the model never sees a
@@ -27,6 +28,7 @@ from hub.schemas import (
     DeviceSummary,
     KillProcessRequest,
     OpenAppRequest,
+    RunSceneRequest,
 )
 from mcp_servers.device.text import (
     describe_device,
@@ -44,6 +46,8 @@ class DeviceError(Exception):
 
 class DeviceBackend(Protocol):
     """What the tools need from the hub, already tied to the person who is asking."""
+
+    scenes: list[str]  # the names of the scenes there are
 
     async def devices(self) -> list[DeviceSummary]: ...
 
@@ -159,6 +163,25 @@ def build_device_server(backend: DeviceBackend) -> MCPServer:
         if result.state == "needs_confirmation":
             return f"Not closed yet. Waiting for the user to confirm: {result.summary}."
         return result.message or result.summary
+
+    if backend.scenes:  # without scenes the model does not need to know the word
+
+        @server.tool()
+        async def run_scene(
+            scene: Annotated[
+                str, Field(description=f"One of: {', '.join(backend.scenes)}. 'I'm home' is home.")
+            ],
+            device: Device = "",
+        ) -> str:
+            """Run a scene on a laptop: a saved set of steps, such as opening the work apps."""
+            name = match_name(scene, backend.scenes)
+            if name is None:
+                raise ToolError(
+                    f"There is no scene called '{scene}'. Scenes: {', '.join(backend.scenes)}."
+                )
+            laptop = await pick(device, "laptop")
+            result = await act(laptop.device_id, RunSceneRequest(action="run_scene", scene=name))
+            return result.message or result.summary
 
     async def act(device_id: str, request: ActionRequest) -> ActionResponse:
         try:

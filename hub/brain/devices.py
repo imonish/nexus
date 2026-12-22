@@ -20,6 +20,7 @@ class HubDevices:
     def __init__(self, state: State, caller: Caller) -> None:
         self._state = state
         self._caller = caller
+        self.scenes = list(state.scenes)
         self.results: list[ActionResponse] = []  # what the tools did, for the reply
 
     async def devices(self) -> list[DeviceSummary]:

@@ -56,6 +56,7 @@ class PretendHub:
 
     def __init__(self) -> None:
         self.results: list[ActionResponse] = []
+        self.scenes = ["home", "focus"]
 
     async def devices(self) -> list[DeviceSummary]:
         now = datetime.now(UTC)
@@ -97,17 +98,35 @@ class PretendHub:
 
     async def act(self, device_id: str, request: ActionRequest) -> ActionResponse:
         closing = request.action == "kill_process"
-        what = f"Close {request.name}" if closing else f"Open {request.app}"
+        if request.action == "run_scene":
+            what, done = f"Run the {request.scene} scene", "Opened vscode and chrome"
+        elif closing:
+            what, done = f"Close {request.name}", ""
+        else:
+            what, done = f"Open {request.app}", f"Opened {request.app}"
         result = ActionResponse(
             action_id="eval",
             device_id=device_id,
             action=request.action,
             summary=f"{what} on {device_id}",
             state="needs_confirmation" if closing else "done",
-            message="" if closing else f"Opened {request.app}",
+            message=done,
         )
         self.results.append(result)
         return result
+
+
+class PretendMusic:
+    """A Spotify that always works."""
+
+    async def play(self, words: str) -> str:
+        return f"Playing {words or 'music'} on LEGION"
+
+    async def pause(self) -> str:
+        return "Paused the music"
+
+    async def search(self, words: str) -> list[str]:
+        return ["Blinding Lights by The Weeknd", "Starboy by The Weeknd"]
 
 
 def problems(case: Case, reply: AssistantReply) -> list[str]:
@@ -143,7 +162,7 @@ async def run(model: str, show_all: bool) -> int:
     for case in cases:
         started = time.perf_counter()
         try:
-            reply = await brain.answer(PretendHub(), case.ask)
+            reply = await brain.answer(PretendHub(), PretendMusic(), case.ask)
         except BrainUnavailable as exc:
             print(f"Stopped: {exc}")
             return 2

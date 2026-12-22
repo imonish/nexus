@@ -14,7 +14,8 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
-from hub.brain.agent import MAX_ROUNDS, NOT_NAMED, named_in
+from hub.brain.agent import MAX_ROUNDS, NOT_NAMED
+from hub.brain.checks import meant_device, named_in
 from hub.brain.ollama import (
     BrainUnavailable,
     ModelAnswer,
@@ -24,8 +25,10 @@ from hub.brain.ollama import (
 )
 from hub.brain.prompt import system_prompt
 from hub.brain.shortcuts import NOT_YET, is_power_command, is_small_talk
+from hub.brain.topics import is_about_music, is_about_scenes
 from hub.protocol import StatusReport
 from hub.schemas import DeviceSummary
+from hub.spotify import SpotifyError
 from tests.helpers import OWNER, pair, wait_until
 
 PROCESSES = [
@@ -159,6 +162,66 @@ def test_close_app_needs_an_app_the_owner_named(client: TestClient, report: Stat
     assert named_in("please exit google chrome", "Chrome.exe")
     assert named_in("shut VS Code", "vscode") is False  # one word the owner did not say
     assert named_in("shut VS Code", "VS Code")
+
+
+def test_the_tool_and_not_the_model_chooses_the_laptop() -> None:
+    assert meant_device("How much space is left on the laptop?", "yoga") == "laptop"
+    assert meant_device("Do I need to charge my mobile?", "phone") == "my phone"
+    assert meant_device("Is the Yoga laptop on?", "yoga") == "yoga"  # named, so it stands
+    assert meant_device("Which of them is offline?", "yoga") == "yoga"
+    assert meant_device("How are my devices?", "") == ""
+
+
+class PretendSpotify:
+    async def play(self, words: str = "") -> str:
+        if words == "nothing":
+            raise SpotifyError("Spotify found no song for 'nothing'")
+        return f"Playing {words} on LEGION"
+
+    async def close(self) -> None: ...
+
+
+def test_plays_a_song_and_logs_it(client: TestClient) -> None:
+    client.app.state.spotify = PretendSpotify()
+    model = script(client, wants("play_music", song="Blinding Lights"))
+    assert (
+        ask(client, "play Blinding Lights").json()["reply"] == "Playing Blinding Lights on LEGION."
+    )
+    assert len(model.seen) == 1  # a song title never reaches the model as an instruction
+    assert "play_music" in [t["function"]["name"] for t in model.tools]
+    script(client, wants("play_music", song="nothing"))
+    body = ask(client, "play nothing").json()
+    assert body["reply"] == "Spotify found no song for 'nothing'."
+    log = client.get("/actions", headers=OWNER).json()
+    assert [e["result"] for e in log if e["action"] == "music.play"] == ["error", "ok"]
+
+
+def test_i_am_home_runs_the_scene(client: TestClient) -> None:
+    pair(client, "legion")
+    model = script(client, wants("run_scene", scene="home"))
+    reply = ask(client, "I'm home").json()["reply"]
+    assert reply == "'legion' is offline: its agent is not connected."  # it did try
+    assert "Scenes: home" in model.seen[0][0]["content"]
+
+
+def test_extra_tools_are_offered_only_when_they_fit(client: TestClient) -> None:
+    """More tools made the 3B model worse at everything (62 -> 57 of 62)."""
+    model = script(client, ModelAnswer(text="ok"))
+    ask(client, "Is Spotify running?")
+    assert len(model.tools) == 4
+    assert "Scenes" not in model.seen[0][0]["content"]
+    assert is_about_music("Pause the music") and is_about_music("put on some jazz")
+    assert not is_about_music("Stop the music app Spotify")
+    assert is_about_scenes("activate focus", ["home", "focus"])
+    assert not is_about_scenes("close discord", ["home", "focus"])
+
+
+def test_a_made_up_tool_gets_a_second_chance(client: TestClient) -> None:
+    client.app.state.spotify = PretendSpotify()
+    model = script(client, ModelAnswer(), wants("sing"), wants("play_music", song="it"))
+    assert ask(client, "resume the song").json()["reply"] == "Playing it on LEGION."
+    assert "Your tools: get_status" in model.seen[1][-1]["content"]
+    assert "no tool called sing" in model.seen[2][-1]["content"]
 
 
 def test_small_talk_gets_no_tools(client: TestClient) -> None:

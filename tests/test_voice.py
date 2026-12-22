@@ -4,7 +4,7 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
-from hub.assistant import MAX_UPLOAD_BYTES
+from hub.assistant import MAX_VOICE_BYTES
 from hub.brain.ollama import ModelAnswer
 from hub.speech import SpeechError, SpokenReplies, UnreadableAudio, spoken
 from hub.speech.replies import KEEP_COUNT, KEEP_SECONDS, MAX_SPOKEN
@@ -90,9 +90,10 @@ def test_voice_problems_are_readable(
 
 def test_bad_uploads(client: TestClient, speech: FakeSpeech) -> None:
     assert talk(client, data=b"").status_code == 400
-    assert talk(client, data=b"x" * (MAX_UPLOAD_BYTES + 1)).status_code == 413
-    unknown_size = client.post("/assistant/voice", content=iter([b"m4a"]), headers=OWNER)
-    assert unknown_size.status_code == 411
+    assert talk(client, data=b"x" * (MAX_VOICE_BYTES + 1)).status_code == 413
+    pieces = iter([b"x" * MAX_VOICE_BYTES, b"x"])  # sent in pieces, without saying the size
+    too_much = client.post("/assistant/voice", content=pieces, headers=OWNER)
+    assert too_much.status_code == 413
     assert speech.recordings == []
 
 
