@@ -1,9 +1,20 @@
 # docs/
 
+Start here:
+
 - `architecture.md`: system diagram and what each component does.
-- `decisions.md`: why we chose things (short decision records).
-- `models.md`: every AI model, its speed and GPU memory, and the problems we fixed.
+- `decisions.md`: why we chose things (short decision records, ADR-001 to ADR-016).
 - `progress.md`: daily log of tickets done and blockers.
-- `project-context.md`: the whole project in one file, to give a new Claude chat full context.
+
+The AI and the checks:
+
+- `evaluation.md`: how good and how fast the assistant is, and the mistakes we fixed.
+- `models.md`: every AI model, its speed and GPU memory, and the problems we fixed.
+- `security.md`: what protects Nexus, what the review found, and the known limits.
+
+Guides:
+
 - `setup-tailscale.md`: checklist for the private network.
-- Later: evaluation results.
+- `project-context.md`: the whole project in one file, to give a new Claude chat full context.
+- `demo/`: short clips: `sprint1.mp4` from the real phone, `sprint2.mp4` from the browser version of the app
+  with the real hub.

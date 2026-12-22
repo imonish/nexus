@@ -1,4 +1,4 @@
-# Nexus architecture (v0)
+# Nexus architecture (v1, after Sprint 2)
 
 Nexus is a hub-and-spoke system. One **hub** on the Legion holds the API, the data and the AI.
 Small **agents** on each device report status and run actions. The **phone app** is the remote
@@ -15,19 +15,17 @@ flowchart TB
 
     subgraph legion["Hub: Lenovo Legion, RTX 3060 6 GB"]
         api["FastAPI backend<br/>REST + WebSockets"]
-        sec["Security<br/>pairing tokens, confirmations, audit log"]
+        sec["Security<br/>private addresses only, limits,<br/>pairing tokens, confirmations, audit log"]
         db[("SQLite<br/>Postgres later")]
         brain["Brain: qwen2.5:3b via Ollama<br/>always loaded"]
         mcpc["MCP client"]
         basket["Basket queue<br/>+ nightly batch"]
         lagent["Windows agent"]
-        subgraph servers["MCP servers: models load on demand"]
+        voice["Speech, on the CPU<br/>faster-whisper, Piper"]
+        subgraph servers["MCP servers"]
             device["device"]
-            speech["speech<br/>faster-whisper, Piper"]
-            notes["notes<br/>ChromaDB"]
-            receipt["receipt<br/>PaddleOCR"]
-            vision["vision<br/>small VLM"]
-            routine["routine"]
+            music["music<br/>Spotify, optional"]
+            later["Sprint 3: notes, receipt,<br/>vision, routine<br/>models load on demand"]
         end
     end
 
@@ -41,6 +39,7 @@ flowchart TB
     lagent <--> api
     api --- sec
     api --> db
+    api --> voice
     api --> brain
     brain --> mcpc
     mcpc --> servers
@@ -77,8 +76,10 @@ token at once. `PAIRING_SECRET` is the owner key
 explicit **confirmation** before they run: since Day 4 the hub answers 202 with an action id,
 and only the same caller can confirm it, within 60 s
 ([ADR-007](decisions.md#adr-007-remote-actions-over-the-agents-websocket-with-a-confirmation-step)).
-Every action is written to an **audit log** with who asked, what ran and the result. Tailscale limits who can *reach* the hub;
-these rules decide what the hub *trusts*.
+Every action is written to an **audit log** with who asked, what ran and the result; the app shows it.
+Tailscale limits who can *reach* the hub; these rules decide what the hub *trusts*. Since Day 9 a
+**guard** stands in front of every request: it answers only this laptop and Tailscale addresses, and
+limits how often an address may ask ([ADR-016](decisions.md), [security.md](security.md)).
 
 **SQLite database.** Since Day 3: the tables `devices` (with token hashes), `status` (every
 report, kept 24 h) and `actions_log` (the audit log); later tasks and life-tracker data. The
@@ -90,14 +91,26 @@ SQLAlchemy, so moving to Postgres later is a config change (`DATABASE_URL`), not
 **Brain (Ollama + `qwen2.5:3b`).** A small instruct model that stays loaded in VRAM. It turns
 natural language ("is the Yoga charging?") into tool calls and short answers. It is chosen to
 fit the 6 GB budget with room for one specialist model; see
-[ADR-001](decisions.md#adr-001-a-3b-model-as-the-always-loaded-brain).
+[ADR-001](decisions.md#adr-001-a-3b-model-as-the-always-loaded-brain). Small rules in code stand around
+it: they choose which tools it sees, and compare what it wants to do with what the owner said
+([ADR-012](decisions.md)). It gets 126 of 126 test questions right ([evaluation.md](evaluation.md)).
 
 **MCP client and MCP servers (`mcp_servers/`).** The brain does not touch devices or files
 directly. It calls **tools** exposed by MCP servers, using the Model Context Protocol, a standard
-way for LLMs to discover and call tools. Each server does one job: `device` (status and actions
-through the agents), `speech` (faster-whisper and Piper), `notes` (ChromaDB search for RAG),
+way for LLMs to discover and call tools. Each server does one job: `device` (status, apps and scenes
+through the agents) and `music` (Spotify, optional); in Sprint 3 `notes` (ChromaDB search for RAG),
 `receipt` (PaddleOCR), `vision` (a small vision-language model for meals) and `routine`
-(reminders and check-ins). Servers that need a model load it on demand and unload it after use.
+(reminders and check-ins). They run inside the hub, in memory, and act with the rights of the person
+who asked, so the assistant can never do more than the app's buttons
+([ADR-011](decisions.md)). Servers that need a model load it on demand and unload it after use.
+
+**Speech (`hub/speech/`).** faster-whisper turns the recording into text and Piper reads the answer
+aloud, both on the CPU. The hub always does this itself, before and after the brain, so it is not a tool
+([ADR-013](decisions.md)). The optional wake word listener (`agents/wake/`) is a separate program: say
+"Hey Jarvis" to the Legion.
+
+**Scenes (`hub/scenes.py`).** "I'm home" is a list in `.env`: open the work apps, play music. A scene can
+only do harmless things, so it needs no PIN ([ADR-014](decisions.md)).
 
 **Basket queue and nightly batch.** Heavy, non-urgent AI work (describing meal photos, reading
 receipts, summarising the day) goes into a "basket" instead of running immediately. A nightly
@@ -124,13 +137,16 @@ device of kind `phone` reports *and* controls with one token. While the app is o
 
 "Close Chrome on the Yoga", spoken into the phone:
 
-1. The app records audio and sends it to the hub over Tailscale.
-2. The `speech` server loads faster-whisper, turns audio into text and unloads.
-3. The brain reads the text and decides to call the `device` tool `kill_process(yoga, chrome)`.
-4. Killing a process is risky, so the hub asks the phone for confirmation.
-5. After "Yes", the hub sends the command to the Yoga agent over its WebSocket.
-6. The agent closes Chrome and reports back; the hub writes the audit log entry.
-7. The app shows "Chrome closed on Yoga", and Piper can say it out loud.
+1. The app records while you hold the mic, and sends the sound to the hub over Tailscale.
+2. The guard checks the address, and the hub checks the phone's token.
+3. faster-whisper turns the sound into text (about 2 s).
+4. The brain reads the text and calls the `device` tool `close_app(chrome, yoga)`.
+5. The hub checks that you really named Chrome, and that it runs there. Closing is risky, so nothing
+   happens yet: the answer is "Close chrome.exe on yoga? Please confirm.", and Piper says it aloud.
+6. You tap Confirm and type the PIN. The app confirms the action with the same token, within 60 s.
+7. The hub sends the command to the Yoga's agent over its WebSocket. The agent checks it again, closes
+   Chrome and reports back.
+8. The hub writes the audit log, and the app shows "Closed chrome.exe".
 
 ## VRAM budget (6 GB)
 
@@ -142,5 +158,6 @@ Measured on Day 1 with `nvidia-smi` (details in [models.md](models.md)):
 | Brain (`qwen2.5:3b`) | always | 2.1 GB |
 | Notes search (`nomic-embed-text`) | on demand; fits beside the brain | 0.4 GB |
 | Meal photos (`qwen2.5vl:3b`) | nightly batch; Ollama unloads the brain while it runs | 4.0 GB |
-| Speech (faster-whisper, Piper) and OCR (PaddleOCR) | on demand | none: CPU only (ADR-002) |
+| Speech (faster-whisper, Piper) | always, in normal RAM | none: CPU only (ADR-002, ADR-013) |
+| OCR (PaddleOCR) | on demand | none: CPU only (ADR-002) |
 | Two GPU specialists at once | **never** | n/a |

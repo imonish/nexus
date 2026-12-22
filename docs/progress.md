@@ -501,3 +501,111 @@ More). It is now `mobile/`, with our tested hub parts underneath (ADR-010):
 
 A long list must draw only what is near the screen, and a live blur costs GPU time on every frame.
 The browser on the laptop hid both, so heavy screens are now tried on the real phone first.
+
+## Day 7 (2026-12-22): MCP and the brain
+
+Sprint 2 · Brain and voice · "The local LLM understands a request and calls the right tool."
+
+| Ticket | Title | Status | Notes |
+|--------|-------|--------|-------|
+| NX-701 | Device MCP server: get_status, list_processes, open_app, close_app | ✅ Done | `mcp_servers/device/`. Runs inside the hub, in memory, with the rights of whoever asks (ADR-011). `close_app` only proposes. |
+| NX-702 | Brain as MCP client with Ollama tool calling | ✅ Done | `hub/brain/`, `POST /assistant/message`. The hub writes the reply after an action, from what really happened. |
+| NX-703 | Text command box in the app | ✅ Done | The Assistant tab asks the real hub, shows which tool was used, and a card with Confirm when something waits for the PIN. |
+| NX-704 | System prompt and tool descriptions tuned | ✅ Done | Tuned against a test set instead of by feeling: 31 of 38 right with the first prompt, 57 of 62 with the tuned one, 62 of 62 with a few rules. |
+
+### Verified on the phone
+
+- "Open Notepad on Legion" opened it. "Close Notepad" showed the card "Needs your PIN"; cancelled there,
+  because only the owner may type the PIN.
+
+### Which model?
+
+The owner asked for the most efficient one. `qwen2.5:3b` stays (2.2 GB on the GPU, 0.3 s per answer).
+`qwen3:4b` always thinks first and did not finish the test in three minutes. Two newer ones are worth a
+try ([models.md](models.md#is-there-a-better-brain-2026-12-22), ADR-012).
+
+## Day 8 (2026-12-22): Voice pipeline
+
+"Talk to Nexus and hear it answer."
+
+| Ticket | Title | Status | Notes |
+|--------|-------|--------|-------|
+| NX-801 | Push-to-talk in the app | ✅ Done | Hold the mic, talk, let go. |
+| NX-802 | faster-whisper on the hub | ✅ Done | `small`, int8, on the CPU. It gets a list of our names, else "Legion" becomes "region". |
+| NX-803 | Piper, audio back to the phone | ✅ Done | The answer is kept in memory for ten minutes, only for the device that asked. Long answers are cut to about 14 s; the screen shows all of it. |
+| NX-804 | Measure voice-to-action latency | ✅ Done | `scripts/measure_voice.py`: **3.3 s** in the middle, 4.4 s at worst: hear 2.0, think 1.1, speak 0.1 ([evaluation.md](evaluation.md)). |
+| NX-805 | Wake word on the Legion | 🟡 Built, not tried with a real microphone | `agents/wake/`, off until started. With recordings: 4 of 4 woke it, no false alarm. The phrase is "Hey Jarvis" for now. |
+
+### Bugs found and fixed
+
+- **The upload failed on the phone only.** Expo's `fetch` does not accept a file in a form. The app now
+  sends the sound itself as the body.
+- **A list of apps took 23 s to read aloud.** Hence the limit.
+- Whisper cannot use the GPU here (an NVIDIA library is missing). It stays on the CPU (ADR-013).
+
+## Day 9 (2026-12-22): Scenes, Spotify and security pass
+
+| Ticket | Title | Status | Notes |
+|--------|-------|--------|-------|
+| NX-901 | Scene "I'm home" opens work apps and music | ✅ Done | One tap on Home, or say it. Tried for real: VS Code, Chrome and Spotify opened in about a second. Scenes are a line in `.env` (ADR-014). |
+| NX-902 | Spotify: play, pause, search a song | 🟡 Built and tested with a pretend Spotify | Needs the owner's free Spotify developer app and Premium: `scripts\spotify_login.py` shows the steps (ADR-015). Until then "I'm home" opens Spotify's page. |
+| NX-903 | Security review | ✅ Done | Seven findings fixed, limits written down: [security.md](security.md). |
+| NX-904 | Rate limit and input validation on all endpoints | ✅ Done | `hub/guard.py`; request sizes; unknown fields refused. A test walks through every route. |
+
+### The most important finding
+
+Windows had two rules that let any program with the name `python.exe` be reached from the home network, so
+our careful "Tailscale only" rule did nothing. The hub now checks the address itself.
+
+### Bugs found and fixed
+
+- **A test failed about once in 20 runs** (`test_a_phone_reports_battery_and_location_live`). The live feed
+  waited for something before it signed off, so a cancelled connection stayed in the list. 70 runs
+  without a failure since.
+- **Activity in the app was demo data.** It shows the real audit log now.
+
+## Day 10 (2026-12-22): Evaluation and Sprint 2 review
+
+| Ticket | Title | Status | Notes |
+|--------|-------|--------|-------|
+| NX-1001 | 50 test commands with expected tool calls | ✅ Done | 126 in [data/eval/assistant.json](../data/eval/assistant.json). |
+| NX-1002 | Run them; record accuracy and latency | ✅ Done | **22 of 24** on questions it had never seen; 126 of 126 after the fixes; 0.30 s per answer. |
+| NX-1003 | Fix the top 5 failures | ✅ Done | The five worst and three smaller ones, each with a test ([evaluation.md](evaluation.md)). |
+| NX-1004 | Sprint 2 demo clip | ✅ Done | [demo/sprint2.mp4](demo/sprint2.mp4), 59 s. The phone was not connected, so it shows the browser version of the app with the real hub; the question is a computer voice. It was recorded while VS Code and Chrome were starting, so the spoken answer takes longer than usual. |
+
+### Verified
+
+- `pytest`: 284 passed. App: 63 jest tests. `ruff`, `tsc` and ESLint are clean.
+- On the phone: Home shows the hub's scene; Activity shows the real log; a spoken question ("Is Notepad
+  running on my laptop?") was heard word for word.
+
+### Bugs found by using it, not by testing it
+
+- "Hello Nexus" was answered with "I'm Qwen, created by Alibaba Cloud".
+- "Is Notepad running?" "No", although it was.
+- The test set said 98 of 98 at that time. It asks about both now.
+- **Charging was often wrong** (17 of 48): "running on battery power" with the charger in. Found while rehearsing
+  the demo, when the set said 110 of 110. Fixed with clearer words and a check ([evaluation.md](evaluation.md)).
+
+### Sprint 2 review
+
+**Goal:** talk to Nexus on the phone, and it does the right thing on the laptop. **Reached:** "I'm home",
+"How is my Legion doing?", "Open the calculator" and "Close the calculator" (with the PIN) work by voice,
+in about 3 seconds, with no cloud AI.
+
+**What went well:** measuring first. Every change to the prompt and the rules had a number, and a bigger
+model was never needed.
+
+**What to do better:** try things on the real phone and hub earlier. The worst mistakes were found there.
+
+### Still open (only the owner can do these)
+
+- **Install the last build:** plug the phone in. Then check "I'm home" and the long tool lines on it.
+- **Spotify (NX-902):** make the developer app, put its Client ID in `.env`, run `scripts\spotify_login.py`.
+- **The two `python.exe` firewall rules:** the command is in [security.md](security.md#known-limits).
+- **Where the project lives:** it is inside OneDrive, so `.env` and the database go to Microsoft's cloud.
+- **Try with your own voice:** the mic in the app, the wake word (`python -m agents.wake`), and closing an app
+  with the PIN.
+- From before: GitHub (NX-101), Tailscale on the Yoga (NX-104), the agent on the Yoga (NX-405).
+
+**Next:** Sprint 3, Day 11: the basket and notes search.
