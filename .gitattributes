@@ -1,0 +1,4 @@
+# Text files use LF everywhere. Without this, Git on Windows turned them into CRLF at every
+# branch switch, and Prettier then reported every line of the mobile app as an error.
+* text=auto eol=lf
+*.bat text eol=crlf

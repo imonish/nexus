@@ -8,6 +8,7 @@ import type {
   ActionResult,
   ActionType,
   AppInfo,
+  AssistantReply,
   Device,
   Location,
   ProcessInfo,
@@ -17,6 +18,7 @@ import { isPhoneReport, laptopReport } from './logic';
 import type {
   ActionRequest as HubActionRequest,
   ActionResponse,
+  AssistantReply as HubAssistantReply,
   DeviceSummary,
   ProcessInfo as HubProcessInfo,
 } from './types';
@@ -89,13 +91,12 @@ export function toApps(summary: DeviceSummary): AppInfo[] {
   return (laptopReport(summary)?.apps ?? []).map((name) => ({ id: name, name }));
 }
 
-/** The actions our hub can do today. Lock, shut down and scenes come later. */
-const SUPPORTED: ReadonlySet<ActionType> = new Set(['close_app', 'open_app', 'ring']);
+/** The actions our hub can do today. Lock and shut down come later. */
+const SUPPORTED: ReadonlySet<ActionType> = new Set(['close_app', 'open_app', 'ring', 'scene']);
 
 const LATER: Record<string, string> = {
   lock: 'Locking a laptop',
   shutdown: 'Shutting down a laptop',
-  scene: 'Scenes',
 };
 
 export function isSupportedAction(request: ActionRequest): boolean {
@@ -126,27 +127,12 @@ export function toHubAction(request: ActionRequest): HubActionRequest | null {
     }
     case 'ring':
       return { action: 'ring_phone', seconds: RING_SECONDS };
+    case 'scene': {
+      const scene = text(request.params, 'scene');
+      return scene ? { action: 'run_scene', scene } : null;
+    }
     default:
       return null;
-  }
-}
-
-/** The question the PIN sheet asks before anything is sent, e.g. "Close chrome.exe on legion?" */
-export function describeAction(deviceId: string, request: ActionRequest): string {
-  const name = text(request.params, 'name');
-  switch (request.type) {
-    case 'close_app':
-      return `Close ${name ?? 'this app'} on ${deviceId}?`;
-    case 'open_app':
-      return `Open ${name ?? text(request.params, 'app_id') ?? 'this app'} on ${deviceId}?`;
-    case 'ring':
-      return `Ring ${deviceId}? It plays a loud sound for about a minute.`;
-    case 'lock':
-      return `Lock ${deviceId}?`;
-    case 'shutdown':
-      return `Shut down ${deviceId}?`;
-    case 'scene':
-      return `Run this scene on ${deviceId}?`;
   }
 }
 
@@ -170,5 +156,16 @@ export function toActionResult(response: ActionResponse): ActionResult {
       status === 'needs_confirmation'
         ? `${response.summary}?`
         : response.message || response.summary,
+  };
+}
+
+/** The brain's answer -> a chat message. The hub writes null for "none"; the chat leaves it out. */
+export function toAssistantReply(answer: HubAssistantReply): AssistantReply {
+  return {
+    reply: answer.reply,
+    tool_calls: answer.tool_calls,
+    transcript: answer.transcript ?? undefined,
+    audio_url: answer.audio_url ?? undefined,
+    pending_action: answer.pending_action ? toActionResult(answer.pending_action) : undefined,
   };
 }

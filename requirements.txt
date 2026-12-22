@@ -9,6 +9,9 @@ fastapi==0.168.3
 uvicorn[standard]==0.58.0
 httpx==0.29.0
 
+# The brain's tools (Day 7): Model Context Protocol server and client
+mcp==2.4.0
+
 # Database: SQLite through SQLModel (Pydantic + SQLAlchemy)
 sqlmodel==0.0.51
 

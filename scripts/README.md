@@ -11,6 +11,11 @@ Setup and helper scripts. Run them from the repo root.
   paired device a new token and cancels the old one.
 - `show_devices.py`: on the hub, print every paired device and its latest status, signed in
   with `PAIRING_SECRET`. Add `--watch` to redraw it every 5 seconds until Ctrl+C.
+- `spotify_login.py`: sign Nexus in to Spotify (optional). Without a client id it explains, step by
+  step, how to get one.
+- `eval_assistant.py`: score the brain on the 126 questions in `data/eval/`, on made-up devices. About
+  half a minute; `--all` shows every answer, `--model <name>` compares another model.
+- `measure_voice.py`: time a spoken question step by step on the running hub (about a minute).
 - `check_ollama.py`: send a test prompt to the brain model and time the reply.
 - `download_models.py`: download every AI model (see `docs/models.md`). Safe to re-run.
 - `check_models.py`: smoke-test every model with a tiny known task; reports time and VRAM.

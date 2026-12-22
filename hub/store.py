@@ -28,6 +28,8 @@ from hub.security import hash_token, new_token, token_matches
 logger = logging.getLogger("nexus.hub.store")
 
 PRUNE_EVERY = timedelta(minutes=10)
+# Left out of a brief audit log: they say nothing about what was done on a device.
+NOT_IN_BRIEF = ("agent.connected", "agent.disconnected", "action.requested", "assistant.asked")
 
 
 class DeviceExists(Exception):
@@ -252,10 +254,16 @@ class Store:
             session.add(entry)
             session.commit()
 
-    def actions(self, limit: int) -> list[ActionLog]:
-        """The latest audit-log entries, newest first."""
+    def actions(
+        self, limit: int, before: int | None = None, brief: bool = False
+    ) -> list[ActionLog]:
+        """The latest audit-log entries, newest first; with `before`, only older ones."""
+        query = select(ActionLog).order_by(col(ActionLog.id).desc()).limit(limit)
+        if before is not None:
+            query = query.where(col(ActionLog.id) < before)
+        if brief:
+            query = query.where(col(ActionLog.action).not_in(NOT_IN_BRIEF))
         with self._session() as session:
-            query = select(ActionLog).order_by(col(ActionLog.id).desc()).limit(limit)
             return list(session.exec(query))
 
 

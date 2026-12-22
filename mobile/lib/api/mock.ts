@@ -41,6 +41,7 @@ import {
   type ReceiptResult,
   type Routine,
   type RoutineInput,
+  type SceneInfo,
   type UploadFile,
   type WeeklyReport,
   type WsServerEvent,
@@ -54,8 +55,15 @@ const SEED_PROCESSING_MS = 20_000;
 const UPLOAD_PROCESSING_MS = 6_000;
 const ACTION_RUN_MS = 1_500;
 const RESTART_AFTER_SHUTDOWN_MS = 45_000;
-/** Risky actions wait for the user to confirm with their PIN. */
-const NEEDS_CONFIRMATION: readonly ActionType[] = ['close_app', 'lock', 'shutdown', 'scene'];
+/** Risky actions wait for the user to confirm with their PIN. A scene only opens things. */
+const NEEDS_CONFIRMATION: readonly ActionType[] = ['close_app', 'lock', 'shutdown'];
+
+const DEMO_SCENES: readonly SceneInfo[] = [
+  { id: 'home', steps: ['Open VS Code', 'Open Chrome', 'Play music'] },
+  { id: 'focus', steps: ['Pause the music', 'Open VS Code'] },
+  { id: 'movie', steps: ['Open Chrome'] },
+  { id: 'sleep', steps: ['Play rain sounds'] },
+];
 
 /** One open "socket": it only hears events while live, like a real connection. */
 type Subscriber = {
@@ -334,6 +342,11 @@ class MockHub implements ApiClient {
     return device.kind === 'laptop' ? copy(this.state.apps) : [];
   }
 
+  async getScenes(): Promise<SceneInfo[]> {
+    await latency();
+    return copy([...DEMO_SCENES]);
+  }
+
   async createAction(deviceId: string, body: ActionRequest): Promise<ActionResult> {
     await latency();
     return copy(this.startAction(deviceId, body, 'You'));
@@ -378,12 +391,12 @@ class MockHub implements ApiClient {
     const action = this.pendingAction(actionId);
     const device = this.findDevice(action.deviceId);
     action.result = { ...action.result, status: 'failed', message: 'Cancelled. Nothing changed.' };
-    // Nothing ran, so log what was asked for ("Run the Gaming scene"), not "Ran…".
+    // Nothing ran, so log what was asked for ("Close Chrome"), not "Closed…".
     const asked = describeAction(device, action.request, 'future').replace(
       ` on ${device.name}`,
       '',
     );
-    this.addAudit(device, `${asked} (cancelled)`, 'failed', action.by);
+    this.addAudit(device, asked, 'cancelled', action.by);
     this.emit({ type: 'action_update', data: action.result });
     return copy(action.result);
   }

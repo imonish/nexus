@@ -21,7 +21,7 @@ from starlette.testclient import WebSocketTestSession
 from hub.commands import AgentOffline, CommandBus
 from hub.main import create_app
 from hub.protocol import CommandResult, ListProcessesCommand
-from tests.helpers import OWNER, hub_settings, pair, wait_until
+from tests.helpers import OWNER, hub_client, hub_settings, pair, wait_until
 
 PROCESSES = [
     {"pid": 10, "name": "Code.exe", "cpu_percent": 1.0, "memory_mb": 900.0},
@@ -38,7 +38,7 @@ def background() -> Iterator[Callable[..., Future]]:
 
 
 def make_client(tmp_path: Path, **settings: Any) -> TestClient:
-    return TestClient(create_app(hub_settings(tmp_path, **settings)))
+    return hub_client(create_app(hub_settings(tmp_path, **settings)))
 
 
 def answer(agent: WebSocketTestSession, ok: bool = True, **fields: Any) -> dict:

@@ -1,7 +1,7 @@
 # Nexus: full project context (for a new Claude chat)
 
 > **For Claude:** this file hands over the whole Nexus project as it stood on **2026-12-22, at
-> the end of Day 6 of 15**. Read all of it before you answer. It is a snapshot: before you change
+> the end of Day 10 of 15** (Sprints 1 and 2 are done). Read all of it before you answer. It is a snapshot: before you change
 > anything, check the real state (`git log`, `pytest`, `docs/progress.md`).
 
 ## 0. How to work with the owner
@@ -16,8 +16,8 @@
 - Steps only he can do (installing apps, signing in to accounts, creating the GitHub repo) go in
   a **clear checklist**. Don't try to do them yourself.
 - He keeps a **ticket tracker** (Day 1 = NX-101…105, Day 2 = NX-201…205, Day 3 = NX-301…305, Day 4 = NX-401…405,
-  Day 5 = NX-501…505;
-  each ticket shows hours and a priority P0–P2). A ticket is Done only
+  Day 5 = NX-501…505, Day 6 = NX-601…604, Day 7 = NX-701…704, Day 8 = NX-801…805,
+  Day 9 = NX-901…904, Day 10 = NX-1001…1004; each ticket shows hours and a priority P0–P2). A ticket is Done only
   when it is built and checked. Say plainly what is not done.
 - He pastes a **brief for each day**: goal, tickets, definition of done, and an end-of-day
   summary to write (what was done by ticket ID, what he must do by hand, what is blocked and why,
@@ -77,8 +77,10 @@ one `config.py`; commit messages `type(scope): message (NX-xxx)`, e.g.
 ```
 Phone app (Expo)  ──►  HUB on the Legion  ◄──  small "agent" program on each laptop
                          │  FastAPI + WebSockets, SQLite, security (tokens, confirmations, audit log)
+                         ├── Guard: only this laptop and Tailscale addresses, limits per address
+                         ├── Speech on the CPU: faster-whisper (hear), Piper (speak)
                          ├── Brain: qwen2.5:3b in Ollama (always loaded)
-                         ├── MCP client → MCP servers: device, speech, notes, receipt, vision, routine
+                         ├── MCP client → MCP servers: device, music; Sprint 3: notes, receipt, vision, routine
                          └── Basket queue + nightly batch (meal photos, receipts, daily summary)
 ```
 
@@ -100,9 +102,9 @@ Phone app (Expo)  ──►  HUB on the Legion  ◄──  small "agent" program
   and, from Day 4, runs the actions the hub sends. All decisions are made by the hub.
 
 **One request, end to end** ("Close Chrome on the Yoga", spoken into the phone): the app sends
-the audio to the hub → the `speech` server loads faster-whisper, makes text, unloads → the brain
-calls the `device` tool `kill_process(yoga, chrome)` → killing is risky, so the hub asks the
-phone to confirm → after "Yes" the hub sends the command to the Yoga's agent over its WebSocket →
+the audio to the hub → faster-whisper makes text (2 s) → the brain calls the `device` tool
+`close_app(chrome, yoga)` → closing is risky, so nothing happens yet: the answer says "Please
+confirm" → after Confirm and the PIN in the app the hub sends the command to the Yoga's agent over its WebSocket →
 the agent closes Chrome and reports back; the hub writes the audit log → the app shows "Chrome
 closed on Yoga" and Piper can say it out loud.
 
@@ -110,9 +112,9 @@ closed on Yoga" and Piper can say it out loud.
 
 | Sprint | Days | Theme | Scope | Status |
 |---|---|---|---|---|
-| 1 | 1–5 | Device hub | Day 1 setup · Day 2 laptop agent · Day 3 hub backend (database) · Day 4 task manager and remote actions · Day 5 mobile app v1 | Days 1–4 done (NX-405 on the Yoga waits) |
-| 2 | 6–10 | Brain and voice | Android agent, MCP + brain, voice pipeline (wake word Day 8), scenes and security pass (Day 9), evaluation (Day 10) | – |
-| 3 | 11–15 | Life tracker | Basket and notes RAG, routines and check-ins, vision + OCR + nightly batch, reports and evaluation, launch (`docker-compose.yml` on Day 15) | – |
+| 1 | 1–5 | Device hub | Day 1 setup · Day 2 laptop agent · Day 3 hub backend (database) · Day 4 task manager and remote actions · Day 5 mobile app v1 | Done (NX-405 on the Yoga waits) |
+| 2 | 6–10 | Brain and voice | Android agent, MCP + brain, voice pipeline (wake word Day 8), scenes and security pass (Day 9), evaluation (Day 10) | Done (NX-902 waits for the owner's Spotify app) |
+| 3 | 11–15 | Life tracker | Basket and notes RAG, routines and check-ins, vision + OCR + nightly batch, reports and evaluation, launch (`docker-compose.yml` on Day 15) | Next |
 
 ---
 
@@ -505,7 +507,73 @@ not name what it would close; every phone was called "This phone"; 8 ESLint erro
 44 jest, everything clean. Tested on the real phone too, where the task manager had frozen the
 whole phone (315 blurred rows): it now draws 30 rows without blur. Merged into `main`.
 
-## 12. Where things stand now (2026-12-22, end of Day 6)
+## 11c. Day 7 (2026-12-22): MCP and the brain
+
+| Ticket | Result |
+|---|---|
+| NX-701 Device MCP server (P0) | ✅ `mcp_servers/device/`: `get_status`, `list_processes`, `open_app`, `close_app`, later `run_scene` |
+| NX-702 Brain as MCP client (P0) | ✅ `hub/brain/`, `POST /assistant/message {text}` → {reply, tool_calls, pending_action, timings_ms} |
+| NX-703 Text command box in the app (P0) | ✅ the Assistant tab on the real hub, with a Confirm card that needs the PIN |
+| NX-704 Prompt and tool descriptions tuned (P1) | ✅ with a test set: 31/38 → 57/62 → 62/62 |
+
+**How a question is answered (`hub/brain/agent.py`, ADR-011, ADR-012):**
+1. Plain rules first (`shortcuts.py`): small talk goes to the model without tools and with one line of
+   instruction; "shut down the Legion" gets a fixed "cannot do that yet".
+2. `topics.py` decides which tools the model sees: always the device tools; music and scene tools only
+   when the question sounds like them (eight tools at once made the 3B model worse at everything).
+3. The model (Ollama `/api/chat`, temperature 0, 4,096 tokens) picks tools; at most 4 rounds. The MCP
+   servers run in memory (`Client(server)`), a new one per question, tied to the caller's rights.
+4. `checks.py` compares its wish with the question: `close_app` only for an app the owner named; "the
+   laptop" means the one that is online; "Is Notepad running?" always asks for that app; a "how"
+   question without any number in the answer, or a claim about power or a percentage that no tool
+   gave, gets the tool's own sentence.
+5. After an action the **hub** writes the reply from the real result. `close_app` never closes: it returns
+   `pending_action`, and the app confirms it with `POST /actions/{id}/confirm` after the PIN.
+6. The question is not stored; the audit log gets `assistant.asked` with the tools' names.
+
+Tools answer in short sentences, not JSON: a 3B model repeats them more reliably.
+
+## 11d. Day 8 (2026-12-22): voice
+
+| Ticket | Result |
+|---|---|
+| NX-801 Push-to-talk (P0) | ✅ hold the mic; the sound is the raw request body (Expo's `fetch` cannot send a file in a form) |
+| NX-802 faster-whisper (P0) | ✅ `hub/speech/engine.py`: `small`, int8, CPU, `beam_size=1`, voice filter, a hint with our names |
+| NX-803 Piper (P0) | ✅ `POST /assistant/voice` → also `transcript` and `audio_url`; `GET /assistant/audio/{id}` for 10 min, only for the asker |
+| NX-804 Latency (P1) | ✅ `scripts/measure_voice.py`: hear 2.04 s, think 1.12, speak 0.14, **total 3.32 s** (slowest 4.44) |
+| NX-805 Wake word (P2) | 🟡 `agents/wake/`, off until started; works with recordings, not yet tried with a real microphone |
+
+Speech is a module of the hub, not an MCP server (ADR-013): the model never decides to listen. Whisper
+and Piper stay loaded in RAM (the hub needs about 0.5 GB). Spoken answers are cut to 220 characters.
+
+## 11e. Day 9 (2026-12-22): scenes, Spotify, security
+
+| Ticket | Result |
+|---|---|
+| NX-901 "I'm home" (P0) | ✅ `SCENES` in `.env`, `hub/scenes.py`, action `run_scene`, `GET /scenes`, a tile on Home. Only opens allowed apps and plays music, so no PIN (ADR-014) |
+| NX-902 Spotify (P1) | 🟡 `hub/spotify/`, `mcp_servers/music/`, `scripts/spotify_login.py` (PKCE, no secret; ADR-015). Needs the owner's developer app and Premium |
+| NX-903 Security review (P0) | ✅ `docs/security.md`: seven findings fixed, known limits listed |
+| NX-904 Rate limits and validation (P1) | ✅ `hub/guard.py` (ADR-016): per address and minute 300 requests, 30 questions, 20 wrong tokens; 64 KB bodies, 5 MB recordings; unknown fields refused |
+
+Findings: Windows' own `python.exe` rules let the home network in (the hub now refuses every address that
+is not this laptop or Tailscale); a removed device kept its live connection (now closed within 10 s); no
+limits at all; a device could be named `owner`; the app's PIN lock was always 30 s (now doubles up to 1 h);
+Activity in the app was demo data (now the real audit log).
+
+## 11f. Day 10 (2026-12-22): evaluation, end of Sprint 2
+
+| Ticket | Result |
+|---|---|
+| NX-1001 50 test commands (P0) | ✅ 126 in `data/eval/assistant.json` |
+| NX-1002 Accuracy and latency (P0) | ✅ **22 of 24** never-seen questions right on the first try; 126/126 after the fixes; 0.30 s per answer |
+| NX-1003 Fix the top 5 failures (P0) | ✅ five and three smaller ones, listed in `docs/evaluation.md` |
+| NX-1004 Demo clip (P1) | ✅ `docs/demo/sprint2.mp4`, from the browser version with the real hub |
+
+`scripts/eval_assistant.py` runs the real model and the real MCP tools on made-up devices, so it is safe and
+repeatable. Several mistakes were only found by using the real hub ("I'm Qwen, created by Alibaba
+Cloud"; a quiet Notepad reported as closed; "on battery" with the charger in); each became a new test question.
+
+## 12. Where things stand now (2026-12-22, end of Day 10)
 
 - **Location:** the project is in `OneDrive\Documents\New folder` on the Legion (a short path,
   about 45 characters, which avoids problem 1 above). All work is committed **locally**; there
@@ -526,7 +594,9 @@ whole phone (315 blurred rows): it now draws 30 rows without blur. Merged into `
 - **Tailscale:** installed on the Legion (Tailscale name `nova`, 100.97.141.3) and the phone
   (`oneplus-11`, 100.126.219.50), same account. Firewall rule "Nexus Hub (Tailscale only)"
   allows TCP 8000 and 8081 from 100.64.0.0/10 on the Tailscale adapter. The Yoga is not on it yet.
-- Nothing runs at startup yet (start the hub, agent and app server by hand). Ollama 0.40.24 and its 5 models are installed on the Legion.
+- Nothing runs at startup yet (start the hub and the agent by hand). Ollama 0.40.25 and its 5 models are
+  installed on the Legion; only `qwen2.5:3b` is loaded.
+- `.env` on the Legion has `AGENT_APPS` with vscode, chrome and spotify too, for the "I'm home" scene.
 
 **Already done by hand (2026-12-20):** Tailscale on the Legion and the phone; the firewall rule
 (Administrator PowerShell, ports 8000 and 8081, Tailscale only); Expo Go on the phone;
@@ -543,20 +613,25 @@ whole phone (315 blurred rows): it now draws 30 rows without blur. Merged into `
    OneDrive, pair `yoga`, `AGENT_HUB_URL=ws://100.97.141.3:8000/ws/agent`, run
    `install_agent_task.ps1`).
 4. **Optional on the Legion:** `.\scripts\install_agent_task.ps1` so its agent starts at logon.
-5. **Tracker:** NX-102, NX-103, NX-105, NX-201 to NX-205, NX-301 to NX-305, NX-401 to NX-404
-   NX-501 to NX-505 and NX-601 to NX-604 are Done; NX-101, NX-104 and NX-405 stay open until
-   steps 1–3 are done.
+5. **Tracker:** everything up to Day 10 is Done, except NX-101, NX-104 and NX-405 (steps 1–3), NX-902
+   (step 7) and NX-805 (step 8).
 6. **Phone battery setting:** Settings → Apps → Nexus → Battery → allow background activity, so
    OnePlus does not stop the 15-minute background task.
+7. **Spotify (NX-902), optional:** `.\.venv\Scripts\python.exe scripts\spotify_login.py` shows the steps:
+   make a free app on developer.spotify.com, put its Client ID in `.env`, restart the hub, run it again.
+8. **Wake word (NX-805), optional:** pair it (`pair_device.py wake --kind app`), put the token in `.env` as
+   `WAKE_TOKEN`, run `python -m agents.wake`, and say "Hey Jarvis".
+9. **Security (docs/security.md):** disable the two `python.exe` firewall rules; decide about moving the project
+   out of OneDrive.
+10. **Models:** `qwen3:4b` is too slow to be useful and can be deleted (2.5 GB); `granite4.2:3b` is worth a try.
 
 If Windows ever shows a "blocked some features of Python" pop-up, its Cancel button makes Block
 rules that beat the Allow rule: list the Python rules, read them, remove only the pop-up ones.
 
-**Next: Day 7: MCP and the brain** (the
-small LLM calls tools on the hub). Planned
+**Next: Sprint 3, Day 11: the basket and notes search (RAG).** Planned
 later: pairing through a one-time code shown in the phone app; token expiry or last-used checks;
-a log filter that hides tokens (Day 9 security pass); biometrics for the app; sending the process
-list less often; Alembic migrations when a table must change.
+biometrics for the app; sending the process list less often; Alembic migrations when a table must
+change; the assistant remembering the question before.
 
 ## 13. Files, settings and commands
 
@@ -568,16 +643,23 @@ requirements-ai.txt     -r requirements + faster-whisper 1.2.1, piper-tts 1.9.2,
 hub/      main.py (app, /health, 500 handler), config.py, protocol.py (agent report), database.py (tables),
           store.py (DB reads/writes), security.py (tokens), auth.py (who may do what), api.py (REST),
           agents.py (/ws/agent), live.py (/ws/live), schemas.py (API and live-message models),
-          commands.py (send a command, wait for the answer), actions.py (processes, actions, confirm)
+          commands.py (send a command, wait for the answer), actions.py (what an action may do),
+          pending.py (waiting confirmations), actions_api.py (their routes), scenes.py, guard.py
+          (addresses and limits), assistant.py (/assistant/...), brain/ (agent, prompt, topics, checks,
+          shortcuts, ollama, devices, music), speech/ (engine, replies), spotify/ (auth, player)
+mcp_servers/  device/ and music/ (in-memory MCP servers); Sprint 3 adds notes, receipt, vision, routine
 agents/windows/  collector.py (psutil readings), config.py (AGENT_* settings), agent.py (connect,
           send, answer commands, reconnect, --log-file), actions.py (list/kill/open), __main__.py
+agents/wake/     wake word listener (optional): listener.py, config.py (WAKE_* settings), __main__.py
 scripts/  run_hub.ps1 (-BindHost, -Port, -Reload), run_agent.ps1, install_agent_task.ps1, pair_device.py, show_devices.py,
-          check_ollama.py, download_models.py, check_models.py, model_checks.py
-docs/     architecture.md, decisions.md (ADR-001 to 010), models.md, progress.md,
-          setup-tailscale.md, project-context.md (this file)
-tests/    conftest.py, helpers.py + 19 test files (159 tests)
-mobile/   Expo app: app/ (screens), components/, lib/ (api, hub, agent, store, security), __tests__/ (44 jest tests)
-data/, models/, mcp_servers/   README only so far
+          check_ollama.py, download_models.py, check_models.py, model_checks.py,
+          eval_assistant.py (score the brain), measure_voice.py (latency), spotify_login.py
+docs/     architecture.md, decisions.md (ADR-001 to 016), evaluation.md, models.md, progress.md,
+          security.md, setup-tailscale.md, project-context.md (this file), demo/
+tests/    conftest.py, helpers.py + 27 test files (284 tests)
+mobile/   Expo app: app/ (screens), components/, lib/ (api, hub, agent, assistant, store, security),
+          __tests__/ (63 jest tests)
+data/     eval/assistant.json (126 questions); models/ README only so far
 ```
 
 **`.env` keys:** HUB_HOST, HUB_PORT, OLLAMA_URL, BRAIN_MODEL, EMBED_MODEL, VISION_MODEL,
@@ -586,14 +668,20 @@ PAIRING_SECRET (owner key), DATABASE_URL (`sqlite:///./data/nexus.db`), STATUS_R
 ACTION_CONFIRM_SECONDS (60), COMMAND_TIMEOUT_SECONDS (10), CORS_ORIGINS (empty), LOG_LEVEL; for the agent
 AGENT_HUB_URL, AGENT_DEVICE_ID, AGENT_TOKEN, AGENT_INTERVAL_SECONDS (5), AGENT_TOP_PROCESSES
 (15), AGENT_RECONNECT_MIN_SECONDS / MAX (1 / 30), AGENT_LOG_LEVEL, AGENT_APPS
-(`notepad=notepad.exe;calculator=calc.exe`).
+(`name=program;...`). Since Days 7 to 9: BRAIN_PRELOAD, BRAIN_TIMEOUT_SECONDS (60), SPEECH_PRELOAD,
+ALLOWED_NETWORKS (this laptop and Tailscale), RATE_LIMIT_PER_MINUTE (300), ASSISTANT_LIMIT_PER_MINUTE
+(30), WRONG_TOKENS_PER_MINUTE (20), SCENES (`home=vscode,chrome,music`), SPOTIFY_CLIENT_ID,
+SPOTIFY_REDIRECT_URI, SPOTIFY_TOKEN_FILE; for the wake word WAKE_HUB_URL, WAKE_DEVICE_ID, WAKE_TOKEN,
+WAKE_WORD, WAKE_THRESHOLD.
 
 **Commands** (PowerShell, from the project folder):
 
 ```powershell
 python -m venv .venv                                              # once
 .\.venv\Scripts\python.exe -m pip install -r requirements-ai.txt  # hub + AI (requirements.txt: hub only)
-.\.venv\Scripts\python.exe -m pytest                              # 159 tests
+.\.venv\Scripts\python.exe -m pytest                              # 284 tests
+.\.venv\Scripts\python.exe scripts\eval_assistant.py              # score the brain, 126 questions
+.\.venv\Scripts\python.exe scripts\measure_voice.py               # time a spoken question (hub running)
 cd mobile; npm test; npm run typecheck; npx expo start              # phone app (see mobile/README.md)
 .\scripts\run_hub.ps1 -BindHost 127.0.0.1                         # hub, this laptop only
 .\scripts\run_agent.ps1                                           # agent (second window)
@@ -644,7 +732,7 @@ cd mobile; npm test; npm run typecheck; npx expo start              # phone app 
             feat(mobile): own android build with R8 keep rules for WorkManager (NX-604)
             docs: NX-604 done with our own android build (NX-604)
             feat(mobile): owner's new UI on the real hub, OpenStreetMap map (NX-601 to NX-604)
-2026-12-22  Day 6 wrap-up commits: see `git log`
+2026-12-22  Day 6 wrap-up, then Days 7 to 10 on branch `feat/brain`: see `git log`
 ```
 
 ## 15. Small known issues

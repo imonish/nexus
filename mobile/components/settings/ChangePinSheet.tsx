@@ -5,6 +5,7 @@ import { AppText, BottomSheet, PinPad, useToast } from '@/components/ui';
 import { spacing } from '@/constants/theme';
 import { errorHaptic, successHaptic } from '@/lib/haptics';
 import { isEasyToGuess, PIN_LENGTH, pinLockRemainingMs, verifyPin } from '@/lib/security/pin';
+import { formatWait } from '@/lib/format';
 import { useSession } from '@/lib/store/session';
 
 type Step = 'current' | 'new' | 'repeat';
@@ -118,7 +119,7 @@ function Flow({ onDone }: { onDone: () => void }) {
         align="center"
         style={styles.status}
         accessibilityLiveRegion="assertive">
-        {locked ? `Too many wrong tries. Try again in ${lockSeconds} s.` : (error ?? '')}
+        {locked ? `Too many wrong tries. Try again in ${formatWait(lockSeconds)}.` : (error ?? '')}
       </AppText>
       <PinPad
         value={pin}

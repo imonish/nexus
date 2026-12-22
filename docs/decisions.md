@@ -531,3 +531,211 @@ on demo data, for a planned `/api/v1` API that differs from our hub, and with Go
 - OpenStreetMap's embed page now draws with WebGL (MapLibre), so the map needs a web view that
   supports it.
 - The Android build is heavier (96 MB) and must be built from a short path (`mobile/README.md`).
+
+## ADR-011: The brain reaches the devices through MCP, with the caller's own rights
+
+**Date:** 2026-12-22 (Day 7, NX-701 to NX-703)
+**Status:** Accepted
+
+### Context
+
+The model has to turn "is my phone charging?" into something the hub can do. It needs tools, and
+the plan says MCP (Model Context Protocol), the standard way for models to find and call them.
+
+### Decision
+
+- **An MCP server per subject** (`mcp_servers/device`, later `music`, `notes` ...). Each defines its
+  tools once: names, descriptions, typed arguments.
+- **It runs inside the hub, in memory,** a fresh one per question. No extra process, no port.
+- **It is tied to the caller.** The server gets a backend that acts as the phone (or owner) who
+  asked and goes through the same `submit_action()` as the app's buttons.
+- **`close_app` only proposes.** The answer carries a `pending_action`, and the app shows its
+  Confirm button and PIN pad.
+- **After an action the hub writes the answer,** from the real result. The model writes only
+  answers to questions.
+
+### Why
+
+1. **One place for safety.** The assistant cannot do more than the person asking could do by hand.
+2. **A 3B model says "I closed Spotify" while the action still waits for the PIN.** A sentence
+   like that must not reach the owner, so it does not write it.
+3. **MCP keeps the tools reusable:** the same server could be used from another MCP client.
+4. **In memory is fast:** the protocol costs a few milliseconds per question.
+
+### Trade-offs we accept
+
+- The tools live and die with the hub. A server that needs its own process (or another laptop)
+  would have to be started and secured separately.
+- The assistant has no memory: every question stands alone.
+
+## ADR-012: `qwen2.5:3b` stays the brain, with plain rules around it
+
+**Date:** 2026-12-22 (Days 7 and 10, NX-704, NX-1001 to NX-1003)
+**Status:** Accepted
+
+### Context
+
+The owner asked for the model with the best balance of quality, speed and GPU memory. We had
+`qwen2.5:3b` and the bigger `qwen3:4b` on the laptop, and a set of test commands to compare them.
+
+### Decision
+
+Keep `qwen2.5:3b` (2.2 GB on the GPU, 0.3 s per answer) and fix its weak spots with small rules
+in code instead of a bigger model:
+
+- **Tools by topic** (`hub/brain/topics.py`): music and scene tools are offered only when the
+  question sounds like them.
+- **Compare the tool call with the question** (`hub/brain/checks.py`): never close an app nobody
+  named; "the laptop" without a name means the one that is on.
+- **No model where the answer is fixed** (`hub/brain/shortcuts.py`): "Shut down the Legion" gets
+  "Nexus cannot do that yet"; "Thanks!" gets an answer without tools.
+- **Tell it once more:** after an empty answer it gets the list of its tools and one more try.
+
+### Why
+
+1. **Measured, not guessed.** `qwen3:4b` always thinks first and did not finish the test set in
+   three minutes; `qwen2.5:3b` needs half a minute for all 98. For a command, slow is wrong.
+2. **Every extra tool costs a small model accuracy.** Eight tools instead of four: 62 of 62 right
+   became 57, with mistakes in questions that have nothing to do with music.
+3. **A rule is cheap, fast and testable.** Each one is a few lines with its own unit test.
+
+### Trade-offs we accept
+
+- Rules are English only and match words, not meaning. A wrong match costs little: one group of
+  tools more, or "cannot do that yet".
+- The test set was written by us. The honest number is the first try on questions the rules had
+  never seen: 22 of 24 ([evaluation.md](evaluation.md)).
+
+### What we would try next
+
+`granite4.2:3b` (2.2 GB) and `qwen3.5:2b-q4_K_M` (1.9 GB): newer, the same size, and made for tool
+calling according to their makers ([models.md](models.md)). One command compares each on *our*
+questions: `scripts\eval_assistant.py --model <name>`.
+
+## ADR-013: Speech is part of the hub and runs on the CPU
+
+**Date:** 2026-12-22 (Day 8, NX-801 to NX-805)
+**Status:** Accepted
+
+### Context
+
+The architecture planned an MCP server for speech that loads its models on demand.
+
+### Decision
+
+- **Not an MCP server** but a module, `hub/speech/`. The model never decides to listen or speak:
+  the hub always does it, before and after the brain. A tool nobody calls is no tool.
+- **Both models stay loaded in normal RAM** and run on the CPU (ADR-002).
+- **One request does it all:** `POST /assistant/voice` takes the recording and returns the text
+  that was heard, the answer, and an address for the spoken answer.
+- **Spoken answers are cut to 220 characters** (about 14 s) at the end of a sentence. The screen
+  shows everything.
+- **The wake word listener is its own program** (`agents/wake/`), off until started. It throws
+  away all sound before the wake word on the laptop itself.
+
+### Why
+
+1. Loading Whisper takes 2 to 3 s. On every question that would double the wait.
+2. The GPU stays free for the brain; the CPU is idle while the brain answers.
+3. Reading a list of apps aloud took 23 s. Nobody listens to that.
+4. A microphone that is always on should be a choice, so it is not part of the hub.
+
+### Trade-offs we accept
+
+- The hub needs about 0.5 GB of RAM with both models loaded (`SPEECH_PRELOAD=false` loads them on
+  first use).
+- Hearing takes 2 s of the 3 s a spoken question needs. On the GPU it would be faster, but Whisper
+  needs NVIDIA libraries that are not installed, and memory the brain uses.
+- English only, and "Hey Jarvis" instead of "Hey Nexus" until we train our own wake word.
+
+## ADR-014: A scene is a list in `.env` that can only open apps and play music
+
+**Date:** 2026-12-22 (Day 9, NX-901)
+**Status:** Accepted
+
+### Context
+
+"I'm home" should open the work apps and the music, from a tap or a sentence. The app's design had
+four scenes that did nothing.
+
+### Decision
+
+- `SCENES=home=vscode,chrome,music;focus=music-off,vscode`: names and steps, in the same style as
+  `AGENT_APPS`. A step is an app the laptop allows, or music.
+- **No PIN and no confirmation**, like Open app.
+- **A step that fails does not stop the others,** but then the scene is not "done", and the answer
+  says what worked and what did not.
+- The app shows the hub's scenes instead of a built-in list.
+
+### Why
+
+1. **It cannot lose work by design:** there is no step that closes something. A new kind of step
+   would have to be written, not typed into a setting.
+2. A setting is enough for one owner. An editor in the app would need its own screens and rights.
+3. Half a scene is better than none, as long as it says so.
+
+### Trade-offs we accept
+
+- Changing a scene means editing `.env` and restarting the hub.
+- It runs on the first laptop that is online, not on several.
+
+## ADR-015: Spotify is optional and signs in with PKCE
+
+**Date:** 2026-12-22 (Day 9, NX-902)
+**Status:** Accepted
+
+### Context
+
+Play, pause and search need Spotify's Web API: an account with Premium, an app registered by the
+owner, and permission from Spotify's sign-in page. It is the first cloud service in Nexus.
+
+### Decision
+
+- **Off until set up.** Without `SPOTIFY_CLIENT_ID` not one request leaves the hub, and "I'm home"
+  opens Spotify's page instead.
+- **Our own small client** (`hub/spotify/`, two files on `httpx`) instead of a library.
+- **Sign-in with PKCE** (`scripts/spotify_login.py`): the owner signs in on Spotify's own page, and
+  Nexus gets a token through `http://127.0.0.1:8888`. There is no client secret.
+- **The token is kept in the user folder** (`~/.nexus/spotify.json`), outside the repo and OneDrive.
+
+### Why
+
+1. Local-first stays true: everything else works without it.
+2. PKCE is made for programs that cannot keep a secret. The proof is a fresh random number each
+   time, so there is nothing to leak.
+3. We need four requests. A library would bring many more, and its own way to store tokens.
+
+### Trade-offs we accept
+
+- Spotify allows remote play and pause only with Premium, and signs Nexus out after 180 days.
+- Spotify sees what is played and searched. That is its job, but it is not local.
+
+## ADR-016: The hub guards its own door
+
+**Date:** 2026-12-22 (Day 9, NX-903, NX-904)
+**Status:** Accepted
+
+### Context
+
+The security review found that Windows let the home network reach port 8000, although our firewall
+rule says Tailscale only ([security.md](security.md)). There were also no limits of any kind.
+
+### Decision
+
+- **`hub/guard.py` looks at every request and WebSocket first:** is the address this laptop or
+  Tailscale, and is it asking too often?
+- **Plain ASGI middleware**, not a check in each route.
+- **Counts per address, in memory,** in a small class of our own instead of a package that wants Redis.
+- **Sizes** use FastAPI's own `max_body_size`.
+- **Open connections check their token again** every 10 s.
+
+### Why
+
+1. **Two locks on the door.** The firewall can be changed by one click in a pop-up; the hub cannot.
+2. **A new route cannot forget it.** A test walks through all routes as well.
+3. The owner is one person with a handful of devices: memory is enough, and a restart resets it.
+
+### Trade-offs we accept
+
+- A device that is not on Tailscale can never use the hub, not even at home.
+- The limits are per address, so the programs on the Legion share one (300 a minute is plenty).

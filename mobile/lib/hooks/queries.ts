@@ -19,6 +19,16 @@ export function useDevices() {
   return useQuery({ queryKey: queryKeys.devices(), queryFn: () => api.getDevices() });
 }
 
+/** The hub's scenes. They change only when its .env does, so they count as fresh for 5 min. */
+export function useScenes() {
+  const api = useApi();
+  return useQuery({
+    queryKey: queryKeys.scenes(),
+    queryFn: () => api.getScenes(),
+    staleTime: 5 * 60_000,
+  });
+}
+
 /**
  * One device, picked out of the shared device list. Using the same cache as
  * Home means live `device_status` events update this screen too.

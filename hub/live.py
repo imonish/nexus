@@ -13,7 +13,7 @@ from collections import defaultdict
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect, status
 from pydantic import BaseModel
 
-from hub.auth import client_address, identify
+from hub.auth import client_address, close_when_revoked, identify
 from hub.database import as_utc
 from hub.schemas import DeviceSummary, LiveSnapshot
 from hub.store import Store
@@ -133,14 +133,21 @@ async def live_socket(websocket: WebSocket) -> None:
         tasks = {
             asyncio.create_task(_forward(queue, websocket)),
             asyncio.create_task(_until_closed(websocket)),
+            asyncio.create_task(close_when_revoked(websocket, caller)),
         }
         await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
     except (WebSocketDisconnect, RuntimeError):
         pass
     finally:
-        for task in tasks:
-            task.cancel()
-        # Collect the tasks' errors too (a send to a closed socket), so none is left unread.
-        await asyncio.gather(*tasks, return_exceptions=True)
+        # First what cannot wait: if this handler is itself being cancelled (the hub stops),
+        # the next `await` may never come back.
         state.feed.unsubscribe(queue)
         logger.info("%s stopped watching", caller.name)
+        for task in tasks:
+            task.cancel()
+        if tasks:
+            done, _ = await asyncio.wait(tasks)
+            # Look at every error (a send to a closed socket), so asyncio does not log it later.
+            for task in done:
+                if not task.cancelled():
+                    task.exception()

@@ -17,25 +17,38 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
 from hub import __version__
-from hub.actions import PendingActions
-from hub.actions import router as actions_router
+from hub.actions_api import router as actions_router
 from hub.agents import router as agents_router
 from hub.api import router as api_router
+from hub.assistant import router as assistant_router
+from hub.brain.agent import Brain
+from hub.brain.ollama import OllamaChat
 from hub.commands import CommandBus
 from hub.config import Settings, get_settings
+from hub.guard import Guard
 from hub.live import LiveFeed, Presence
 from hub.live import router as live_router
+from hub.pending import PendingActions
 from hub.protocol import DEVICE_HEADER
 from hub.security import secret_is_set
+from hub.speech import SpeechEngine, SpokenReplies
+from hub.spotify import Spotify, TokenFile
 from hub.store import Store
 
 logger = logging.getLogger("nexus.hub")
+
+# FastAPI reads a JSON body before it checks the token, so without a limit a stranger could
+# fill the hub's memory. Every JSON request is far smaller; a recording has its own limit.
+MAX_BODY_BYTES = 64 * 1024
 
 DESCRIPTION = """
 The hub of Nexus: devices, their live status, remote actions and the audit log.
 
 **Risky actions** (closing a process) are not run straight away: the answer is 202 with an
 `action_id`, and nothing happens until you confirm it with `POST /actions/{action_id}/confirm`.
+
+**The assistant** (`POST /assistant/message`) uses the same actions through its tools, so it can
+only *propose* closing an app: you still confirm it.
 
 **Sign in** with the *Authorize* button: put `PAIRING_SECRET` in **HTTPBearer** and leave
 **X-Nexus-Device** empty. A device signs in with its own token and its id instead.
@@ -61,16 +74,34 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         format="%(asctime)s %(levelname)s %(name)s: %(message)s",
     )
     store = Store.from_settings(settings)
+    brain = Brain(
+        OllamaChat(settings.ollama_url, settings.brain_model, settings.brain_timeout_seconds)
+    )
+    speech = SpeechEngine(settings)
+    spotify = Spotify(settings.spotify_client_id, TokenFile(settings.spotify_token_file))
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
         await asyncio.to_thread(store.create_tables)
         logger.info("Database ready: %s", store.engine.url.render_as_string(hide_password=True))
+        warm_up = []
+        if settings.brain_preload:
+            warm_up.append(asyncio.create_task(brain.model.preload()))
+        if settings.speech_preload:
+            warm_up.append(asyncio.create_task(asyncio.to_thread(speech.preload)))
         yield
+        for task in warm_up:
+            task.cancel()
+        await brain.model.close()
+        await spotify.close()
         store.engine.dispose()
 
     app = FastAPI(
-        title="Nexus Hub", version=__version__, description=DESCRIPTION, lifespan=lifespan
+        title="Nexus Hub",
+        version=__version__,
+        description=DESCRIPTION,
+        lifespan=lifespan,
+        max_body_size=MAX_BODY_BYTES,
     )
     if settings.cors_origin_list:
         # Only for a browser (the Expo web preview); the phone app is not a web page.
@@ -80,14 +111,28 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             allow_methods=["GET", "POST", "DELETE"],
             allow_headers=["Authorization", "Content-Type", DEVICE_HEADER],
         )
+    # Added last, so it is the outermost layer: nothing runs before it.
+    app.add_middleware(
+        Guard,
+        networks=settings.network_list,
+        requests_per_minute=settings.rate_limit_per_minute,
+        questions_per_minute=settings.assistant_limit_per_minute,
+        wrong_tokens_per_minute=settings.wrong_tokens_per_minute,
+    )
     app.state.settings = settings
     app.state.store = store
     app.state.presence = Presence()
     app.state.feed = LiveFeed()
     app.state.commands = CommandBus(settings.command_timeout_seconds)
     app.state.pending = PendingActions(timedelta(seconds=settings.action_confirm_seconds))
+    app.state.scenes = settings.scene_list
+    app.state.spotify = spotify
+    app.state.brain = brain
+    app.state.speech = speech
+    app.state.replies = SpokenReplies()
     app.include_router(api_router)
     app.include_router(actions_router)
+    app.include_router(assistant_router)
     app.include_router(agents_router)
     app.include_router(live_router)
 

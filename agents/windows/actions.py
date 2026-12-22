@@ -113,7 +113,8 @@ class ActionRunner:
                 f"{command.app!r} is not in AGENT_APPS on this laptop (allowed: {allowed})",
             )
         try:
-            self.launcher(target)
+            # The owner may write %LOCALAPPDATA% in AGENT_APPS instead of a path with a name in it.
+            self.launcher(os.path.expandvars(target))
         except OSError as exc:
             return fail(command.id, f"Could not open {command.app}: {exc.strerror or exc}")
         logger.info("Opened %s", command.app)

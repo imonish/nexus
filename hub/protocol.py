@@ -19,6 +19,9 @@ from pydantic import BaseModel, Field, StringConstraints, TypeAdapter
 DEVICE_HEADER = "X-Nexus-Device"
 # Device ids: lowercase letters, digits and dashes, e.g. "legion", "yoga", "phone".
 DEVICE_ID_PATTERN = r"^[a-z0-9][a-z0-9-]{0,31}$"
+# Names the hub uses itself: a device called "owner" could answer for the real owner, because
+# a waiting action belongs to the name that asked for it.
+RESERVED_DEVICE_IDS = frozenset({"owner"})
 # Names of the apps an agent may open (its AGENT_APPS list), e.g. "notepad", same shape.
 APP_NAME_PATTERN = DEVICE_ID_PATTERN
 AppName = Annotated[str, StringConstraints(pattern=APP_NAME_PATTERN)]
@@ -55,7 +58,7 @@ class BatteryStatus(BaseModel):
 
 
 class SystemStatus(BaseModel):
-    hostname: str
+    hostname: str = Field(max_length=255)
     cpu_percent: float = Field(ge=0, le=100)  # whole CPU, average since the last report
     cpu_count: int = Field(ge=1)  # logical cores
     ram_total_mb: int = Field(ge=0)
@@ -70,9 +73,12 @@ class SystemStatus(BaseModel):
 
 class ProcessInfo(BaseModel):
     pid: int = Field(ge=0)
-    name: str
+    name: str = Field(max_length=260)
     cpu_percent: float = Field(ge=0)  # share of the whole CPU, like Task Manager shows
     memory_mb: float = Field(ge=0)  # working set: the RAM the process is using now
+    # When it started, in seconds since 1970; None if Windows would not say. Chrome and other
+    # apps run as many processes with one name: the oldest is the main one (Day 7, close_app).
+    started_at: float | None = None
 
 
 class StatusReport(BaseModel):
@@ -82,9 +88,10 @@ class StatusReport(BaseModel):
     collected_at: datetime  # the agent's clock, in UTC
     system: SystemStatus
     process_count: int = Field(ge=0)  # every running process
-    top_processes: list[ProcessInfo]  # only the busiest few, highest CPU first
+    # Only the busiest few, highest CPU first.
+    top_processes: list[ProcessInfo] = Field(max_length=100)
     # The apps this agent may open (its AGENT_APPS names), so the phone can show buttons.
-    apps: list[str] = Field(default_factory=list)
+    apps: list[AppName] = Field(default_factory=list, max_length=100)
 
 
 # ---- the Android phone's own report (Day 6) ------------------------------------------
@@ -169,8 +176,10 @@ class CommandResult(BaseModel):
     type: Literal["result"] = "result"
     id: str = Field(min_length=1, max_length=64)
     ok: bool
-    message: str = ""  # one line for a person, e.g. "Closed notepad.exe (PID 4321)"
-    processes: list[ProcessInfo] | None = None  # the answer to list_processes
+    # One line for a person, e.g. "Closed notepad.exe (PID 4321)".
+    message: str = Field(default="", max_length=2000)
+    # The answer to list_processes.
+    processes: list[ProcessInfo] | None = Field(default=None, max_length=10_000)
 
 
 AgentMessage = Annotated[StatusReport | PhoneReport | CommandResult, Field(discriminator="type")]

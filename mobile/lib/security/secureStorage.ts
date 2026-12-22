@@ -17,6 +17,7 @@ export const storageKeys = {
   pinSalt: 'nexus.pin_salt',
   pinFailures: 'nexus.pin_failures',
   pinLockedUntil: 'nexus.pin_locked_until',
+  pinLockouts: 'nexus.pin_lockouts',
 } as const;
 
 export type StorageKey = (typeof storageKeys)[keyof typeof storageKeys];

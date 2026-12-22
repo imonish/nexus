@@ -9,11 +9,19 @@ import { deleteSecure, readSecure, storageKeys, writeSecure } from './secureStor
  * storage and compare hashes. A 4-digit PIN has only 10,000 options, so the
  * hash alone can't stop a brute-force attack. The real protection is that the
  * hash sits in the Keystore/Keychain, and that wrong guesses are limited: after
- * 5 wrong tries the PIN locks for 30 seconds, and that lock survives app restarts.
+ * 5 wrong tries the PIN locks for 30 seconds, after the next 5 for a minute, and
+ * so on up to an hour. The lock survives app restarts. Trying every PIN would
+ * take about 80 days (it was 17 hours while each lock lasted 30 seconds).
  */
 export const PIN_LENGTH = 4;
 export const MAX_PIN_ATTEMPTS = 5;
 export const PIN_LOCKOUT_MS = 30_000;
+export const PIN_LOCKOUT_MAX_MS = 60 * 60_000;
+
+/** How long the next lock lasts, after this many locks without one right PIN in between. */
+export function lockoutMs(locksBefore: number): number {
+  return Math.min(PIN_LOCKOUT_MS * 2 ** locksBefore, PIN_LOCKOUT_MAX_MS);
+}
 
 export type PinCheck =
   | { ok: true }
@@ -58,6 +66,7 @@ export async function savePin(pin: string): Promise<void> {
   await writeSecure(storageKeys.pinHash, hash);
   await deleteSecure(storageKeys.pinFailures);
   await deleteSecure(storageKeys.pinLockedUntil);
+  await deleteSecure(storageKeys.pinLockouts);
 }
 
 export async function hasSavedPin(): Promise<boolean> {
@@ -81,14 +90,18 @@ export async function verifyPin(pin: string): Promise<PinCheck> {
   ]);
   if (salt && expected && isValidPin(pin) && sameText(await hashPin(pin, salt), expected)) {
     await deleteSecure(storageKeys.pinFailures);
+    await deleteSecure(storageKeys.pinLockouts);
     return { ok: true };
   }
 
   const failures = (Number(await readSecure(storageKeys.pinFailures)) || 0) + 1;
   if (failures >= MAX_PIN_ATTEMPTS) {
-    await writeSecure(storageKeys.pinLockedUntil, String(now + PIN_LOCKOUT_MS));
+    const locksBefore = Number(await readSecure(storageKeys.pinLockouts)) || 0;
+    const waitMs = lockoutMs(locksBefore);
+    await writeSecure(storageKeys.pinLockedUntil, String(now + waitMs));
+    await writeSecure(storageKeys.pinLockouts, String(locksBefore + 1));
     await deleteSecure(storageKeys.pinFailures);
-    return { ok: false, reason: 'locked', retryInMs: PIN_LOCKOUT_MS };
+    return { ok: false, reason: 'locked', retryInMs: waitMs };
   }
   await writeSecure(storageKeys.pinFailures, String(failures));
   return { ok: false, reason: 'wrong', attemptsLeft: MAX_PIN_ATTEMPTS - failures };
@@ -100,5 +113,6 @@ export async function clearPin(): Promise<void> {
     deleteSecure(storageKeys.pinSalt),
     deleteSecure(storageKeys.pinFailures),
     deleteSecure(storageKeys.pinLockedUntil),
+    deleteSecure(storageKeys.pinLockouts),
   ]);
 }

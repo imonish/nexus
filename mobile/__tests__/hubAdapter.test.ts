@@ -2,7 +2,6 @@
 // and the live messages turned into screen events (lib/hub/live.ts).
 
 import {
-  describeAction,
   RING_SECONDS,
   toActionResult,
   toApps,
@@ -150,22 +149,20 @@ describe('actions', () => {
       toHubAction({ type: 'open_app', params: { app_id: 'notepad', name: 'notepad' } }),
     ).toEqual({ action: 'open_app', app: 'notepad' });
     expect(toHubAction({ type: 'ring' })).toEqual({ action: 'ring_phone', seconds: RING_SECONDS });
+    expect(toHubAction({ type: 'scene', params: { scene: 'home' } })).toEqual({
+      action: 'run_scene',
+      scene: 'home',
+    });
   });
 
   it('refuses what the hub cannot do yet, or a request with missing parts', () => {
     expect(toHubAction({ type: 'lock' })).toBeNull();
     expect(toHubAction({ type: 'shutdown' })).toBeNull();
-    expect(toHubAction({ type: 'scene', params: { scene: 'focus' } })).toBeNull();
+    expect(toHubAction({ type: 'scene' })).toBeNull();
     expect(toHubAction({ type: 'close_app', params: { pid: 42 } })).toBeNull();
     expect(unsupportedMessage({ type: 'lock' })).toBe(
       "Locking a laptop isn't in Nexus yet. It comes in a later version.",
     );
-  });
-
-  it('asks a clear question', () => {
-    expect(
-      describeAction('legion', { type: 'close_app', params: { pid: 1, name: 'chrome.exe' } }),
-    ).toBe('Close chrome.exe on legion?');
   });
 
   it("maps the hub's answer: the question names the action, cancelled reads as failed", () => {

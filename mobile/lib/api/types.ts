@@ -124,13 +124,19 @@ export interface WeeklyReport {
   days: DailyReport[];
 }
 
+/** How something in the activity log ended. */
+export type AuditStatus = ActionStatus | 'cancelled' | 'refused' | 'expired';
+
 export interface AuditEntry {
   id: string;
   at: string;
-  device_name: string;
+  /** Null when it was not about one device (music) or the title names it (pairing). */
+  device_name: string | null;
   action: string;
-  status: ActionStatus;
-  by: string;
+  status: AuditStatus;
+  by: string | null;
+  /** More, where the title is not enough: why it failed, or what a scene did. */
+  note?: string;
 }
 
 // ---------------------------------------------------------------------------
@@ -163,6 +169,13 @@ export interface PairResponse {
 export interface AppInfo {
   id: string;
   name: string;
+}
+
+/** GET /scenes: one-tap presets, set up on the hub. */
+export interface SceneInfo {
+  id: string;
+  /** What it does, e.g. ["Open vscode", "Play music"]. */
+  steps: string[];
 }
 
 /** POST /devices/{id}/actions */

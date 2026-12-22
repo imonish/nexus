@@ -26,6 +26,9 @@ if (-not (Test-Path $VenvPython)) {
 # Running the venv's own python.exe is the same as activating the venv,
 # but it does not change PATH or the prompt of the shell you started from.
 $UvicornArgs = @("-m", "uvicorn", "hub.main:app", "--app-dir", $RepoRoot, "--host", $BindHost, "--port", $Port)
+# No proxy stands in front of the hub, so a header may not claim another address (hub/guard.py),
+# and no agent message comes near 1 MB (the default is 16 MB).
+$UvicornArgs += @("--no-proxy-headers", "--ws-max-size", 1048576)
 if ($Reload) { $UvicornArgs += @("--reload", "--reload-dir", (Join-Path $RepoRoot "hub")) }
 
 Write-Host "Starting Nexus hub on http://${BindHost}:$Port  (health check: /health, API docs: /docs)"

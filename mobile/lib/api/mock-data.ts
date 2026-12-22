@@ -395,8 +395,8 @@ export function createSeed(now: Date): MockState {
       id: 'a08',
       at: ago(1_320),
       device_name: 'Legion',
-      action: 'Shut down (cancelled)',
-      status: 'failed',
+      action: 'Shut down',
+      status: 'cancelled',
       by: 'You',
     },
     {

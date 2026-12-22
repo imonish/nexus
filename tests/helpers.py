@@ -5,6 +5,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from pydantic import SecretStr
 
@@ -20,8 +21,21 @@ def hub_settings(folder: Path, secret: str = SECRET, **overrides: Any) -> Settin
         _env_file=None,
         pairing_secret=SecretStr(secret),
         database_url=f"sqlite:///{(folder / 'nexus.db').as_posix()}",
-        **overrides,
+        **{
+            # Tests never load the real models or touch the owner's Spotify.
+            "brain_preload": False,
+            "speech_preload": False,
+            "spotify_token_file": folder / "spotify.json",
+            # wait_until() may ask more often than any real app.
+            "rate_limit_per_minute": 100_000,
+            **overrides,
+        },
     )
+
+
+def hub_client(app: FastAPI, **options: Any) -> TestClient:
+    """A client on "this laptop": the hub refuses addresses it does not know (hub/guard.py)."""
+    return TestClient(app, client=("127.0.0.1", 50_000), **options)
 
 
 def device_headers(device_id: str, token: str) -> dict[str, str]:

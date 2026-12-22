@@ -8,6 +8,7 @@ import { toUserMessage } from '@/lib/api/errors';
 import { errorHaptic, tapHaptic } from '@/lib/haptics';
 import { useApi } from '@/lib/hooks/useApi';
 import { PIN_LENGTH, pinLockRemainingMs, verifyPin } from '@/lib/security/pin';
+import { formatWait } from '@/lib/format';
 
 import { followAction, type ActionCallbacks } from './followAction';
 
@@ -148,7 +149,7 @@ function ConfirmFlow({
           <View style={styles.note}>
             <ShieldCheck size={16} color={colors.textSecondary} strokeWidth={2} />
             <AppText variant="footnote" tone="secondary" style={styles.noteText}>
-              Nexus asks for your PIN before it changes anything on your devices.
+              Nexus asks for your PIN before anything that can lose work.
             </AppText>
           </View>
           <View style={styles.buttons}>
@@ -172,7 +173,9 @@ function ConfirmFlow({
             align="center"
             style={styles.status}
             accessibilityLiveRegion="assertive">
-            {locked ? `Too many wrong tries. Try again in ${lockSeconds} s.` : (error ?? '')}
+            {locked
+              ? `Too many wrong tries. Try again in ${formatWait(lockSeconds)}.`
+              : (error ?? '')}
           </AppText>
           <PinPad
             value={pin}

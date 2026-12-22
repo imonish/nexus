@@ -12,6 +12,9 @@ from typing import Literal
 from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from hub.guard import Network, parse_networks
+from hub.scenes import Scenes, parse_scenes
+
 REPO_ROOT = Path(__file__).resolve().parent.parent
 # Model weights that Ollama and Hugging Face do not manage live here, outside the repo.
 DEFAULT_PIPER_VOICE = Path.home() / ".cache" / "piper" / "en_US-lessac-medium.onnx"
@@ -35,6 +38,10 @@ class Settings(BaseSettings):
     # request to Ollama (IPv4 only) waited ~2 s for that to fail.
     ollama_url: str = "http://127.0.0.1:11434"
     brain_model: str = "qwen2.5:3b"
+    # Load the brain when the hub starts, so the first question does not wait ~4 s for it.
+    brain_preload: bool = True
+    # How long the hub waits for the brain's answer. Loading the model counts too.
+    brain_timeout_seconds: float = Field(default=60, gt=0)
     embed_model: str = "nomic-embed-text"
     vision_model: str = "qwen2.5vl:3b"
     # Speech runs on the CPU (int8) so the GPU stays free for the LLMs.
@@ -42,6 +49,8 @@ class Settings(BaseSettings):
     whisper_device: Literal["cpu", "cuda"] = "cpu"
     whisper_compute_type: str = "int8"
     piper_voice: Path = DEFAULT_PIPER_VOICE
+    # Load both speech models when the hub starts, so the first voice question is not slow.
+    speech_preload: bool = True
     # SecretStr hides the value in logs and error messages.
     pairing_secret: SecretStr = SecretStr("change-me")
     database_url: str = "sqlite:///./data/nexus.db"
@@ -51,6 +60,19 @@ class Settings(BaseSettings):
     action_confirm_seconds: float = Field(default=60, gt=0)
     # How long the hub waits for an agent to answer a command.
     command_timeout_seconds: float = Field(default=10, gt=0)
+    # Day 9: who may reach the hub at all: this laptop, and Tailscale's own addresses.
+    allowed_networks: str = "127.0.0.0/8,::1,100.64.0.0/10,fd7a:115c:a1e0::/48"
+    # Per address and minute. The app needs about 20, the assistant's models are slow, and
+    # nobody types a wrong token twenty times a minute.
+    rate_limit_per_minute: int = Field(default=300, ge=1)
+    assistant_limit_per_minute: int = Field(default=30, ge=1)
+    wrong_tokens_per_minute: int = Field(default=20, ge=1)
+    # Scenes, as name=step,step pairs split by ";" (hub/scenes.py explains the steps).
+    scenes: str = "home=vscode,chrome,music"
+    # Spotify, optional (hub/spotify). The client id is not a secret; the token file is.
+    spotify_client_id: str = ""
+    spotify_redirect_uri: str = "http://127.0.0.1:8888/callback"
+    spotify_token_file: Path = Path.home() / ".nexus" / "spotify.json"
     log_level: LogLevel = "INFO"
     # Day 5: web pages allowed to call the hub from a browser, comma-separated, e.g. the
     # Expo web preview http://localhost:8081. Empty: none (the phone app does not need it).
@@ -60,7 +82,28 @@ class Settings(BaseSettings):
     def cors_origin_list(self) -> list[str]:
         return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]
 
-    @field_validator("piper_voice")
+    @property
+    def network_list(self) -> list[Network]:
+        return parse_networks(self.allowed_networks)
+
+    @property
+    def scene_list(self) -> Scenes:
+        return parse_scenes(self.scenes)
+
+    @field_validator("allowed_networks")
+    @classmethod
+    def _valid_networks(cls, value: str) -> str:
+        if not parse_networks(value):
+            raise ValueError("name at least one network, or nobody can reach the hub")
+        return value
+
+    @field_validator("scenes")
+    @classmethod
+    def _valid_scenes(cls, value: str) -> str:
+        parse_scenes(value)
+        return value
+
+    @field_validator("piper_voice", "spotify_token_file")
     @classmethod
     def _expand_home(cls, value: Path) -> Path:
         """Allow `~` in .env paths, e.g. PIPER_VOICE=~/.cache/piper/voice.onnx."""

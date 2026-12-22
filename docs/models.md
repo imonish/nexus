@@ -2,7 +2,11 @@
 
 Every model Nexus uses: its job, where it runs, how much space and GPU memory it takes, and
 how it did in the smoke test. Measured on 2026-12-19 (Day 1) on the Legion (RTX 3060 Laptop
-GPU, 6 GB of VRAM) with `scripts/check_models.py`.
+GPU, 6 GB of VRAM) with `scripts/check_models.py`. How well they do their real job in Nexus is in
+[evaluation.md](evaluation.md).
+
+**In use since Sprint 2:** the brain (1), speech to text (2), text to speech (3) and, when started, the
+wake word (7). The others wait for Sprint 3 or are backups.
 
 ## The nine models
 
@@ -39,6 +43,38 @@ model process's own CUDA overhead or a vision model's image encoder. Plan with t
 
 The very first load after a download is much slower: the brain took 44 s the first time,
 then 3.7 s on every later load.
+
+In daily use the brain answers in 0.3 s, and a spoken question takes 3.3 s in all
+([evaluation.md](evaluation.md#speed-of-a-spoken-question-nx-804)). The hub keeps Whisper and Piper loaded:
+together with the hub itself that is about 0.5 GB of normal RAM.
+
+## Is there a better brain? (2026-12-22)
+
+The owner asked for the model with the best balance of quality, speed and memory. The limit is not only
+that it fits: Windows needs 0.9 to 1.6 GB of the 6 GB, and the notes search should fit beside the brain. So
+the brain should stay near 2 GB.
+
+| Model | Download | What we know |
+|-------|----------|--------------|
+| **`qwen2.5:3b`** (now) | 1.9 GB | **Our test:** 126 of 126, 0.3 s per answer |
+| `qwen3:4b` (installed) | 2.5 GB | **Our test:** always reasons first, far too slow for commands. The one to delete |
+| `granite4.2:3b` | 2.2 GB | Its maker reports a high tool-calling score. No independent test found |
+| `qwen3.5:2b-q4_K_M` | 1.9 GB | Newer, made for tools, also reads pictures. No independent test of this size found |
+| `ministral-3:3b` | 3.0 GB | Best 3B model in one [independent test](https://github.com/MikeVeerman/tool-calling-benchmark): 0.80, `qwen2.5:3b` 0.67. But 1 GB bigger |
+
+Sizes are from the Ollama library ([qwen3.5](https://ollama.com/library/qwen3.5/tags),
+[granite4.2](https://ollama.com/library/granite4.2/tags)). Other people's scores are only a hint; ours counts:
+
+```powershell
+ollama pull granite4.2:3b
+```
+
+```powershell
+.\.venv\Scripts\python.exe scripts\eval_assistant.py --model granite4.2:3b
+```
+
+A new brain has to be right at least as often *and* as fast. Then `BRAIN_MODEL` in `.env` changes, nothing
+else. The prompt is tuned for `qwen2.5:3b`, so a first score a little lower is normal.
 
 ## Sharing the 6 GB GPU
 
@@ -114,6 +150,6 @@ None of these go into git; `models/` holds configs only.
 7. **The Ollama app logs `401` errors for `/api/me`.** That is the app checking for an
    ollama.com account, which Nexus does not need. Harmless.
 8. **`hey_jarvis` is a stand-in.** It is openWakeWord's ready-made model; a custom
-   "Hey Nexus" model can be trained in Sprint 2.
+   "Hey Nexus" model can be trained later.
 9. **Whisper on the GPU would need more NVIDIA libraries** (cuBLAS and cuDNN 9). It runs on
    the CPU instead (ADR-002), so they are not installed.

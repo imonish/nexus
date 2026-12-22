@@ -6,13 +6,13 @@ import { colors, spacing, withAlpha } from '@/constants/theme';
 import { isLiveFeature, type HubFeature } from '@/lib/api/client';
 import { selectApiMode, useSession } from '@/lib/store/session';
 
+type ComingFeature = Exclude<HubFeature, 'devices' | 'assistant' | 'activity'>;
+
 /** When each feature reaches the real hub, in the 15-day sprint plan. */
-const COMING: Record<Exclude<HubFeature, 'devices'>, string> = {
-  assistant: 'Day 7-8',
+const COMING: Record<ComingFeature, string> = {
   basket: 'Day 11',
   life: 'Day 12',
   reports: 'Day 14',
-  activity: 'Day 9',
 };
 
 /**
@@ -20,7 +20,7 @@ const COMING: Record<Exclude<HubFeature, 'devices'>, string> = {
  * still shows demo data, so sample numbers are never mistaken for real ones.
  * Shows nothing in demo mode (everything is demo there) or once the feature is live.
  */
-export function DemoDataNote({ feature }: { feature: Exclude<HubFeature, 'devices'> }) {
+export function DemoDataNote({ feature }: { feature: ComingFeature }) {
   const mode = useSession(selectApiMode);
   if (mode !== 'real' || isLiveFeature(mode, feature)) return null;
   return (

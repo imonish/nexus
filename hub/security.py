@@ -15,7 +15,7 @@ import secrets
 
 from pydantic import SecretStr
 
-from hub.protocol import DEVICE_ID_PATTERN
+from hub.protocol import DEVICE_ID_PATTERN, RESERVED_DEVICE_IDS
 
 MIN_SECRET_LENGTH = 32
 TOKEN_BYTES = 32  # 256 random bits: guessing one is hopeless
@@ -29,7 +29,7 @@ def secret_is_set(secret: SecretStr) -> bool:
 
 
 def is_valid_device_id(device_id: str) -> bool:
-    return _DEVICE_ID.fullmatch(device_id) is not None
+    return _DEVICE_ID.fullmatch(device_id) is not None and device_id not in RESERVED_DEVICE_IDS
 
 
 def new_token() -> str:

@@ -7,20 +7,29 @@ the hub only over Tailscale. On the Android phone it is also the **phone agent**
 Home / Assistant / Basket / Life / More, plus device detail, Find my phone, Reports and Activity.
 It was designed on demo data; under it sit our tested hub parts (ADR-010):
 
-| Feature | Data | Ticket |
-|---|---|---|
-| Devices (Home, device detail): battery, CPU, RAM, uptime, live | real hub | NX-501, NX-601 |
-| Task manager, Close app (PIN, then the hub's confirmation) | real hub | NX-502 |
-| Open app (the laptop's allowed apps) | real hub | NX-502 |
-| Find my phone: map (OpenStreetMap, no API key) and Ring | real hub | NX-602, NX-603 |
-| Background report every ~15 min with the app closed | real hub | NX-604 |
-| Lock, Shut down, Scenes | not in the hub yet: the app says so | later |
-| Assistant, Basket, Life, Reports, Activity | demo data, with a "Demo data · real on Day N" note | Days 7–14 |
+| Feature                                                        | Data                                               | Ticket         |
+| -------------------------------------------------------------- | -------------------------------------------------- | -------------- |
+| Devices (Home, device detail): battery, CPU, RAM, uptime, live | real hub                                           | NX-501, NX-601 |
+| Task manager, Close app (PIN, then the hub's confirmation)     | real hub                                           | NX-502         |
+| Open app (the laptop's allowed apps)                           | real hub                                           | NX-502         |
+| Assistant: type, or hold the mic and talk; answers aloud       | real hub                                           | NX-703, NX-801 |
+| Scenes ("I'm home") on Home: whatever the hub's `.env` says    | real hub                                           | NX-901         |
+| Activity: the hub's audit log in plain words                   | real hub                                           | NX-903         |
+| Find my phone: map (OpenStreetMap, no API key) and Ring        | real hub                                           | NX-602, NX-603 |
+| Background report every ~15 min with the app closed            | real hub                                           | NX-604         |
+| Lock, Shut down                                                | not in the hub yet: the app says so                | later          |
+| Basket, Life, Reports                                          | demo data, with a "Demo data · real on Day N" note | Days 11–14     |
 
 **Pairing.** Hub address (e.g. `http://100.97.141.3:8000`), device id and token from
 `scripts\pair_device.py phone --kind phone` on the Legion. The app checks them with `GET /me`
 before saving, and keeps the token only in secure storage (Android Keystore), never in React
 state. "Use demo mode" runs everything on sample data with no hub.
+
+**PIN.** Only closing an app needs it. After 5 wrong tries the app locks for 30 s, then twice as long each
+time, up to an hour. The PIN is kept as a salted hash and never leaves the phone.
+
+**Voice.** The app records only while you hold the mic. The sound goes to your own hub, which turns it
+into text and forgets it.
 
 **Privacy.** Location is "while using the app" only. The owner's design asked for "Allow all the
 time"; that was removed on purpose, so a background report has battery but no place.
@@ -36,11 +45,14 @@ lib/api/mock.ts            the demo hub (sample data)
 lib/hub/types.ts           the hub's JSON shapes (mirror of hub/schemas.py)
 lib/hub/client.ts          HubClient: REST calls with the token in headers, clear errors
 lib/hub/adapter.ts         hub JSON <-> screen shapes (pure, tested)
+lib/hub/activity.ts        audit log entries -> plain words for the Activity screen
 lib/hub/live.ts            /ws/live on the phone (headers, reconnects), polling in a browser
 lib/agent/phoneAgent.ts    Day 6 phone agent: /ws/agent, reports, answers "ring"
 lib/agent/reportTask.ts    NX-604 background task (own build only)
+lib/assistant/             the chat, the voice recorder, reading answers aloud
+lib/security/pin.ts        the PIN and its growing lock
 lib/store/session.ts       pairing state; the token stays outside React
-__tests__/                 jest tests (adapter, hub client, logic, phone, background)
+__tests__/                 jest tests, one file per part
 ```
 
 ## Run it
@@ -48,7 +60,7 @@ __tests__/                 jest tests (adapter, hub client, logic, phone, backgr
 ```powershell
 cd mobile
 npm install          # once
-npm test             # 44 jest tests
+npm test             # 63 jest tests
 npm run typecheck    # TypeScript check
 npm run lint         # ESLint + Prettier
 ```
@@ -121,15 +133,27 @@ Needs Tailscale on (Legion and phone), and the hub and the agent running (`run_h
 3. **More → Find my phone:** the map shows streets and a pin, not a white box.
 4. **Ring:** media volume up, tap **Ring**, then **Stop ringing**.
 
+## Try Sprint 2 on the phone (checklist)
+
+The hub and the agent run on the Legion, Tailscale is on, and the media volume is up.
+
+1. **Home:** tap **I'm home**. VS Code, Chrome and Spotify open on the Legion.
+2. **Assistant:** hold the mic, say "How is my Legion doing?", let go. After about 3 seconds you read
+   and hear the answer.
+3. Say "Open the calculator", then "Close the calculator". A card asks for your PIN; only then it closes.
+   (Try it with the calculator, not Notepad: Windows brings back your old Notepad tabs, and closing an app
+   this way does not save them.)
+4. **More → All activity:** all of it is listed, with "You" as the one who asked.
+
 ## First setup on the phone (owner checklist, NX-503)
 
 Written for app v1 in Expo Go; steps 1, 3, 4, 5 and 7 are the same for our own build.
 Do these by hand; they need your phone and your accounts.
 
-1. **Tailscale on the phone:** install *Tailscale* from the Play Store, sign in with the
+1. **Tailscale on the phone:** install _Tailscale_ from the Play Store, sign in with the
    **same account** as the Legion, and switch it on. On the Legion, `tailscale status` must list
    the phone. (Laptop setup: [docs/setup-tailscale.md](../docs/setup-tailscale.md).)
-2. **Expo Go:** install *Expo Go* from the Play Store.
+2. **Expo Go:** install _Expo Go_ from the Play Store.
 3. **Firewall on the Legion:** the "Nexus Hub (Tailscale only)" rule for port 8000 from
    `docs/setup-tailscale.md` (once).
 4. **Pair the app** on the Legion; it prints a token once, so keep the window open:
@@ -165,7 +189,8 @@ If it says **"Cannot reach the hub"**: is Tailscale on (on both)? Is the hub run
 
 ## NX-505: the 30-second demo clip (owner)
 
-Record the phone screen (Android: quick settings → *Screen record*) while you:
+Record the phone screen (Android: quick settings → _Screen record_) while you:
+
 1. open Nexus: the device cards are live (CPU moving);
 2. open the Legion's task manager, sort by memory, search `notepad`;
 3. tap **Close**, type the PIN, show "Closed notepad.exe" and Notepad gone on the laptop.
@@ -173,8 +198,13 @@ Record the phone screen (Android: quick settings → *Screen record*) while you:
 Save it as `docs/demo/sprint1.mp4` only if it is under ~10 MB; otherwise keep it out of git
 and link to it (for example in a GitHub release) from `docs/progress.md`.
 
+## NX-1004: the Sprint 2 demo clip
+
+`docs/demo/sprint2.mp4` shows the browser version of the app with the real hub. To replace it with one
+from the phone, follow the checklist above and record the screen for about 45 seconds (under 10 MB).
+
 ## Forget the hub
 
-*Devices → Forget this hub* deletes the saved token and PIN from the phone. To make a token
+_Devices → Forget this hub_ deletes the saved token and PIN from the phone. To make a token
 useless on the hub side too, unpair the device there (`DELETE /devices/phone` with the
 owner key).

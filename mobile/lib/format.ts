@@ -42,6 +42,11 @@ export function formatClock(iso: string): string {
   return `${pad2(date.getHours())}:${pad2(date.getMinutes())}`;
 }
 
+/** "45 s", "2 min": how long until the PIN pad opens again. Rounded up, so never too early. */
+export function formatWait(seconds: number): string {
+  return seconds <= 90 ? `${seconds} s` : `${Math.ceil(seconds / 60)} min`;
+}
+
 /** "Saturday, 19 Dec". */
 export function formatDayLabel(date: Date): string {
   return `${DAYS[date.getDay()]}, ${date.getDate()} ${MONTHS[date.getMonth()]}`;

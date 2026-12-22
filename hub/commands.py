@@ -13,11 +13,17 @@ from collections import defaultdict
 
 from fastapi import WebSocket, WebSocketDisconnect
 
-from hub.protocol import CommandResult, KillProcessCommand, ListProcessesCommand, OpenAppCommand
+from hub.protocol import (
+    CommandResult,
+    KillProcessCommand,
+    ListProcessesCommand,
+    OpenAppCommand,
+    RingCommand,
+)
 
 logger = logging.getLogger("nexus.hub.commands")
 
-Command = ListProcessesCommand | KillProcessCommand | OpenAppCommand
+Command = ListProcessesCommand | KillProcessCommand | OpenAppCommand | RingCommand
 
 
 class AgentOffline(Exception):

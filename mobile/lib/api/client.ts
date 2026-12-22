@@ -22,6 +22,7 @@ import type {
   ProcessInfo,
   Routine,
   RoutineInput,
+  SceneInfo,
   UploadFile,
   WeeklyReport,
 } from './types';
@@ -43,6 +44,7 @@ export interface ApiClient {
   getDevices(): Promise<Device[]>;
   getProcesses(deviceId: string): Promise<ProcessInfo[]>;
   getApps(deviceId: string): Promise<AppInfo[]>;
+  getScenes(): Promise<SceneInfo[]>;
   createAction(deviceId: string, body: ActionRequest): Promise<ActionResult>;
   confirmAction(actionId: string): Promise<ActionResult>;
   cancelAction(actionId: string): Promise<ActionResult>;
@@ -105,8 +107,10 @@ export function getApiClient({ mode, hubUrl, deviceId, getToken }: ClientSetting
  * What the real hub already does. Every other feature still shows demo data when the app is
  * paired, and its screen says so with a "Demo data" note.
  */
-export type HubFeature = 'devices' | 'assistant' | 'basket' | 'life' | 'reports' | 'activity';
+export type HubFeature = 'devices' | 'assistant' | 'activity' | 'basket' | 'life' | 'reports';
+
+const LIVE: ReadonlySet<HubFeature> = new Set(['devices', 'assistant', 'activity']);
 
 export function isLiveFeature(mode: ApiMode, feature: HubFeature): boolean {
-  return mode === 'real' && feature === 'devices';
+  return mode === 'real' && LIVE.has(feature);
 }

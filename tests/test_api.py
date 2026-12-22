@@ -7,7 +7,7 @@ from fastapi.testclient import TestClient
 
 from hub.main import create_app
 from hub.protocol import StatusReport
-from tests.helpers import OWNER, device_headers, hub_settings, pair, wait_until
+from tests.helpers import OWNER, device_headers, hub_client, hub_settings, pair, wait_until
 
 
 def test_the_owner_pairs_a_device_and_gets_its_token_once(client: TestClient) -> None:
@@ -53,7 +53,8 @@ def test_who_may_do_what(client: TestClient) -> None:
 
     assert client.get("/devices", headers=laptop).status_code == 403  # agents only send
     assert client.get("/devices", headers=app).status_code == 200
-    assert client.get("/actions", headers=app).status_code == 403  # the log is owner-only
+    assert client.get("/actions", headers=laptop).status_code == 403
+    assert client.get("/actions", headers=app).status_code == 200  # since Day 9
     assert client.delete("/devices/yoga", headers=app).status_code == 403
     registering = client.post("/devices", json={"device_id": "x"}, headers=app)
     assert registering.status_code == 403
@@ -61,7 +62,7 @@ def test_who_may_do_what(client: TestClient) -> None:
 
 def test_the_example_secret_signs_nobody_in(tmp_path: Path) -> None:
     example = "change-me-to-a-long-random-string"
-    with TestClient(create_app(hub_settings(tmp_path, secret=example))) as client:
+    with hub_client(create_app(hub_settings(tmp_path, secret=example))) as client:
         response = client.get("/devices", headers={"Authorization": f"Bearer {example}"})
 
     assert response.status_code == 401
@@ -144,7 +145,7 @@ def test_a_bug_answers_500_with_a_plain_message(tmp_path: Path) -> None:
     def boom() -> None:
         raise ValueError("secret inner detail")
 
-    with TestClient(app, raise_server_exceptions=False) as client:
+    with hub_client(app, raise_server_exceptions=False) as client:
         response = client.get("/boom")
 
     assert response.status_code == 500
@@ -156,3 +157,25 @@ def test_device_headers_need_both_parts(client: TestClient) -> None:
     token_only = {"Authorization": device_headers("yoga", "x")["Authorization"]}
 
     assert client.get("/devices", headers=token_only).status_code == 401
+
+
+def test_the_audit_log_comes_in_pages(client: TestClient) -> None:
+    pair(client, "yoga")
+    store = client.app.state.store
+    store.log("yoga", "agent.connected", "yoga")
+    store.log("owner", "assistant.asked", None, "ok", "get_status")
+    store.log("owner", "action.requested", "yoga", "pending", "Close x.exe (PID 1) on yoga")
+    store.log("owner", "action.cancelled", "yoga", "cancelled", "Close x.exe (PID 1) on yoga")
+
+    everything = client.get("/actions", headers=OWNER).json()
+    assert [e["action"] for e in everything] == [
+        "action.cancelled",
+        "action.requested",
+        "assistant.asked",
+        "agent.connected",
+        "device.registered",
+    ]
+    brief = client.get("/actions?brief=true&limit=1", headers=OWNER).json()
+    assert [e["action"] for e in brief] == ["action.cancelled"]
+    older = client.get(f"/actions?brief=true&before={brief[0]['id']}", headers=OWNER).json()
+    assert [e["action"] for e in older] == ["device.registered"]

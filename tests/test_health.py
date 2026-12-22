@@ -1,8 +1,7 @@
-from fastapi.testclient import TestClient
-
 from hub.main import app
+from tests.helpers import hub_client
 
-client = TestClient(app)
+client = hub_client(app)
 
 
 def test_health_returns_ok() -> None:

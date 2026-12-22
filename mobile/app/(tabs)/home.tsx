@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
 import { Laptop } from 'lucide-react-native';
+import { useCallback } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { AskButton, ASK_BUTTON_SIZE } from '@/components/home/AskButton';
@@ -13,7 +14,7 @@ import { EmptyState, GlassPill, SkeletonCard } from '@/components/ui';
 import { spacing } from '@/constants/theme';
 import type { Device } from '@/lib/api/types';
 import { formatDayLabel, greetingFor } from '@/lib/format';
-import { useDevices } from '@/lib/hooks/queries';
+import { useDevices, useScenes } from '@/lib/hooks/queries';
 import { useNow } from '@/lib/hooks/useNow';
 import { useRefresh } from '@/lib/hooks/useRefresh';
 import { selectApiMode, useSession } from '@/lib/store/session';
@@ -30,7 +31,14 @@ function sortDevices(devices: Device[]): Device[] {
 export default function HomeScreen() {
   const now = useNow();
   const devices = useDevices();
-  const { refreshing, onRefresh } = useRefresh(devices.refetch);
+  const scenes = useScenes();
+  const refetchDevices = devices.refetch;
+  const refetchScenes = scenes.refetch;
+  const refetch = useCallback(
+    () => Promise.all([refetchDevices(), refetchScenes()]),
+    [refetchDevices, refetchScenes],
+  );
+  const { refreshing, onRefresh } = useRefresh(refetch);
   const isDemo = useSession(selectApiMode) === 'mock';
 
   return (
@@ -42,8 +50,12 @@ export default function HomeScreen() {
         refreshing={refreshing}
         onRefresh={onRefresh}
         extraBottomSpace={ASK_BUTTON_SIZE}>
-        <QuickScenes devices={devices.data} />
-        <SectionHeader title="Devices" right={<ConnectionPill />} />
+        <QuickScenes devices={devices.data} scenes={scenes.data} loading={scenes.isPending} />
+        <SectionHeader
+          title="Devices"
+          first={!scenes.isPending && !scenes.data?.length}
+          right={<ConnectionPill />}
+        />
         <QueryView
           query={devices}
           errorTitle="Couldn't load your devices"

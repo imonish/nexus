@@ -14,7 +14,18 @@ import type { RecordingResult } from '@/lib/assistant/useVoiceRecorder';
 import { errorHaptic } from '@/lib/haptics';
 import { useApi } from '@/lib/hooks/useApi';
 
-const SUGGESTIONS = [
+/** What the real hub can answer today. */
+const LIVE_SUGGESTIONS = [
+  "I'm home",
+  "How's my Legion doing?",
+  'Is my phone charging?',
+  'What is using the most memory?',
+  // The calculator, not Notepad: closing it can never lose any work.
+  'Open the calculator',
+  'Close the calculator',
+] as const;
+
+const DEMO_SUGGESTIONS = [
   "How's my Legion doing?",
   'Close Spotify on Legion',
   'What did I eat today?',
@@ -31,6 +42,8 @@ export default function AssistantScreen() {
   const [rootHeight, setRootHeight] = useState(0);
 
   const transcribing = messages.some((message) => message.voice?.transcribing);
+  const live = api.mode === 'real';
+  const suggestions = live ? LIVE_SUGGESTIONS : DEMO_SUGGESTIONS;
   const send = (text: string) => void sendText(api, text);
 
   const onRecording = (result: RecordingResult) => {
@@ -62,10 +75,9 @@ export default function AssistantScreen() {
   return (
     <View style={styles.root} onLayout={(event) => setRootHeight(event.nativeEvent.layout.height)}>
       <Screen
-        demoFeature="assistant"
         title="Assistant"
         subtitle="Answers from your own hub"
-        autoScrollToEnd
+        autoScrollToEnd={messages.length > 0}
         extraBottomSpace={COMPOSER_HEIGHT + spacing.lg + lift}
         headerRight={
           messages.length > 0 ? (
@@ -92,16 +104,16 @@ export default function AssistantScreen() {
                   Ask Nexus anything
                 </AppText>
                 <AppText variant="footnote" tone="secondary" align="center">
-                  Type below, or hold the mic and talk. Nexus looks things up on your devices,
-                  basket and routines, shows which tools it used, and asks before it changes
-                  anything.
+                  Type below, or hold the mic and talk. Nexus looks things up on your{' '}
+                  {live ? 'devices' : 'devices, basket and routines'}, shows which tools it used,
+                  and asks for your PIN before it closes an app.
                 </AppText>
               </View>
             </GlassCard>
 
             <SectionHeader title="Try asking" />
             <View style={styles.suggestions}>
-              {SUGGESTIONS.map((suggestion) => (
+              {suggestions.map((suggestion) => (
                 <GlassPill
                   key={suggestion}
                   label={suggestion}

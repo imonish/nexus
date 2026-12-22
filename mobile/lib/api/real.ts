@@ -1,8 +1,10 @@
+import { toAuditPage } from '@/lib/hub/activity';
 import { HubClient, HubError } from '@/lib/hub/client';
 import {
   isSupportedAction,
   toActionResult,
   toApps,
+  toAssistantReply,
   toDevices,
   toHubAction,
   toLocation,
@@ -56,16 +58,31 @@ async function call<T>(work: () => Promise<T>): Promise<T> {
   }
 }
 
+/** Like call(), but 503 here means "voice is off on the hub", not "that device is offline". */
+async function callAssistant<T>(work: () => Promise<T>): Promise<T> {
+  try {
+    return await work();
+  } catch (error) {
+    if (error instanceof HubError && error.status === 503) {
+      throw new ApiError('voice_unavailable', error.message, 503);
+    }
+    throw toApiError(error);
+  }
+}
+
+/** A recording's bytes. Expo's fetch reads file:// (phone) and blob: (browser) addresses. */
+async function readFile(uri: string): Promise<Uint8Array<ArrayBuffer>> {
+  return new Uint8Array(await (await fetch(uri)).arrayBuffer());
+}
+
 /**
  * The real Nexus hub. Today the hub does devices, the task manager, actions (close app, open
- * app, ring) and phone reports; those go to it. Assistant, basket, notes, routines, reports and
- * the activity log come in later sprint days, so until then they answer from the demo hub
- * (lib/api/mock.ts), and those screens say so (see `liveFeatures`).
+ * app, ring, scenes), phone reports, the assistant and the activity log; those go to it. Basket,
+ * notes, routines and reports come in later sprint days, so until then they answer from the demo
+ * hub (lib/api/mock.ts), and those screens say so (see `isLiveFeature`).
  */
 export function createRealClient({ hubUrl, deviceId, getToken }: RealClientOptions): ApiClient {
   const demo = createMockClient();
-  // Action ids the demo hub made (an assistant proposal): confirm and cancel go back to it.
-  const demoActions = new Set<string>();
 
   async function hub(): Promise<HubClient> {
     const token = await getToken();
@@ -78,11 +95,6 @@ export function createRealClient({ hubUrl, deviceId, getToken }: RealClientOptio
     const found = devices.find((device) => device.device_id === id);
     if (!found) throw new ApiError('not_found', 'The hub does not know this device any more.', 404);
     return found;
-  }
-
-  function rememberProposal<T extends { pending_action?: { action_id: string } }>(reply: T): T {
-    if (reply.pending_action) demoActions.add(reply.pending_action.action_id);
-    return reply;
   }
 
   return {
@@ -107,6 +119,11 @@ export function createRealClient({ hubUrl, deviceId, getToken }: RealClientOptio
     getProcesses: (id) =>
       call(async () => (await (await hub()).processes(id)).processes.map(toProcess)),
     getApps: (id) => call(async () => toApps(await summary(id))),
+    getScenes: () =>
+      call(async () => {
+        const scenes = await (await hub()).scenes();
+        return scenes.map(({ scene, steps }) => ({ id: scene, steps }));
+      }),
     createAction: (id, body) =>
       call(async () => {
         const request = toHubAction(body);
@@ -116,13 +133,9 @@ export function createRealClient({ hubUrl, deviceId, getToken }: RealClientOptio
         return toActionResult(await (await hub()).requestAction(id, request));
       }),
     confirmAction: (actionId) =>
-      demoActions.has(actionId)
-        ? demo.confirmAction(actionId)
-        : call(async () => toActionResult(await (await hub()).confirm(actionId))),
+      call(async () => toActionResult(await (await hub()).confirm(actionId))),
     cancelAction: (actionId) =>
-      demoActions.has(actionId)
-        ? demo.cancelAction(actionId)
-        : call(async () => toActionResult(await (await hub()).cancel(actionId))),
+      call(async () => toActionResult(await (await hub()).cancel(actionId))),
     getLocation: (id) =>
       call(async () => {
         const location = toLocation(await summary(id));
@@ -133,8 +146,13 @@ export function createRealClient({ hubUrl, deviceId, getToken }: RealClientOptio
     // The phone agent reports over /ws/agent (lib/agent/phoneAgent.ts), not through here.
     postPhoneStatus: () => Promise.resolve(),
 
-    sendMessage: async (text) => rememberProposal(await demo.sendMessage(text)),
-    sendVoice: async (audio) => rememberProposal(await demo.sendVoice(audio)),
+    sendMessage: (text) =>
+      callAssistant(async () => toAssistantReply(await (await hub()).ask(text))),
+    sendVoice: (audio) =>
+      callAssistant(async () => {
+        const recording = { bytes: await readFile(audio.uri), type: audio.type };
+        return toAssistantReply(await (await hub()).askAloud(recording));
+      }),
     getBasket: (query) => demo.getBasket(query),
     addBasketImage: (input) => demo.addBasketImage(input),
     addBasketNote: (text) => demo.addBasketNote(text),
@@ -148,7 +166,11 @@ export function createRealClient({ hubUrl, deviceId, getToken }: RealClientOptio
     answerCheckin: (id, answer) => demo.answerCheckin(id, answer),
     getDailyReport: (date) => demo.getDailyReport(date),
     getWeeklyReport: (weekStart) => demo.getWeeklyReport(weekStart),
-    getAuditLog: (params) => demo.getAuditLog(params),
+    getAuditLog: ({ limit = 50, cursor } = {}) =>
+      call(async () => {
+        const before = cursor ? Number(cursor) : undefined;
+        return toAuditPage(await (await hub()).actions(limit, before), limit, deviceId);
+      }),
 
     subscribe: (handlers) => {
       let unsubscribe: (() => void) | null = null;
