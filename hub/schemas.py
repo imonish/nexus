@@ -4,7 +4,7 @@ These are what the phone app (Day 5) will read. The messages agents send are in 
 """
 
 from datetime import datetime
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, Field, StringConstraints
 
@@ -139,6 +139,33 @@ class ActionResponse(BaseModel):
     message: str = ""  # the agent's answer, or why it failed
     # Only while it needs confirmation: confirm before this time, or ask again.
     expires_at: datetime | None = None
+
+
+# ---- the assistant (Day 7) -----------------------------------------------------------
+
+
+class AssistantRequest(BaseModel):
+    text: str = Field(min_length=1, max_length=1000, examples=["How is my Legion doing?"])
+
+
+class ToolCallEntry(BaseModel):
+    """One tool the brain used, so the app can show how it found the answer."""
+
+    tool: str = Field(examples=["get_status"])
+    args: dict[str, Any] = Field(default_factory=dict)
+    result_summary: str
+
+
+class AssistantReply(BaseModel):
+    reply: str
+    tool_calls: list[ToolCallEntry] = Field(default_factory=list)
+    # A risky action the assistant proposes. It runs only after POST /actions/{id}/confirm.
+    pending_action: ActionResponse | None = None
+    # Only for spoken questions (Day 8): what the hub heard, and the spoken answer.
+    transcript: str | None = None
+    audio_url: str | None = None
+    # How long each step took, e.g. {"brain": 640}. For the latency report (NX-804).
+    timings_ms: dict[str, int] = Field(default_factory=dict)
 
 
 # ---- messages on the live WebSocket /ws/live (hub -> app) ------------------------

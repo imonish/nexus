@@ -35,6 +35,10 @@ class Settings(BaseSettings):
     # request to Ollama (IPv4 only) waited ~2 s for that to fail.
     ollama_url: str = "http://127.0.0.1:11434"
     brain_model: str = "qwen2.5:3b"
+    # Load the brain when the hub starts, so the first question does not wait ~4 s for it.
+    brain_preload: bool = True
+    # How long the hub waits for the brain's answer. Loading the model counts too.
+    brain_timeout_seconds: float = Field(default=60, gt=0)
     embed_model: str = "nomic-embed-text"
     vision_model: str = "qwen2.5vl:3b"
     # Speech runs on the CPU (int8) so the GPU stays free for the LLMs.

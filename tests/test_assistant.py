@@ -1,0 +1,257 @@
+"""Tests for the brain (NX-702) through POST /assistant/message.
+
+The model is a script here, so the tests are fast, always the same and need no Ollama. How
+well the real model picks tools is measured by scripts/eval_assistant.py.
+"""
+
+import asyncio
+import json
+from collections.abc import Callable, Iterator
+from concurrent.futures import Future, ThreadPoolExecutor
+from typing import Any
+
+import httpx
+import pytest
+from fastapi.testclient import TestClient
+
+from hub.brain.agent import MAX_ROUNDS, NOT_NAMED, named_in
+from hub.brain.ollama import (
+    BrainUnavailable,
+    ModelAnswer,
+    OllamaChat,
+    ToolRequest,
+    read_answer,
+)
+from hub.brain.prompt import system_prompt
+from hub.protocol import StatusReport
+from hub.schemas import DeviceSummary
+from tests.helpers import OWNER, pair, wait_until
+
+PROCESSES = [
+    {"pid": 5, "name": "Spotify.exe", "cpu_percent": 1, "memory_mb": 300, "started_at": 10},
+    {"pid": 6, "name": "Spotify.exe", "cpu_percent": 1, "memory_mb": 500, "started_at": 20},
+]
+
+
+def wants(name: str, /, **arguments: Any) -> ModelAnswer:
+    return ModelAnswer(tools=[ToolRequest(name=name, arguments=arguments)])
+
+
+class ScriptedModel:
+    """Gives the prepared answers in order, and keeps what it was asked."""
+
+    def __init__(self, *answers: ModelAnswer | Exception) -> None:
+        self.answers = list(answers)
+        self.seen: list[list[dict]] = []
+        self.tools: list[dict] = []
+
+    async def chat(self, messages: list[dict], tools: list[dict]) -> ModelAnswer:
+        self.seen.append(list(messages))
+        self.tools = tools
+        answer = self.answers.pop(0) if len(self.answers) > 1 else self.answers[0]
+        if isinstance(answer, Exception):
+            raise answer
+        return answer
+
+    async def preload(self) -> None: ...
+
+    async def close(self) -> None: ...
+
+
+@pytest.fixture
+def background() -> Iterator[Callable[..., Future]]:
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        yield pool.submit
+
+
+def script(client: TestClient, *answers: ModelAnswer | Exception) -> ScriptedModel:
+    model = ScriptedModel(*answers)
+    client.app.state.brain.model = model
+    return model
+
+
+def ask(client: TestClient, text: str, headers: dict[str, str] = OWNER) -> httpx.Response:
+    return client.post("/assistant/message", json={"text": text}, headers=headers)
+
+
+def send_report(client: TestClient, agent: Any, report: StatusReport) -> None:
+    ready = report.model_copy(update={"apps": ["notepad"]})
+    agent.send_text(ready.model_dump_json())
+    wait_until(lambda: any(d["status"] for d in client.get("/devices", headers=OWNER).json()))
+
+
+def answer_agent(agent: Any, **fields: Any) -> dict:
+    command = agent.receive_json()
+    agent.send_text(json.dumps({"type": "result", "id": command["id"], "ok": True, **fields}))
+    return command
+
+
+def test_reads_a_status_with_a_tool_then_answers(client: TestClient, report: StatusReport) -> None:
+    legion = pair(client, "legion")
+    model = script(client, wants("get_status", device=None), ModelAnswer(text="It is at 80%."))
+    with client.websocket_connect("/ws/agent", headers=legion) as agent:
+        send_report(client, agent, report)
+        body = ask(client, "battery?").json()
+
+    assert body["reply"] == "It is at 80%."
+    assert body["pending_action"] is None
+    assert body["tool_calls"][0]["tool"] == "get_status"
+    assert body["tool_calls"][0]["args"] == {}  # the model's null means "not given"
+    assert body["timings_ms"]["brain"] >= 0
+    # The second question to the model carried the tool's result.
+    assert model.seen[1][-1]["role"] == "tool"
+    assert "battery 80%" in model.seen[1][-1]["content"]
+    assert [t["function"]["name"] for t in model.tools][:2] == ["get_status", "list_processes"]
+
+
+def test_open_app_runs_and_the_hub_writes_the_reply(
+    client: TestClient, report: StatusReport, background: Callable[..., Future]
+) -> None:
+    legion, phone = pair(client, "legion"), pair(client, "phone", kind="phone")
+    model = script(client, wants("open_app", app="Notepad"))
+    with client.websocket_connect("/ws/agent", headers=legion) as agent:
+        send_report(client, agent, report)
+        waiting = background(ask, client, "open notepad", phone)
+        assert answer_agent(agent, message="Opened notepad")["app"] == "notepad"
+        body = waiting.result(5).json()
+
+    assert body["reply"] == "Opened notepad."
+    assert len(model.seen) == 1  # no second model call that could tell another story
+    log = client.get("/actions", headers=OWNER).json()
+    actions = {(e["actor"], e["action"], e["detail"]) for e in log}
+    assert ("phone", "assistant.asked", "open_app") in actions  # the tool, not the question
+    assert any(e[:2] == ("phone", "action.open_app") for e in actions)
+
+
+def test_close_app_waits_for_the_same_person_to_confirm(
+    client: TestClient, report: StatusReport, background: Callable[..., Future]
+) -> None:
+    legion, phone = pair(client, "legion"), pair(client, "phone", kind="phone")
+    other = pair(client, "browser", kind="app")
+    script(client, wants("close_app", app="spotify"))
+    with client.websocket_connect("/ws/agent", headers=legion) as agent:
+        send_report(client, agent, report)
+        waiting = background(ask, client, "close spotify", phone)
+        assert answer_agent(agent, processes=PROCESSES)["action"] == "list_processes"
+        body = waiting.result(5).json()
+        pending = body["pending_action"]
+        assert pending["state"] == "needs_confirmation"
+        assert pending["summary"] == "Close Spotify.exe (PID 5) on legion"  # the main process
+        assert "Please confirm" in body["reply"]
+        assert "closed" not in body["reply"].lower()
+
+        confirm = f"/actions/{pending['action_id']}/confirm"
+        assert client.post(confirm, headers=other).status_code == 403
+        done = background(client.post, confirm, headers=phone)
+        assert answer_agent(agent, message="Closed Spotify.exe (PID 5)")["pid"] == 5
+        assert done.result(5).json()["state"] == "done"
+
+
+def test_close_app_needs_an_app_the_owner_named(client: TestClient, report: StatusReport) -> None:
+    legion = pair(client, "legion")
+    script(client, wants("close_app", app="notepad"))
+    with client.websocket_connect("/ws/agent", headers=legion) as agent:
+        send_report(client, agent, report)
+        body = ask(client, "Turn off the Legion").json()
+    assert body["reply"] == NOT_NAMED
+    assert body["pending_action"] is None
+    assert named_in("please exit google chrome", "Chrome.exe")
+    assert named_in("shut VS Code", "vscode") is False  # one word the owner did not say
+    assert named_in("shut VS Code", "VS Code")
+
+
+def test_a_protected_process_stays_protected(
+    client: TestClient, report: StatusReport, background: Callable[..., Future]
+) -> None:
+    legion = pair(client, "legion")
+    script(client, wants("close_app", app="lsass"))
+    lsass = [{"pid": 9, "name": "lsass.exe", "cpu_percent": 0, "memory_mb": 9}]
+    with client.websocket_connect("/ws/agent", headers=legion) as agent:
+        send_report(client, agent, report)
+        waiting = background(ask, client, "close lsass")
+        answer_agent(agent, processes=lsass)
+        body = waiting.result(5).json()
+    assert body["reply"] == "Nexus never closes lsass.exe: Windows needs it."
+    assert body["pending_action"] is None
+
+
+def test_offline_laptop_is_said_in_words(client: TestClient) -> None:
+    pair(client, "legion")
+    script(client, wants("close_app", app="spotify"))
+    body = ask(client, "close spotify").json()
+    assert body["reply"] == "'legion' is offline: its agent is not connected."
+
+
+def test_wrong_arguments_go_back_to_the_model(client: TestClient) -> None:
+    model = script(client, wants("close_app", name="x", app=5), ModelAnswer(text="Which app?"))
+    assert ask(client, "close 5").json()["reply"] == "Which app?"
+    assert "validation error" in model.seen[1][-1]["content"]
+
+
+def test_a_model_that_never_stops_is_stopped(client: TestClient) -> None:
+    model = script(client, wants("get_status"))
+    body = ask(client, "loop").json()
+    assert len(model.seen) == MAX_ROUNDS
+    assert body["reply"] == "No devices are paired with this hub yet."
+
+
+def test_no_brain_is_a_clear_error(client: TestClient) -> None:
+    script(client, BrainUnavailable("The brain is not running. Start Ollama"))
+    response = ask(client, "hello")
+    assert response.status_code == 502
+    assert "Start Ollama" in response.json()["detail"]
+
+
+def test_who_may_ask_and_what(client: TestClient) -> None:
+    legion = pair(client, "legion")
+    script(client, ModelAnswer(text="Hi"))
+    assert ask(client, "hello", {}).status_code == 401
+    assert ask(client, "hello", legion).status_code == 403  # a laptop only reports
+    assert ask(client, "").status_code == 422
+    assert ask(client, "x" * 1001).status_code == 422
+
+
+def test_reads_tool_calls_written_as_text() -> None:
+    call = '{"name": "open_app", "arguments": {"app": "notepad"}}'
+    answer = read_answer({"content": f"<tool_call>\n{call}\n</tool_call>"})
+    assert answer.text == ""
+    assert answer.tools == [ToolRequest(name="open_app", arguments={"app": "notepad"})]
+    broken = read_answer({"content": "Hi", "tool_calls": [{"function": {"arguments": {}}}]})
+    assert broken == ModelAnswer(text="Hi")
+
+
+def test_the_prompt_names_devices_but_not_their_numbers(report: StatusReport) -> None:
+    laptop = DeviceSummary(
+        device_id="legion", online=True, status=report.model_copy(update={"apps": ["notepad"]})
+    )
+    prompt = system_prompt([laptop, DeviceSummary(device_id="browser", kind="app", online=True)])
+    assert "- legion: laptop, can open: notepad" in prompt
+    assert "80" not in prompt  # the battery: the model must read a fresh one with a tool
+    assert "browser" not in prompt
+    assert "none paired yet" in system_prompt([])
+
+
+@pytest.mark.parametrize(
+    ("answer", "message"),
+    [
+        (httpx.Response(404), "not installed"),
+        (httpx.Response(500), "not running"),
+        (httpx.ConnectError("refused"), "not running"),
+        (httpx.ReadTimeout("slow"), "too long"),
+    ],
+)
+def test_ollama_problems_are_readable(answer: httpx.Response | Exception, message: str) -> None:
+    def handle(_request: httpx.Request) -> httpx.Response:
+        if isinstance(answer, Exception):
+            raise answer
+        return answer
+
+    async def run() -> None:
+        chat = OllamaChat("http://ollama", "qwen2.5:3b", 5)
+        chat._client = httpx.AsyncClient(
+            base_url="http://ollama", transport=httpx.MockTransport(handle)
+        )
+        await chat.chat([], [])
+
+    with pytest.raises(BrainUnavailable, match=message):
+        asyncio.run(run())

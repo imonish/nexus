@@ -1,0 +1,187 @@
+"""The brain as an MCP client (NX-702): question -> tool calls -> answer.
+
+1. Ask the MCP server which tools exist and offer them to the model.
+2. The model answers, or asks for tools. We call them through MCP and give back the results.
+3. Repeat, at most MAX_ROUNDS times.
+
+After an action (open or close an app) the hub writes the reply itself, from what really
+happened. A 3B model will happily say "I closed Spotify" while the action is still waiting
+for the PIN, and that sentence must never reach the owner. It also saves a second model call.
+"""
+
+import asyncio
+import logging
+import re
+import time
+from typing import Any, Protocol
+
+from mcp import Client, Tool
+from starlette.datastructures import State
+
+from hub.auth import Caller
+from hub.brain.devices import HubDevices
+from hub.brain.ollama import BrainUnavailable, ChatModel, Message, ToolRequest
+from hub.brain.prompt import system_prompt
+from hub.schemas import ActionResponse, AssistantReply, ToolCallEntry
+from mcp_servers.device import DeviceBackend, build_device_server
+
+logger = logging.getLogger("nexus.hub.brain")
+
+MAX_ROUNDS = 4
+MAX_CALLS_PER_ROUND = 4
+SUMMARY_LENGTH = 200
+ACTION_TOOLS = frozenset({"open_app", "close_app"})
+NOT_NAMED = (
+    "Say which app to close, for example: close Notepad. "
+    "Nexus cannot lock, restart or shut down a device yet."
+)
+GIVE_UP = "Sorry, I could not work that out. Please try saying it another way."
+
+
+def tool_schema(tool: Tool) -> dict[str, Any]:
+    """An MCP tool -> the format Ollama wants. Both use JSON Schema for the arguments."""
+    return {
+        "type": "function",
+        "function": {
+            "name": tool.name,
+            "description": " ".join((tool.description or "").split()),
+            "parameters": tool.input_schema,
+        },
+    }
+
+
+def shorten(text: str) -> str:
+    line = " ".join(text.split())
+    return line if len(line) <= SUMMARY_LENGTH else line[: SUMMARY_LENGTH - 1] + "…"
+
+
+def sentence(text: str) -> str:
+    text = text.strip()
+    return text if text.endswith((".", "?", "!")) else f"{text}."
+
+
+class ActingBackend(DeviceBackend, Protocol):
+    """A backend that also remembers what its actions led to."""
+
+    results: list[ActionResponse]
+
+
+class ToolOutcome:
+    """The result of one tool call."""
+
+    def __init__(self, request: ToolRequest, ok: bool, text: str) -> None:
+        self.request = request
+        self.ok = ok
+        self.text = text
+        # Wrong arguments are the model's mistake, not news for the owner: let it retry.
+        self.retry = not ok and "validation error" in text
+
+    def entry(self) -> ToolCallEntry:
+        return ToolCallEntry(
+            tool=self.request.name, args=self.request.arguments, result_summary=shorten(self.text)
+        )
+
+
+def named_in(question: str, app: str) -> bool:
+    """Did the owner name this app? For "Turn off the Legion" the model once tried to close
+    Calculator and Notepad, which nobody had mentioned."""
+    words = [w for w in re.findall(r"[a-z0-9]+", app.lower()) if w != "exe"]
+    said = question.lower()
+    return any(re.search(rf"\b{re.escape(word)}", said) for word in words)
+
+
+async def call_tool(client: Client, request: ToolRequest, question: str) -> ToolOutcome:
+    # A model writes null for "not given"; the tools' defaults expect it to be missing.
+    request.arguments = {k: v for k, v in request.arguments.items() if v is not None}
+    if request.name == "close_app" and not named_in(question, str(request.arguments.get("app"))):
+        logger.info("Refused close_app for an app the question does not name")
+        return ToolOutcome(request, False, NOT_NAMED)
+    result = await client.call_tool(request.name, request.arguments)
+    text = "\n".join(part.text for part in result.content if part.type == "text")
+    text = text.removeprefix(f"Error executing tool {request.name}: ")
+    return ToolOutcome(request, not result.is_error, text)
+
+
+def action_reply(outcomes: list[ToolOutcome], waiting: ActionResponse | None) -> str:
+    """What to say after an action, in our words and from its real result."""
+    said = [
+        sentence(o.text)
+        for o in outcomes
+        if not o.retry and not (o.request.name == "close_app" and o.ok and waiting)
+    ]
+    if waiting:
+        said.append(f"{waiting.summary}? Unsaved work in it is lost. Please confirm.")
+    return " ".join(dict.fromkeys(said))  # the same sentence only once
+
+
+class Brain:
+    def __init__(self, model: ChatModel) -> None:
+        self.model = model
+
+    async def ask(self, state: State, caller: Caller, text: str) -> AssistantReply:
+        """Answer one question. Raises BrainUnavailable if the model cannot be reached."""
+        started = time.perf_counter()
+        reply = await self.answer(HubDevices(state, caller), text)
+        reply.timings_ms["brain"] = round((time.perf_counter() - started) * 1000)
+        used = ", ".join(call.tool for call in reply.tool_calls) or "no tools"
+        # The question itself is private: neither the log nor the audit log keeps it.
+        logger.info("Answered %s in %d ms (%s)", caller.name, reply.timings_ms["brain"], used)
+        await asyncio.to_thread(state.store.log, caller.name, "assistant.asked", None, "ok", used)
+        return reply
+
+    async def answer(self, hub: ActingBackend, text: str) -> AssistantReply:
+        """The same, over any backend: scripts/eval_assistant.py uses made-up devices."""
+        failure: BrainUnavailable | None = None
+        async with Client(build_device_server(hub)) as client:
+            try:
+                return await self._think(client, hub, text)
+            except BrainUnavailable as exc:
+                failure = exc  # raised in here, the MCP client would wrap it in a group
+        raise failure
+
+    async def _think(self, client: Client, hub: ActingBackend, text: str) -> AssistantReply:
+        tools = [tool_schema(tool) for tool in (await client.list_tools()).tools]
+        messages: list[Message] = [
+            {"role": "system", "content": system_prompt(await hub.devices())},
+            {"role": "user", "content": text},
+        ]
+        calls: list[ToolCallEntry] = []
+        last_result = ""
+        for _ in range(MAX_ROUNDS):
+            answer = await self.model.chat(messages, tools)
+            if not answer.tools:
+                return AssistantReply(reply=answer.text or last_result or GIVE_UP, tool_calls=calls)
+            outcomes: list[ToolOutcome] = []
+            for request in answer.tools[:MAX_CALLS_PER_ROUND]:
+                if request.name == "close_app" and self._waiting(hub):
+                    break  # one confirmation at a time: the app shows one card per answer
+                outcome = await call_tool(client, request, text)
+                outcomes.append(outcome)
+                calls.append(outcome.entry())
+            if any(o.request.name in ACTION_TOOLS and not o.retry for o in outcomes):
+                waiting = self._waiting(hub)
+                return AssistantReply(
+                    reply=action_reply(outcomes, waiting), tool_calls=calls, pending_action=waiting
+                )
+            messages.append(
+                {
+                    "role": "assistant",
+                    "content": answer.text,
+                    "tool_calls": [{"function": o.request.model_dump()} for o in outcomes],
+                }
+            )
+            for outcome in outcomes:
+                messages.append(
+                    {
+                        "role": "tool",
+                        "tool_name": outcome.request.name,
+                        "content": outcome.text,
+                    }
+                )
+                last_result = outcome.text
+        logger.warning("The model used %d rounds without an answer", MAX_ROUNDS)
+        return AssistantReply(reply=last_result or GIVE_UP, tool_calls=calls)
+
+    @staticmethod
+    def _waiting(hub: ActingBackend) -> ActionResponse | None:
+        return next((r for r in hub.results if r.state == "needs_confirmation"), None)

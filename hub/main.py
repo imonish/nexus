@@ -21,6 +21,9 @@ from hub.actions import PendingActions
 from hub.actions import router as actions_router
 from hub.agents import router as agents_router
 from hub.api import router as api_router
+from hub.assistant import router as assistant_router
+from hub.brain.agent import Brain
+from hub.brain.ollama import OllamaChat
 from hub.commands import CommandBus
 from hub.config import Settings, get_settings
 from hub.live import LiveFeed, Presence
@@ -36,6 +39,9 @@ The hub of Nexus: devices, their live status, remote actions and the audit log.
 
 **Risky actions** (closing a process) are not run straight away: the answer is 202 with an
 `action_id`, and nothing happens until you confirm it with `POST /actions/{action_id}/confirm`.
+
+**The assistant** (`POST /assistant/message`) uses the same actions through its tools, so it can
+only *propose* closing an app: you still confirm it.
 
 **Sign in** with the *Authorize* button: put `PAIRING_SECRET` in **HTTPBearer** and leave
 **X-Nexus-Device** empty. A device signs in with its own token and its id instead.
@@ -61,12 +67,19 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         format="%(asctime)s %(levelname)s %(name)s: %(message)s",
     )
     store = Store.from_settings(settings)
+    brain = Brain(
+        OllamaChat(settings.ollama_url, settings.brain_model, settings.brain_timeout_seconds)
+    )
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
         await asyncio.to_thread(store.create_tables)
         logger.info("Database ready: %s", store.engine.url.render_as_string(hide_password=True))
+        warm_up = asyncio.create_task(brain.model.preload()) if settings.brain_preload else None
         yield
+        if warm_up:
+            warm_up.cancel()
+        await brain.model.close()
         store.engine.dispose()
 
     app = FastAPI(
@@ -86,8 +99,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.feed = LiveFeed()
     app.state.commands = CommandBus(settings.command_timeout_seconds)
     app.state.pending = PendingActions(timedelta(seconds=settings.action_confirm_seconds))
+    app.state.brain = brain
     app.include_router(api_router)
     app.include_router(actions_router)
+    app.include_router(assistant_router)
     app.include_router(agents_router)
     app.include_router(live_router)
 
