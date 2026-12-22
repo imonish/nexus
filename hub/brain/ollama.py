@@ -47,6 +47,8 @@ class ChatModel(Protocol):
 
     async def preload(self) -> None: ...
 
+    async def unload(self) -> None: ...
+
     async def close(self) -> None: ...
 
 
@@ -108,7 +110,7 @@ class OllamaChat:
             logger.warning("Brain not loaded: %s", exc)
 
     async def unload(self) -> None:
-        """Free the VRAM. For comparing models; the hub itself keeps its brain loaded."""
+        """Free the VRAM: for the vision model at night (hub/nightly), and to compare models."""
         with contextlib.suppress(httpx.HTTPError):
             body = {"model": self.model, "messages": [], "keep_alive": 0}
             await self._client.post("/api/chat", json=body)

@@ -23,6 +23,7 @@ from hub.api import router as api_router
 from hub.assistant import router as assistant_router
 from hub.basket import Basket, OllamaEmbedder
 from hub.basket.api import router as basket_router
+from hub.basket.models import LiveBasket
 from hub.brain.agent import Brain
 from hub.brain.ollama import OllamaChat
 from hub.commands import CommandBus
@@ -32,8 +33,12 @@ from hub.life import LifeStore
 from hub.life.api import router as life_router
 from hub.live import LiveFeed, Presence
 from hub.live import router as live_router
+from hub.nightly import Batch, keep_schedule
+from hub.nightly.api import router as nightly_router
+from hub.nightly.store import RunStore
 from hub.pending import PendingActions
 from hub.protocol import DEVICE_HEADER
+from hub.readers import FoodTable, JsonModel, MealReader, OcrProcess, ReceiptReader
 from hub.security import secret_is_set
 from hub.speech import SpeechEngine, SpokenReplies
 from hub.spotify import Spotify, TokenFile
@@ -70,6 +75,19 @@ class HealthResponse(BaseModel):
     version: str
 
 
+def build_batch(settings: Settings, brain: Brain, basket: Basket, feed: LiveFeed) -> Batch:
+    """The nightly batch with its models. Nothing is loaded yet: that is the point of it."""
+    url = settings.ollama_url
+    return Batch(
+        basket=basket.store,
+        runs=RunStore(basket.store.engine),
+        receipts=ReceiptReader(OcrProcess(), JsonModel(url, settings.brain_model, stays=True)),
+        meals=MealReader(JsonModel(url, settings.vision_model), FoodTable()),
+        brain=brain.model,
+        changed=lambda item: feed.publish(LiveBasket(item=item)),
+    )
+
+
 def create_app(settings: Settings | None = None) -> FastAPI:
     """Build the FastAPI app. A factory keeps setup in one place and easy to test."""
     settings = settings or get_settings()
@@ -83,6 +101,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
     speech = SpeechEngine(settings)
     spotify = Spotify(settings.spotify_client_id, TokenFile(settings.spotify_token_file))
+    feed = LiveFeed()
+    embedder = OllamaEmbedder(settings.ollama_url, settings.embed_model)
+    basket = Basket(store.engine, settings, embedder)
+    batch = build_batch(settings, brain, basket, feed)
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
@@ -93,9 +115,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             warm_up.append(asyncio.create_task(brain.model.preload()))
         if settings.speech_preload:
             warm_up.append(asyncio.create_task(asyncio.to_thread(speech.preload)))
+        if settings.nightly_at is not None:
+            warm_up.append(asyncio.create_task(keep_schedule(batch, settings.nightly_at)))
         yield
         for task in warm_up:
             task.cancel()
+        await batch.close()
         await brain.model.close()
         await spotify.close()
         store.engine.dispose()
@@ -126,20 +151,21 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.settings = settings
     app.state.store = store
     app.state.presence = Presence()
-    app.state.feed = LiveFeed()
+    app.state.feed = feed
     app.state.commands = CommandBus(settings.command_timeout_seconds)
     app.state.pending = PendingActions(timedelta(seconds=settings.action_confirm_seconds))
     app.state.scenes = settings.scene_list
     app.state.spotify = spotify
     app.state.brain = brain
     app.state.speech = speech
-    embedder = OllamaEmbedder(settings.ollama_url, settings.embed_model)
-    app.state.basket = Basket(store.engine, settings, embedder)
+    app.state.basket = basket
+    app.state.batch = batch
     app.state.life = LifeStore(store.engine)
     app.state.replies = SpokenReplies()
     app.include_router(api_router)
     app.include_router(actions_router)
     app.include_router(assistant_router)
+    app.include_router(nightly_router)
     app.include_router(basket_router)
     app.include_router(life_router)
     app.include_router(agents_router)

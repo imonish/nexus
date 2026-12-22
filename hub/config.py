@@ -5,6 +5,7 @@ This is the only module that reads configuration. Everything else calls
 override values with environment variables.
 """
 
+from datetime import time
 from functools import lru_cache
 from pathlib import Path
 from typing import Literal
@@ -57,6 +58,8 @@ class Settings(BaseSettings):
     # Day 11: the basket's photos, and the search index of the notes (it can be rebuilt).
     photos_folder: Path = Path("data/photos")
     notes_index: Path = Path("data/chroma")
+    # Day 13: when the hub reads the day's photos, on this laptop's clock. Empty: only when asked.
+    nightly_at: time | None = time(2, 0)
     # Status reports older than this are deleted. One laptop sends ~17,000 a day.
     status_retention_hours: int = Field(default=24, ge=1)
     # Day 4: a risky action (closing a process) waits this long for its confirmation.
@@ -99,6 +102,11 @@ class Settings(BaseSettings):
         if not parse_networks(value):
             raise ValueError("name at least one network, or nobody can reach the hub")
         return value
+
+    @field_validator("nightly_at", mode="before")
+    @classmethod
+    def _empty_means_never(cls, value: object) -> object:
+        return None if value == "" else value
 
     @field_validator("scenes")
     @classmethod

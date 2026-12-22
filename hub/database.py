@@ -108,6 +108,16 @@ class BasketRecord(SQLModel, table=True):
     result_json: str | None = None
 
 
+class BatchRunRecord(SQLModel, table=True):
+    """One run of the nightly batch (NX-1304): its models, load times and peak GPU memory."""
+
+    __tablename__ = "batch_runs"
+
+    id: int | None = Field(default=None, primary_key=True)
+    started_at: datetime = Field(index=True)
+    run_json: str  # hub/nightly/models.py, BatchRun
+
+
 class RoutineRecord(SQLModel, table=True):
     """Something the owner does on fixed days at a fixed time (NX-1201)."""
 

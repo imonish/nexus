@@ -1,7 +1,7 @@
 """The basket's rows in SQLite and its photos on disk (NX-1101). Blocking, like hub/store.py."""
 
 import uuid
-from datetime import datetime
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Literal
 
@@ -81,6 +81,23 @@ class BasketStore:
     def notes(self) -> list[BasketRecord]:
         with self._session() as session:
             return list(session.exec(select(BasketRecord).where(BasketRecord.kind == "note")))
+
+    def pending_photos(self, before: datetime | None = None) -> list[BasketRecord]:
+        """Photos that no model has read yet, the oldest first."""
+        with self._session() as session:
+            query = select(BasketRecord).where(
+                BasketRecord.status == "pending", BasketRecord.kind != "note"
+            )
+            if before is not None:
+                query = query.where(BasketRecord.created_at < before.astimezone(UTC))
+            return list(session.exec(query.order_by(BasketRecord.created_at)))
+
+    def finish_photo(self, item_id: str, changes: dict[str, str | None]) -> BasketRecord | None:
+        """Save what a model read. None if the owner was faster and typed it in themselves."""
+        record = self.get(item_id)
+        if record is None or record.status != "pending":
+            return None
+        return self.update(item_id, **changes)
 
     def update(self, item_id: str, **changes: str | None) -> BasketRecord | None:
         with self._session() as session:
