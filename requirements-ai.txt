@@ -16,3 +16,5 @@ paddlepaddle==3.3.1
 
 # Wake word (optional, Day 8)
 openwakeword==0.6.0
+# The microphone, for the wake word listener (agents/wake)
+sounddevice==0.5.6
