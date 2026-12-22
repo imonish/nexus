@@ -1,7 +1,7 @@
 # Evaluation: how good is the assistant?
 
 Measured on 2026-12-22 and 23 on the Legion (RTX 3060 Laptop, 6 GB) with `qwen2.5:3b` (NX-804, NX-1001 to
-NX-1003, NX-1103, NX-1305, NX-1401, NX-1403).
+NX-1003, NX-1103, NX-1305, NX-1401, NX-1403, NX-1404).
 
 | Question | Answer |
 |---|---|
@@ -11,7 +11,7 @@ NX-1003, NX-1103, NX-1305, NX-1401, NX-1403).
 | How long does a spoken question take? | **3.3 s** in the middle, 4.4 s at worst, from sound to spoken answer |
 | Does note search find the right note? | **12 of 12** questions, the right note first |
 | Does it read receipts correctly? | **77 of 80** fields (96%), on 20 receipts it had never seen. *We made them ourselves* |
-| Does it read meals correctly? | *Not measured yet* (NX-1404) |
+| Does it read meals correctly? | **Only about half.** 13 of 25 foods (52%) on the test photos; calories 39% off on average, 28% in the middle |
 | How well does it hear? | 12 of 12 sentences word for word (a computer voice, no noise) |
 
 ## How we test the brain
@@ -176,11 +176,42 @@ Five photos on the Legion, 45.5 s in all. The hub measures this in every batch.
 23 made-up days and weeks: **22 sentences** from the brain passed the check (every number is one we gave it, no praise
 or blame), 0.6 s each. The other one was replaced by the hub's own plain sentence.
 
-## Meals (NX-1404): not measured yet
+## Meals (NX-1404): the weakest part
 
-`scripts/eval_meals.py` compares the foods and the calories with what a person saw in the photo. It needs 20 real
-photos. `data/eval/meals/sources.json` lists 20 free ones from Wikimedia Commons, and
-`scripts/get_meal_photos.py` downloads them.
+20 real photos of Indian meals from Wikimedia Commons, with `qwen2.5vl:3b`. The right answers
+(`data/eval/meals/answers.json`) were written by Claude, the AI coding assistant, from looking at each photo and its
+title, **before** the model's first run. Nobody weighed the food: the right calories come from our own table too, so the
+error shows how well the photo was read, not how good the table is.
+
+Every second photo was for practice. The others were the test: nothing was tuned on them, except the counting bug below.
+
+| | Practice (10) before | Practice after | Test (10) before | Test, new question | Test, counting fixed |
+|---|---|---|---|---|---|
+| Foods found | 6/30 (20%) | 14/30 (47%) | 8/25 (32%) | 11/25 (44%) | **13/25 (52%)** |
+| Foods that are not there | 22 | 17 | 14 | 17 | 15 |
+| Calorie error, average | 40% | 13% | 92% | 68% | **39%** |
+| Calorie error, middle | 37% | 11% | 58% | 31% | **28%** |
+| Right calories inside the range | 4/10 | 7/10 | 3/10 | 7/10 | 5/10 |
+
+**What helped**
+
+- **Hints on how dishes look.** The model saw the food but did not know its Indian name: poha was "rice", upma was
+  "dal". The question now says "yellow rice flakes: poha". We tried 11 questions on the practice photos. Giving it the
+  whole menu of our table made it worse: it copied the menu.
+- **A real bug in our code.** Eight slices of tomato were counted as eight servings of an unknown food, about 1,900
+  kcal. Now pieces of a dish that comes in bowls are one bowl, and an unknown food counts once. We saw this in the
+  test half, so the last column is not fully blind. "Test, new question" is.
+
+**How to read it**
+
+- The practice error of 13% is partly **luck**: "dosa and poha" for poori and potato has nearly the same calories.
+- Good at: poha, samosa, curd rice, plain dosa, medu vada. Bad at: masala dosa (looks like a plain one from outside),
+  sambar, upma, pongal, and plates with many things.
+- Ten photos are few: one bad photo moves the average by several points.
+- So the app's calories are a rough hint, not a diary to trust. A better vision model is the next thing to try, for
+  example `qwen3-vl:4b-instruct` (3.3 GB to download, about the size of today's).
+
+Your own meals: put photos and an `answers.json` in a folder that git ignores, then `eval_meals.py --folder <folder>`.
 
 ## Which model?
 

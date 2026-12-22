@@ -854,6 +854,7 @@ one big model fits on the GPU.
 
 - A photo is read hours later, unless you ask for it. During a batch the assistant answers slowly.
 - The nutrition table is approximate (see `data/README.md`).
+- The meal model finds only about half of the foods (NX-1404 in [evaluation.md](evaluation.md)), so its calories are a hint.
 
 ## ADR-021: The hub counts, the brain only writes
 

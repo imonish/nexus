@@ -17,7 +17,8 @@ Setup and helper scripts. Run them from the repo root.
   half a minute; `--all` shows every answer, `--model <name>` compares another model.
 - `make_receipts.py`: draw the test receipts (`--practice` draws the ones used for tuning).
 - `eval_receipts.py`: score receipt reading, about two minutes. `--folder` tests your own receipts.
-- `get_meal_photos.py`: download the 20 free meal photos for `eval_meals.py` (about 6 MB, from Wikimedia Commons).
+- `get_meal_photos.py`: download the 20 free meal photos for `eval_meals.py` (about 6 MB, from Wikimedia Commons, which wants a
+  `--contact`: your email or web page).
 - `eval_meals.py`: score meal reading: foods found, and how far off the calories are.
 - `measure_voice.py`: time a spoken question step by step on the running hub (about a minute).
 - `check_ollama.py`: send a test prompt to the brain model and time the reply.

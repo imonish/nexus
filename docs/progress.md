@@ -670,8 +670,8 @@ model was never needed.
 | Ticket | Title | Status | Notes |
 |--------|-------|--------|-------|
 | NX-1301 | Receipt server: PaddleOCR, then the LLM to JSON | ✅ Done | Amount, date, shop and category. |
-| NX-1302 | Vision server: meal photo to foods and portions | 🟡 Built, not proven | The model answers in 0.9 s, but it has not seen a real meal photo yet (see NX-1404). |
-| NX-1303 | Calorie range from an Indian nutrition table | ✅ Done | 96 foods. The values are approximate ([data/README.md](../data/README.md)). |
+| NX-1302 | Vision server: meal photo to foods and portions | 🟡 Works, but weak | Finds about half of the foods on real photos (see NX-1404). 2 s for each photo. |
+| NX-1303 | Calorie range from an Indian nutrition table | ✅ Done | 100 foods. The values are approximate ([data/README.md](../data/README.md)). |
 | NX-1304 | Nightly batch: load each model once, process, unload | ✅ Done | At 02:00, or **Read now** in the Basket tab. |
 | NX-1305 | Record peak VRAM and load times | ✅ Done | In the table `batch_runs`; numbers in [evaluation.md](evaluation.md). |
 
@@ -682,16 +682,18 @@ model was never needed.
 | NX-1401 | Daily summary by the brain | ✅ Done | The hub counts, the brain only writes the sentence, and the hub checks it. |
 | NX-1402 | Weekly report: sleep, meals, gym, spending | ✅ Done | Sleep is typed in (Life → Sleep last night). |
 | NX-1403 | Evaluate 20 receipts: % of fields right | ✅ Done | **77 of 80 fields (96%)**, on receipts we made ourselves. |
-| NX-1404 | Evaluate 20 meal photos: calorie error | ⏳ Waiting | Scoring and a list of 20 free photos are ready. The photos need the owner's OK to download. |
+| NX-1404 | Evaluate 20 meal photos: calorie error | ✅ Done | On the 10 test photos: **52% of foods found, calories 39% off on average**, 28% in the middle ([evaluation.md](evaluation.md#meals-nx-1404-the-weakest-part)). |
 
 ### Verified (Days 12 to 14)
 
-- `pytest`: 415 passed. App: 80 jest tests. `ruff`, `tsc` and ESLint are clean.
+- `pytest`: 420 passed. App: 80 jest tests. `ruff`, `tsc` and ESLint are clean.
 - In the browser version, on a test hub: add a routine, answer a check-in, type in sleep, read the weekly report,
   and "Read now" turned a receipt photo into "Paradise Family Restaurant, ₹881".
 - The whole test suite takes 26 s instead of 139 s: every test loaded the https certificates (0.3 s each time) for
   a connection to the own computer that never uses https.
 - The "Demo data" labels are gone: every screen shows real data now.
+- **Bug found by the meal photos:** eight slices of tomato were counted as eight servings, about 1,900 kcal. Fixed and
+  tested.
 - **Not yet on the phone:** reminders, the home and college log, and photos from the camera.
 
-**Next:** try it on the phone, NX-1404, then Day 15 (launch).
+**Next:** try it on the phone, maybe a better meal model (`qwen3-vl:4b-instruct`), then Day 15 (launch).

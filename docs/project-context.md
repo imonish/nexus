@@ -592,11 +592,11 @@ owner's board, is at the end of the Day 10 part of `docs/progress.md`. Checked i
 | NX-1201, NX-1203 Routines and check-ins (P0) | ✅ `hub/life/`, Life tab |
 | NX-1202 Notifications (P0), NX-1204 Geofence (P1) | ✅ built, in `mobile/lib/reminders/` and `mobile/lib/places/`; not tried on the phone yet |
 | NX-1301 Receipt server (P0) | ✅ PaddleOCR in its own process, then the brain; 77 of 80 fields right (NX-1403) |
-| NX-1302 Vision server (P0) | 🟡 built with `qwen2.5vl:3b`; not proven on real meal photos |
-| NX-1303 Calorie range (P1) | ✅ `data/nutrition_in.csv`, 96 foods, approximate values |
+| NX-1302 Vision server (P0) | 🟡 works with `qwen2.5vl:3b`, but finds only about half of the foods |
+| NX-1303 Calorie range (P1) | ✅ `data/nutrition_in.csv`, 100 foods, approximate values |
 | NX-1304 Nightly batch (P0), NX-1305 VRAM (P1) | ✅ `hub/nightly/`, 02:00 or "Read now"; at most 4.8 of 6 GB in use |
 | NX-1401 Daily summary (P0), NX-1402 Weekly report (P1) | ✅ `hub/reports/`: Python counts, the brain writes, the hub checks |
-| NX-1404 Evaluate 20 meal photos (P1) | ⏳ `scripts/eval_meals.py` is ready; the photos are missing |
+| NX-1404 Evaluate 20 meal photos (P1) | ✅ 52% of foods found, calories 39% off on average (10 test photos, docs/evaluation.md) |
 
 Decisions: ADR-019 (places stay on the phone), ADR-020 (one batch, one model at a time), ADR-021 (the hub counts).
 
@@ -640,7 +640,7 @@ Decisions: ADR-019 (places stay on the phone), ADR-020 (one batch, one model at 
    OneDrive, pair `yoga`, `AGENT_HUB_URL=ws://100.97.141.3:8000/ws/agent`, run
    `install_agent_task.ps1`).
 4. **Optional on the Legion:** `.\scripts\install_agent_task.ps1` so its agent starts at logon.
-5. **Tracker:** everything up to Day 14 is Done, except NX-1404 (meal photos), NX-101, NX-104 and NX-405 (steps 1–3), NX-902
+5. **Tracker:** everything up to Day 14 is Done, except NX-101, NX-104 and NX-405 (steps 1–3), NX-902
    (step 7) and NX-805 (step 8).
 6. **Phone battery setting:** Settings → Apps → Nexus → Battery → allow background activity, so
    OnePlus does not stop the 15-minute background task.
@@ -656,7 +656,7 @@ Decisions: ADR-019 (places stay on the phone), ADR-020 (one batch, one model at 
 If Windows ever shows a "blocked some features of Python" pop-up, its Cancel button makes Block
 rules that beat the Allow rule: list the Python rules, read them, remove only the pop-up ones.
 
-**Next: try Days 12 to 14 on the phone (checklist in `mobile/README.md`), NX-1404, then Day 15 (launch).** Planned
+**Next: try Days 12 to 14 on the phone (checklist in `mobile/README.md`), maybe a better meal model (`qwen3-vl:4b-instruct`), then Day 15 (launch).** Planned
 later: a `routine` MCP server, so the assistant can add routines; deleting a note or photo; pairing through a one-time code shown in the phone app; token expiry or last-used checks;
 biometrics for the app; sending the process list less often; Alembic migrations when a table must
 change; the assistant remembering the question before.

@@ -1,12 +1,17 @@
 """Download the 20 test meals listed in data/eval/meals/sources.json (NX-1404), about 6 MB.
 
-    .\\.venv\\Scripts\\python.exe scripts\\get_meal_photos.py
+    .\\.venv\\Scripts\\python.exe scripts\\get_meal_photos.py --contact you@example.com
 
 They come from Wikimedia Commons, where people share photos under free licences. sources.json
-names each page and licence, because most of the licences ask for that. One photo at a time with a
-pause: Wikimedia refuses programs that ask too fast.
+names each page and licence, because most of the licences ask for that.
+
+Wikimedia's robot policy (https://wikitech.wikimedia.org/wiki/Robot_policy) asks a program to say
+who runs it: an email address, a web page or a wiki user. Without that it answers 403. The contact
+is only sent to Wikimedia, never saved here. One photo at a time with a pause, because it refuses
+programs that ask too fast.
 """
 
+import argparse
 import json
 import logging
 import sys
@@ -29,9 +34,12 @@ logger = logging.getLogger("nexus.meal_photos")
 
 
 def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--contact", required=True, help="your email, web page or wiki user")
+    contact = parser.parse_args().contact
     logging.basicConfig(level=logging.INFO, format="%(message)s")
     sources = json.loads((FOLDER / "sources.json").read_text("utf-8"))
-    headers = {"User-Agent": "nexus-meal-eval/1.0 (student project)"}
+    headers = {"User-Agent": f"nexus-meal-eval-bot/1.0 ({contact}) httpx/{httpx.__version__}"}
     with httpx.Client(headers=headers, timeout=30) as client:
         for source in sources:
             path = FOLDER / source["photo"]

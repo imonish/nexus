@@ -8,7 +8,7 @@ import pytest
 from hub.config import REPO_ROOT
 from hub.readers import FoodTable
 from mcp_servers.vision import Meal, SeenFood
-from scripts.eval_meals import Answer, score
+from scripts.eval_meals import Answer, part_of, score
 
 TABLE = FoodTable()
 RIGHT = Answer(photo="a.jpg", foods=[{"name": "Idli", "quantity": 2}, {"name": "Sambar"}])
@@ -41,6 +41,18 @@ def test_a_meal_that_was_not_read_is_all_wrong() -> None:
 def test_known_calories_win_over_the_table() -> None:
     weighed = RIGHT.model_copy(update={"kcal": 400})
     assert score(weighed, meal(("Idli", 2), ("Sambar", 1)), TABLE).kcal_right == 400
+
+
+def test_every_photo_has_right_answers_that_the_table_knows() -> None:
+    listed = json.loads((REPO_ROOT / "data/eval/meals/answers.json").read_text("utf-8"))
+    answers = [Answer.model_validate(entry) for entry in listed]
+    assert len({answer.photo for answer in answers}) == 20
+    for food in (food for answer in answers for food in answer.foods):
+        row = TABLE.find(food.name)
+        assert row and row.name == food.name
+    practice, test = part_of(answers, "practice"), part_of(answers, "test")
+    assert len(practice) == len(test) == 10
+    assert not {answer.photo for answer in practice} & {answer.photo for answer in test}
 
 
 def test_every_test_photo_names_its_source_and_a_free_licence() -> None:
