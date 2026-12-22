@@ -54,6 +54,9 @@ class Settings(BaseSettings):
     # SecretStr hides the value in logs and error messages.
     pairing_secret: SecretStr = SecretStr("change-me")
     database_url: str = "sqlite:///./data/nexus.db"
+    # Day 11: the basket's photos, and the search index of the notes (it can be rebuilt).
+    photos_folder: Path = Path("data/photos")
+    notes_index: Path = Path("data/chroma")
     # Status reports older than this are deleted. One laptop sends ~17,000 a day.
     status_retention_hours: int = Field(default=24, ge=1)
     # Day 4: a risky action (closing a process) waits this long for its confirmation.
@@ -108,6 +111,11 @@ class Settings(BaseSettings):
     def _expand_home(cls, value: Path) -> Path:
         """Allow `~` in .env paths, e.g. PIPER_VOICE=~/.cache/piper/voice.onnx."""
         return value.expanduser()
+
+
+def in_repo(folder: Path) -> Path:
+    """A relative folder means: inside the repo, whatever folder the hub was started from."""
+    return folder if folder.is_absolute() else REPO_ROOT / folder
 
 
 @lru_cache

@@ -26,6 +26,8 @@ def hub_settings(folder: Path, secret: str = SECRET, **overrides: Any) -> Settin
             "brain_preload": False,
             "speech_preload": False,
             "spotify_token_file": folder / "spotify.json",
+            "photos_folder": folder / "photos",
+            "notes_index": folder / "chroma",
             # wait_until() may ask more often than any real app.
             "rate_limit_per_minute": 100_000,
             **overrides,

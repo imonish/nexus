@@ -21,6 +21,8 @@ from hub.actions_api import router as actions_router
 from hub.agents import router as agents_router
 from hub.api import router as api_router
 from hub.assistant import router as assistant_router
+from hub.basket import Basket, OllamaEmbedder
+from hub.basket.api import router as basket_router
 from hub.brain.agent import Brain
 from hub.brain.ollama import OllamaChat
 from hub.commands import CommandBus
@@ -108,7 +110,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app.add_middleware(
             CORSMiddleware,
             allow_origins=settings.cors_origin_list,
-            allow_methods=["GET", "POST", "DELETE"],
+            allow_methods=["GET", "POST", "PATCH", "DELETE"],
             allow_headers=["Authorization", "Content-Type", DEVICE_HEADER],
         )
     # Added last, so it is the outermost layer: nothing runs before it.
@@ -129,10 +131,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.spotify = spotify
     app.state.brain = brain
     app.state.speech = speech
+    embedder = OllamaEmbedder(settings.ollama_url, settings.embed_model)
+    app.state.basket = Basket(store.engine, settings, embedder)
     app.state.replies = SpokenReplies()
     app.include_router(api_router)
     app.include_router(actions_router)
     app.include_router(assistant_router)
+    app.include_router(basket_router)
     app.include_router(agents_router)
     app.include_router(live_router)
 

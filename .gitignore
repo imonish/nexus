@@ -35,6 +35,7 @@ dist/
 
 # --- Runtime data ---
 data/chroma/
+data/photos/
 logs/
 *.log
 

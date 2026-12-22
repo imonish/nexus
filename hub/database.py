@@ -92,6 +92,22 @@ class ActionLog(SQLModel, table=True):
     detail: str = ""
 
 
+class BasketRecord(SQLModel, table=True):
+    """One thing in the basket (NX-1101): a meal photo, a receipt photo or a note. The photo
+    itself is a file; `result_json` is what a model read in it (Day 13), or the owner fixed."""
+
+    __tablename__ = "basket"
+
+    id: str = Field(primary_key=True, max_length=32)
+    kind: str = Field(max_length=16)  # "meal", "receipt" or "note"
+    status: str = Field(max_length=16, index=True)  # "pending", "processed" or "failed"
+    created_at: datetime = Field(index=True)
+    by: str = Field(max_length=40)
+    text: str | None = None
+    photo: str | None = Field(default=None, max_length=64)  # the file's name
+    result_json: str | None = None
+
+
 def resolve_database_url(database_url: str) -> str:
     """Make a relative SQLite path relative to the repo root, not to the current folder."""
     url = make_url(database_url)

@@ -42,7 +42,7 @@ def errors(*codes: int) -> dict[int | str, dict[str, Any]]:
         404: "No such device, or no report yet",
         409: "That device is already paired",
         410: "The confirmation expired; ask again",
-        413: "The recording is too long",
+        413: "The recording or photo is too big",
         422: "Nothing was understood",
         429: "Too many requests from this address; wait as long as Retry-After says",
         502: "The agent (or the brain) could not do it",

@@ -4,7 +4,8 @@
 2. The model answers, or asks for tools. We call them through MCP and give back the results.
 3. Repeat, at most MAX_ROUNDS times.
 
-There is one MCP server for the devices and one for music; the model sees one list of tools.
+There is one MCP server each for the devices, music and notes; the model sees one list of
+tools.
 
 After an action (open or close an app, run a scene, play music) the hub writes the reply
 itself, from what really happened. A 3B model will happily say "I closed Spotify" while the
@@ -24,13 +25,15 @@ from hub.auth import Caller
 from hub.brain.checks import asked_app, hides_numbers, made_up, meant_device, named_in
 from hub.brain.devices import HubDevices
 from hub.brain.music import HubMusic
-from hub.brain.ollama import BrainUnavailable, ChatModel, Message, ToolRequest
-from hub.brain.prompt import SMALL_TALK, system_prompt
+from hub.brain.notes import HubNotes, note_tools, own_words
+from hub.brain.ollama import BrainUnavailable, ChatModel, Message, ModelAnswer, ToolRequest
+from hub.brain.prompt import NOTE_RULES, SMALL_TALK, system_prompt
 from hub.brain.shortcuts import NOT_YET, is_power_command, is_small_talk
-from hub.brain.topics import is_about_music, is_about_scenes
+from hub.brain.topics import is_about_music, is_about_notes, is_about_scenes
 from hub.schemas import ActionResponse, AssistantReply, ToolCallEntry
 from mcp_servers.device import DeviceBackend, build_device_server
 from mcp_servers.music import MusicBackend, build_music_server
+from mcp_servers.notes import NoteBackend, build_notes_server
 
 logger = logging.getLogger("nexus.hub.brain")
 
@@ -39,7 +42,15 @@ MAX_CALLS_PER_ROUND = 4
 SUMMARY_LENGTH = 200
 # The result of these tools is the answer, word for word.
 FINAL_TOOLS = frozenset(
-    {"open_app", "close_app", "run_scene", "play_music", "pause_music", "find_songs"}
+    {
+        "open_app",
+        "close_app",
+        "run_scene",
+        "play_music",
+        "pause_music",
+        "find_songs",
+        "save_note",
+    }
 )
 NOT_NAMED = f"Say which app to close, for example: close Notepad. {NOT_YET}"
 GIVE_UP = "Sorry, I could not work that out. Please try saying it another way."
@@ -132,7 +143,9 @@ class Brain:
     async def ask(self, state: State, caller: Caller, text: str) -> AssistantReply:
         """Answer one question. Raises BrainUnavailable if the model cannot be reached."""
         started = time.perf_counter()
-        reply = await self.answer(HubDevices(state, caller), HubMusic(state, caller), text)
+        reply = await self.answer(
+            HubDevices(state, caller), HubMusic(state, caller), HubNotes(state, caller), text
+        )
         reply.timings_ms["brain"] = round((time.perf_counter() - started) * 1000)
         used = ", ".join(call.tool for call in reply.tool_calls) or "no tools"
         # The question itself is private: neither the log nor the audit log keeps it.
@@ -140,7 +153,9 @@ class Brain:
         await asyncio.to_thread(state.store.log, caller.name, "assistant.asked", None, "ok", used)
         return reply
 
-    async def answer(self, hub: ActingBackend, music: MusicBackend, text: str) -> AssistantReply:
+    async def answer(
+        self, hub: ActingBackend, music: MusicBackend, notes: NoteBackend, text: str
+    ) -> AssistantReply:
         """The same, over any backend: scripts/eval_assistant.py uses made-up devices."""
         if is_small_talk(text):
             hello = [{"role": "system", "content": SMALL_TALK}, {"role": "user", "content": text}]
@@ -152,9 +167,14 @@ class Brain:
         async with (
             Client(build_device_server(hub)) as devices,
             Client(build_music_server(music)) as player,
+            Client(build_notes_server(notes)) as diary,
         ):
             try:
-                clients = [devices, player] if is_about_music(text) else [devices]
+                clients = [devices]
+                if is_about_notes(text):
+                    clients.append(diary)
+                elif is_about_music(text):
+                    clients.append(player)
                 return await self._think(clients, hub, text)
             except BrainUnavailable as exc:
                 failure = exc  # raised in here, the MCP client would wrap it in a group
@@ -162,17 +182,25 @@ class Brain:
 
     async def _think(self, clients: list[Client], hub: ActingBackend, text: str) -> AssistantReply:
         scenes = hub.scenes if is_about_scenes(text, hub.scenes) else []
+        allowed = note_tools(text)
         tools: list[dict[str, Any]] = []
         toolbox: Toolbox = {}
         for client in clients:
             for tool in (await client.list_tools()).tools:
                 if tool.name == "run_scene" and not scenes:
                     continue
+                if tool.name in NOTE_RULES and tool.name not in allowed:
+                    continue
                 tools.append(tool_schema(tool))
                 toolbox[tool.name] = client
         devices = await hub.devices()
         names = [device.device_id for device in devices]
-        rules = system_prompt(devices, scenes, music=len(clients) > 1)
+        rules = system_prompt(
+            devices,
+            scenes,
+            music="play_music" in toolbox,
+            notes=[name for name in NOTE_RULES if name in toolbox],
+        )
         messages: list[Message] = [
             {"role": "system", "content": rules},
             {"role": "user", "content": text},
@@ -181,7 +209,12 @@ class Brain:
         facts: list[str] = []  # everything the tools said
         last_result = ""  # what they said last
         for _ in range(MAX_ROUNDS):
-            answer = await self.model.chat(messages, tools)
+            if (words := own_words(text)) and "save_note" in toolbox and not calls:
+                # "Save a note: buy milk" says it all. The model would only reword it.
+                note = ToolRequest(name="save_note", arguments={"text": words})
+                answer = ModelAnswer(tools=[note])
+            else:
+                answer = await self.model.chat(messages, tools)
             if not answer.tools and not answer.text and not last_result:
                 # It called a tool that does not exist ("resume_music"), which Ollama drops
                 # without a word. Told which ones there are, it gets it right.

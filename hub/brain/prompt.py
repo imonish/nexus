@@ -8,6 +8,8 @@ it, and keep the change only if the score does not drop. What we learned with qw
   "Please confirm", without calling the tool.
 """
 
+from collections.abc import Iterable
+
 from hub.schemas import DeviceSummary
 
 RULES = """You are Nexus. You control one person's own laptops and phone, only through your tools.
@@ -37,8 +39,18 @@ Call play_music to play or resume music or a song, pause_music to pause or stop 
 find_songs to look for songs without playing them."""
 
 
+NOTE_RULES = {
+    "save_note": "\nCall save_note to write down a note, a diary entry or something to remember.",
+    "search_notes": "\nCall search_notes for any question about what the user wrote, noted or "
+    "planned, and answer only from the notes it gives back.",
+}
+
+
 def system_prompt(
-    devices: list[DeviceSummary], scenes: list[str] | None = None, music: bool = False
+    devices: list[DeviceSummary],
+    scenes: list[str] | None = None,
+    music: bool = False,
+    notes: Iterable[str] = (),
 ) -> str:
     """The rules, plus the names of the devices, and of the scenes if the question is about
     them. No battery or CPU here on purpose: with the numbers in the prompt the model would
@@ -50,7 +62,8 @@ def system_prompt(
         apps = getattr(device.status, "apps", [])
         can_open = f", can open: {', '.join(apps)}" if apps else ""
         lines.append(f"- {device.device_id}: {device.kind}{can_open}")
-    rules = RULES + (MUSIC_RULES if music else "")
+    rules = RULES.replace("money, notes, ", "money, ") if notes else RULES
+    rules += (MUSIC_RULES if music else "") + "".join(NOTE_RULES[tool] for tool in notes)
     prompt = f"{rules}\n\nDevices:\n" + ("\n".join(lines) or "- none paired yet")
     if scenes:
         prompt += (
