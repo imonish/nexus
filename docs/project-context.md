@@ -1,6 +1,6 @@
 # Nexus: full project context (for a new Claude chat)
 
-> **For Claude:** this file hands over the whole Nexus project as it stood on **2026-12-20, at
+> **For Claude:** this file hands over the whole Nexus project as it stood on **2026-12-22, at
 > the end of Day 6 of 15**. Read all of it before you answer. It is a snapshot: before you change
 > anything, check the real state (`git log`, `pytest`, `docs/progress.md`).
 
@@ -493,11 +493,18 @@ only ask "while using the app"). Known gap: the map is white in the release app.
 
 **Owner's new UI (received end of Day 6):** a full Expo Router app (glass design, five themes,
 tabs Home / Assistant / Basket / Life / More, TanStack Query, zustand, a mock hub) built in
-another chat against a planned `/api/v1` API, with Google Maps. Plan agreed: it becomes
-`mobile/`, real hub where the feature exists (devices, processes, actions, ring, phone reports),
-demo data marked "coming soon" for later days, OpenStreetMap instead of Google Maps.
+another chat against a planned `/api/v1` API, with Google Maps. **Done, on branch `feat/new-ui`
+(ADR-010):** it is now `mobile/`, on the real hub where the feature exists (devices, processes,
+actions, ring, phone reports), with labelled demo data for later days and OpenStreetMap instead of
+Google Maps. The app parts described above (`App.tsx`, `src/...`) were replaced: see the file list
+in `mobile/README.md`. `lib/hub/adapter.ts` translates the hub's JSON for the screens. Closing an
+app needs the PIN; Open app and Ring do not (the owner's design; he may still change this).
 
-## 12. Where things stand now (2026-12-20, end of Day 6)
+**Day 6 wrap-up (2026-12-22):** tested in a browser on the real hub. Fixed: the confirm sheet did
+not name what it would close; every phone was called "This phone"; 8 ESLint errors. 159 pytest +
+33 jest, everything clean. The test on the real phone is still open.
+
+## 12. Where things stand now (2026-12-22, end of Day 6)
 
 - **Location:** the project is in `OneDrive\Documents\New folder` on the Legion (a short path,
   about 45 characters, which avoids problem 1 above). All work is committed **locally**; there
@@ -544,7 +551,8 @@ demo data marked "coming soon" for later days, OpenStreetMap instead of Google M
 If Windows ever shows a "blocked some features of Python" pop-up, its Cancel button makes Block
 rules that beat the Allow rule: list the Python rules, read them, remove only the pop-up ones.
 
-**Next: merge the owner's new UI into `mobile/` (see 11b), then Day 7: MCP and the brain** (the
+**Next: build a new APK, test it on the phone (checklist in `mobile/README.md`), merge
+`feat/new-ui` into `main`, then Day 7: MCP and the brain** (the
 small LLM calls tools on the hub). Planned
 later: pairing through a one-time code shown in the phone app; token expiry or last-used checks;
 a log filter that hides tokens (Day 9 security pass); biometrics for the app; sending the process
@@ -565,10 +573,10 @@ agents/windows/  collector.py (psutil readings), config.py (AGENT_* settings), a
           send, answer commands, reconnect, --log-file), actions.py (list/kill/open), __main__.py
 scripts/  run_hub.ps1 (-BindHost, -Port, -Reload), run_agent.ps1, install_agent_task.ps1, pair_device.py, show_devices.py,
           check_ollama.py, download_models.py, check_models.py, model_checks.py
-docs/     architecture.md, decisions.md (ADR-001 to 008), models.md, progress.md,
+docs/     architecture.md, decisions.md (ADR-001 to 010), models.md, progress.md,
           setup-tailscale.md, project-context.md (this file)
-tests/    conftest.py, helpers.py + 18 test files (143 tests)
-mobile/   Expo app: App.tsx, src/ (screens, api, live, logic, pin, storage), src/__tests__/ (24 jest tests)
+tests/    conftest.py, helpers.py + 19 test files (159 tests)
+mobile/   Expo app: app/ (screens), components/, lib/ (api, hub, agent, store, security), __tests__/ (33 jest tests)
 data/, models/, mcp_servers/   README only so far
 ```
 
@@ -585,7 +593,7 @@ AGENT_HUB_URL, AGENT_DEVICE_ID, AGENT_TOKEN, AGENT_INTERVAL_SECONDS (5), AGENT_T
 ```powershell
 python -m venv .venv                                              # once
 .\.venv\Scripts\python.exe -m pip install -r requirements-ai.txt  # hub + AI (requirements.txt: hub only)
-.\.venv\Scripts\python.exe -m pytest                              # 143 tests
+.\.venv\Scripts\python.exe -m pytest                              # 159 tests
 cd mobile; npm test; npm run typecheck; npx expo start              # phone app (see mobile/README.md)
 .\scripts\run_hub.ps1 -BindHost 127.0.0.1                         # hub, this laptop only
 .\scripts\run_agent.ps1                                           # agent (second window)
@@ -635,6 +643,8 @@ cd mobile; npm test; npm run typecheck; npx expo start              # phone app 
             docs: old phone-app and browser devices unpaired (NX-601 to NX-604)
             feat(mobile): own android build with R8 keep rules for WorkManager (NX-604)
             docs: NX-604 done with our own android build (NX-604)
+            feat(mobile): owner's new UI on the real hub, OpenStreetMap map (NX-601 to NX-604)
+2026-12-22  Day 6 wrap-up commits: see `git log`
 ```
 
 ## 15. Small known issues
@@ -645,7 +655,8 @@ cd mobile; npm test; npm run typecheck; npx expo start              # phone app 
 - `tests/test_live.py::test_the_app_gets_a_snapshot_then_every_update_as_it_happens` failed once
   in 75 runs (`CancelledError` in `websocket_connect`): TestClient timing, not hub logic.
 - The ring sound uses the media volume; at zero only the vibration works.
-- The map is white in the release app (Expo Go showed it); to fix with the new UI.
+- The map was white in the first release app. The new UI has a likely fix that is not checked on
+  the phone yet; it works in a browser. OpenStreetMap's embed page needs WebGL.
 - Background reports have no location (by design: no "all the time" location permission).
 - Gradle's SDK downloader hangs on this network; download SDK zips by hand (mobile/README.md).
 

@@ -407,7 +407,7 @@ Goal: the phone reports itself and can be found when lost.
 ## Day 6 evening (2026-12-20): the owner's new app UI (branch `feat/new-ui`)
 
 The owner designed his own app UI (glass design, five themes, Home / Assistant / Basket / Life /
-More). It is now `mobile/`, with our tested hub parts underneath (ADR-010 to write):
+More). It is now `mobile/`, with our tested hub parts underneath (ADR-010):
 
 - **Real hub:** devices, task manager, close app (PIN + hub confirmation), open app, Find my phone
   (map + Ring), the phone agent and the background report.
@@ -441,3 +441,36 @@ More). It is now `mobile/`, with our tested hub parts underneath (ADR-010 to wri
 - 8 ESLint errors remain in two of the owner's files (voice recorder, reminders); not touched.
 - Then: ADR-010, `docs/project-context.md`, merge `feat/new-ui` into `main`, and Day 7.
 
+## Day 6 wrap-up (2026-12-22): new UI tested on the real hub (branch `feat/new-ui`)
+
+### Verified
+
+- `pytest`: 159 passed. App: **33 jest tests**. `ruff`, `tsc` and ESLint are all clean.
+- **In a browser on the Legion**, with the real hub and agent and two throwaway devices (removed
+  afterwards):
+  - pairing, choosing a PIN, live cards on Home;
+  - task manager: search by PID; a wrong PIN refused ("4 tries left"), then the right PIN closed a
+    test process; Cancel left a second one running;
+  - `dwm.exe` refused by the hub; Lock says it is not in Nexus yet;
+  - Find my phone: map with the pin in the centre, and Ring reached a pretend phone;
+  - hold-to-talk records, counts the time and sends (generated tone, demo assistant).
+
+### Bugs found and fixed
+
+- **The confirm sheet did not say what it would close.** It showed the hub's "Confirm within 60 s
+  to run it" instead of the action. The unit test missed it because its sample answer had an empty
+  message; the sample now copies the real hub.
+- **Every online phone was called "This phone".** Now only the phone the app is paired as.
+- **8 ESLint errors:** the voice recorder now reads the microphone on its own timer instead of
+  setting state inside an effect. One was a false alarm (`AndroidImportance` exists) and is
+  silenced on that line only.
+- `mobile/scripts/render-logo.py` cleaned up for `ruff`; it still draws identical images.
+
+### Still open
+
+- **On the real phone** (it was offline on Tailscale): a new APK with these fixes, then laptops on
+  Home, the map (still white?), Ring, and closing an app with the PIN.
+- Then merge `feat/new-ui` into `main`.
+- **Owner's choice:** should Open app and Ring ask for the PIN again? The new design skips it
+  (ADR-010).
+- Still by hand: GitHub (NX-101), Tailscale on the Yoga (NX-104), agent on the Yoga (NX-405).

@@ -7,9 +7,10 @@ phone, talk to a local LLM by voice, and track daily life, with all AI running o
 > battery, disk and the busiest processes every 5 seconds, and starts by itself at logon. The
 > hub stores devices, status history and an audit log in SQLite, pushes live status over a
 > WebSocket, and lets in only paired devices. The **phone app** shows live device cards and a
-> task manager per laptop: close a process or open an allowed app, after a PIN and the hub's
-> confirmation step; every step is audited. The **Android phone** reports its battery and
-> location (shown on a map) and plays a loud alarm when you tap Ring on a laptop. All AI models
+> task manager per laptop: open an allowed app, or close a process after the hub's confirmation
+> step and a PIN; every step is audited. The **Android phone** reports its battery and
+> location (shown on a map) and plays a loud alarm when you tap Ring on a laptop. The Assistant, Basket,
+> Life and Reports screens show labelled demo data until their day. All AI models
 > are installed and tested. See [docs/progress.md](docs/progress.md).
 
 ## What it does
@@ -96,7 +97,7 @@ and an end-to-end request walkthrough: [docs/architecture.md](docs/architecture.
 What works today: the hub (REST API for devices, status, history, the process list, remote
 actions with confirmation and the audit log, with Swagger docs at `/docs`; WebSockets
 `/ws/agent` for agents and `/ws/live` for apps; SQLite storage), the Windows laptop agent (with
-a startup task), the phone app v1 in [mobile/](mobile/README.md) (device cards, task manager,
+a startup task), the phone app in [mobile/](mobile/README.md) (device cards, task manager,
 PIN lock; on Android also the phone agent: battery, location map, Ring), and scripts that install and smoke-test every AI model.
 
 **Prerequisites:** Windows, Python 3.11+, Git, [Ollama](https://ollama.com/download).

@@ -48,7 +48,7 @@ __tests__/                 jest tests (adapter, hub client, logic, phone, backgr
 ```powershell
 cd mobile
 npm install          # once
-npm test             # 32 jest tests
+npm test             # 33 jest tests
 npm run typecheck    # TypeScript check
 npm run lint         # ESLint + Prettier
 ```
@@ -110,8 +110,20 @@ $env:JAVA_HOME = "C:\Program Files\Eclipse Adoptium\jdk-17.0.21.10002-hotspot"; 
   **Install** on the phone when it asks (else `INSTALL_FAILED_VERIFICATION_FAILURE`). Crash log:
   `adb logcat -b crash`.
 
-## On the phone (owner checklist, NX-503)
+## Test the new UI on the phone (Day 6 checklist)
 
+Needs Tailscale on (Legion and phone), and the hub and the agent running (`run_hub.ps1`,
+`run_agent.ps1`).
+
+1. **Home:** `legion` is online and its CPU moves. `phone` says "This phone".
+2. **Close an app:** open Notepad on the Legion, find it in the task manager, tap **Close**. The
+   sheet must name it ("Close notepad.exe (PID ...) on legion?"). Type the PIN.
+3. **More → Find my phone:** the map shows streets and a pin, not a white box.
+4. **Ring:** media volume up, tap **Ring**, then **Stop ringing**.
+
+## First setup on the phone (owner checklist, NX-503)
+
+Written for app v1 in Expo Go; steps 1, 3, 4, 5 and 7 are the same for our own build.
 Do these by hand; they need your phone and your accounts.
 
 1. **Tailscale on the phone:** install *Tailscale* from the Play Store, sign in with the

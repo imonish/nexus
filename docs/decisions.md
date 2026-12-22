@@ -486,3 +486,48 @@ RAM or process list, and Expo Go (our sprint runtime) cannot run background task
   works.
 - Until we make our own build, the phone reports only while the app is open.
 - Background reports come when Android allows (15 min at best, later with battery saver).
+
+## ADR-010: The owner's new app UI on top of the tested hub code
+
+**Date:** 2026-12-22 (Day 6, NX-601 to NX-604)
+**Status:** Accepted
+
+### Context
+
+App v1 worked but had two plain screens. The owner designed a full app (Expo Router, glass
+design, five themes, tabs Home / Assistant / Basket / Life / More) in another chat. It was built
+on demo data, for a planned `/api/v1` API that differs from our hub, and with Google Maps.
+
+### Decision
+
+- **The new UI becomes `mobile/`**; v1's screens are gone, its tested hub code stays underneath.
+- **One interface, two hubs:** every screen talks to `ApiClient` (`lib/api/client.ts`). The real
+  client uses our hub; the mock client is the demo hub.
+- **An adapter instead of a new API:** `lib/hub/adapter.ts` translates the hub's JSON to the
+  screens' shapes. It is pure and tested. The hub did not change.
+- **Honest demo data:** a feature the hub does not have yet shows sample data with a "Demo data ·
+  real on Day N" note. Lock, Shut down and Scenes say they come later.
+- **OpenStreetMap, not Google Maps** (ADR-009), and location only "while using the app"; the
+  design had asked for "all the time".
+- **The confirm sheet names the action**, for example "Close chrome.exe (PID 42) on legion?".
+- **PIN:** closing an app needs the PIN and the hub's confirmation. **Open app and Ring run
+  without the PIN**, as the new design intends: they cannot lose work. This changes ADR-008 and
+  ADR-009, where every control action asked for it.
+
+### Why
+
+1. **Translate at the edge:** when the hub's format changes, one tested file changes, not forty
+   screens.
+2. **Swap one feature at a time:** Days 7 to 14 each move one feature from the demo hub to the
+   real one, and the app always runs.
+3. **Say what is not real:** sample numbers that look real would mislead the owner and anyone
+   who sees a demo.
+
+### Trade-offs we accept
+
+- Someone holding the unlocked phone can open an allowed app or ring a phone without a PIN. They
+  cannot close anything.
+- The demo hub is about 1,400 lines that must keep matching the interface until it is replaced.
+- OpenStreetMap's embed page now draws with WebGL (MapLibre), so the map needs a web view that
+  supports it.
+- The Android build is heavier (96 MB) and must be built from a short path (`mobile/README.md`).

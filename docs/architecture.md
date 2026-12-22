@@ -54,9 +54,12 @@ flowchart TB
 dashboard of all devices, sends remote actions, records voice commands and logs meals, receipts
 and notes. It holds no business logic: it calls the hub's REST API and listens on a WebSocket for
 live updates. TypeScript and Expo let one person ship an Android app quickly without native code.
-Since Day 5 (v1): device cards, a task manager per laptop, and a PIN asked before every control
-action; the token is kept in the Android Keystore (SecureStore) and sent only in headers
+It has device cards, a task manager per laptop, and a PIN before an app is closed; the token is
+kept in the Android Keystore (SecureStore) and sent only in headers
 ([ADR-008](decisions.md#adr-008-phone-app-v1-expo-secrets-in-securestore-a-pin-before-every-action)).
+Since Day 6 it is the owner's own design; an adapter translates the hub's JSON for its screens,
+and features the hub does not have yet show labelled demo data
+([ADR-010](decisions.md#adr-010-the-owners-new-app-ui-on-top-of-the-tested-hub-code)).
 
 **Tailscale network.** Every device joins a private WireGuard network tied to one account. The
 hub is reachable at a stable name like `http://legion:8000` from anywhere, but only by our own
