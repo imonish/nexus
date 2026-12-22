@@ -30,6 +30,7 @@ from hub.live import LiveFeed, Presence
 from hub.live import router as live_router
 from hub.protocol import DEVICE_HEADER
 from hub.security import secret_is_set
+from hub.speech import SpeechEngine, SpokenReplies
 from hub.store import Store
 
 logger = logging.getLogger("nexus.hub")
@@ -70,15 +71,20 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     brain = Brain(
         OllamaChat(settings.ollama_url, settings.brain_model, settings.brain_timeout_seconds)
     )
+    speech = SpeechEngine(settings)
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
         await asyncio.to_thread(store.create_tables)
         logger.info("Database ready: %s", store.engine.url.render_as_string(hide_password=True))
-        warm_up = asyncio.create_task(brain.model.preload()) if settings.brain_preload else None
+        warm_up = []
+        if settings.brain_preload:
+            warm_up.append(asyncio.create_task(brain.model.preload()))
+        if settings.speech_preload:
+            warm_up.append(asyncio.create_task(asyncio.to_thread(speech.preload)))
         yield
-        if warm_up:
-            warm_up.cancel()
+        for task in warm_up:
+            task.cancel()
         await brain.model.close()
         store.engine.dispose()
 
@@ -100,6 +106,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.commands = CommandBus(settings.command_timeout_seconds)
     app.state.pending = PendingActions(timedelta(seconds=settings.action_confirm_seconds))
     app.state.brain = brain
+    app.state.speech = speech
+    app.state.replies = SpokenReplies()
     app.include_router(api_router)
     app.include_router(actions_router)
     app.include_router(assistant_router)

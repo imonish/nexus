@@ -2,6 +2,7 @@ import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from 'expo-aud
 import * as Speech from 'expo-speech';
 import { create } from 'zustand';
 
+import { authHeaders } from '@/lib/hub/client';
 import { readPreference, writePreference } from '@/lib/preferences';
 import { getToken, useSession } from '@/lib/store/session';
 
@@ -55,9 +56,11 @@ export async function speakMessage(message: {
   if (message.audioUrl) {
     try {
       const token = await getToken();
+      const { deviceId } = useSession.getState();
       player = createAudioPlayer({
         uri: absoluteUrl(message.audioUrl),
-        headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+        // The hub gives a spoken answer only to the device that asked for it.
+        headers: token && deviceId ? authHeaders({ hubUrl: '', deviceId, token }) : undefined,
       });
       playerSubscription = player.addListener('playbackStatusUpdate', (status) => {
         if (status.didJustFinish) stopSpeaking();

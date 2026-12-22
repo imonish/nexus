@@ -107,6 +107,8 @@ export function getApiClient({ mode, hubUrl, deviceId, getToken }: ClientSetting
  */
 export type HubFeature = 'devices' | 'assistant' | 'basket' | 'life' | 'reports' | 'activity';
 
+const LIVE: ReadonlySet<HubFeature> = new Set(['devices', 'assistant']);
+
 export function isLiveFeature(mode: ApiMode, feature: HubFeature): boolean {
-  return mode === 'real' && feature === 'devices';
+  return mode === 'real' && LIVE.has(feature);
 }

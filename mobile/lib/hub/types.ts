@@ -105,6 +105,16 @@ export interface ActionResponse {
   expires_at: string | null;
 }
 
+// The assistant (Day 7 and 8): POST /assistant/message and /assistant/voice.
+export interface AssistantReply {
+  reply: string;
+  tool_calls: { tool: string; args: Record<string, unknown>; result_summary: string }[];
+  pending_action: ActionResponse | null;
+  transcript: string | null;
+  audio_url: string | null;
+  timings_ms: Record<string, number>;
+}
+
 // Messages on the live WebSocket /ws/live.
 export type LiveMessage =
   | { type: 'snapshot'; devices: DeviceSummary[] }

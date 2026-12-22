@@ -42,8 +42,11 @@ def errors(*codes: int) -> dict[int | str, dict[str, Any]]:
         404: "No such device, or no report yet",
         409: "That device is already paired",
         410: "The confirmation expired; ask again",
-        502: "The agent answered, but could not do it",
-        503: "The device is offline: its agent is not connected",
+        411: "The request does not say how big it is",
+        413: "The recording is too long",
+        422: "Nothing was understood",
+        502: "The agent (or the brain) could not do it",
+        503: "The device is offline, or voice does not work on this hub",
         504: "The agent did not answer in time",
     }
     return {code: {"model": ErrorResponse, "description": meaning[code]} for code in codes}

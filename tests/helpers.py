@@ -20,7 +20,8 @@ def hub_settings(folder: Path, secret: str = SECRET, **overrides: Any) -> Settin
         _env_file=None,
         pairing_secret=SecretStr(secret),
         database_url=f"sqlite:///{(folder / 'nexus.db').as_posix()}",
-        **{"brain_preload": False, **overrides},  # tests never touch the real Ollama
+        # Tests never load the real models.
+        **{"brain_preload": False, "speech_preload": False, **overrides},
     )
 
 

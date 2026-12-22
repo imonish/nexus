@@ -7,15 +7,15 @@ the hub only over Tailscale. On the Android phone it is also the **phone agent**
 Home / Assistant / Basket / Life / More, plus device detail, Find my phone, Reports and Activity.
 It was designed on demo data; under it sit our tested hub parts (ADR-010):
 
-| Feature | Data | Ticket |
-|---|---|---|
-| Devices (Home, device detail): battery, CPU, RAM, uptime, live | real hub | NX-501, NX-601 |
-| Task manager, Close app (PIN, then the hub's confirmation) | real hub | NX-502 |
-| Open app (the laptop's allowed apps) | real hub | NX-502 |
-| Find my phone: map (OpenStreetMap, no API key) and Ring | real hub | NX-602, NX-603 |
-| Background report every ~15 min with the app closed | real hub | NX-604 |
-| Lock, Shut down, Scenes | not in the hub yet: the app says so | later |
-| Assistant, Basket, Life, Reports, Activity | demo data, with a "Demo data · real on Day N" note | Days 7–14 |
+| Feature                                                        | Data                                               | Ticket         |
+| -------------------------------------------------------------- | -------------------------------------------------- | -------------- |
+| Devices (Home, device detail): battery, CPU, RAM, uptime, live | real hub                                           | NX-501, NX-601 |
+| Task manager, Close app (PIN, then the hub's confirmation)     | real hub                                           | NX-502         |
+| Open app (the laptop's allowed apps)                           | real hub                                           | NX-502         |
+| Find my phone: map (OpenStreetMap, no API key) and Ring        | real hub                                           | NX-602, NX-603 |
+| Background report every ~15 min with the app closed            | real hub                                           | NX-604         |
+| Lock, Shut down, Scenes                                        | not in the hub yet: the app says so                | later          |
+| Assistant, Basket, Life, Reports, Activity                     | demo data, with a "Demo data · real on Day N" note | Days 7–14      |
 
 **Pairing.** Hub address (e.g. `http://100.97.141.3:8000`), device id and token from
 `scripts\pair_device.py phone --kind phone` on the Legion. The app checks them with `GET /me`
@@ -126,10 +126,10 @@ Needs Tailscale on (Legion and phone), and the hub and the agent running (`run_h
 Written for app v1 in Expo Go; steps 1, 3, 4, 5 and 7 are the same for our own build.
 Do these by hand; they need your phone and your accounts.
 
-1. **Tailscale on the phone:** install *Tailscale* from the Play Store, sign in with the
+1. **Tailscale on the phone:** install _Tailscale_ from the Play Store, sign in with the
    **same account** as the Legion, and switch it on. On the Legion, `tailscale status` must list
    the phone. (Laptop setup: [docs/setup-tailscale.md](../docs/setup-tailscale.md).)
-2. **Expo Go:** install *Expo Go* from the Play Store.
+2. **Expo Go:** install _Expo Go_ from the Play Store.
 3. **Firewall on the Legion:** the "Nexus Hub (Tailscale only)" rule for port 8000 from
    `docs/setup-tailscale.md` (once).
 4. **Pair the app** on the Legion; it prints a token once, so keep the window open:
@@ -165,7 +165,8 @@ If it says **"Cannot reach the hub"**: is Tailscale on (on both)? Is the hub run
 
 ## NX-505: the 30-second demo clip (owner)
 
-Record the phone screen (Android: quick settings → *Screen record*) while you:
+Record the phone screen (Android: quick settings → _Screen record_) while you:
+
 1. open Nexus: the device cards are live (CPU moving);
 2. open the Legion's task manager, sort by memory, search `notepad`;
 3. tap **Close**, type the PIN, show "Closed notepad.exe" and Notepad gone on the laptop.
@@ -175,6 +176,6 @@ and link to it (for example in a GitHub release) from `docs/progress.md`.
 
 ## Forget the hub
 
-*Devices → Forget this hub* deletes the saved token and PIN from the phone. To make a token
+_Devices → Forget this hub_ deletes the saved token and PIN from the phone. To make a token
 useless on the hub side too, unpair the device there (`DELETE /devices/phone` with the
 owner key).

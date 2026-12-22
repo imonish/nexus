@@ -8,6 +8,7 @@ import type {
   ActionResult,
   ActionType,
   AppInfo,
+  AssistantReply,
   Device,
   Location,
   ProcessInfo,
@@ -17,6 +18,7 @@ import { isPhoneReport, laptopReport } from './logic';
 import type {
   ActionRequest as HubActionRequest,
   ActionResponse,
+  AssistantReply as HubAssistantReply,
   DeviceSummary,
   ProcessInfo as HubProcessInfo,
 } from './types';
@@ -170,5 +172,16 @@ export function toActionResult(response: ActionResponse): ActionResult {
       status === 'needs_confirmation'
         ? `${response.summary}?`
         : response.message || response.summary,
+  };
+}
+
+/** The brain's answer -> a chat message. The hub writes null for "none"; the chat leaves it out. */
+export function toAssistantReply(answer: HubAssistantReply): AssistantReply {
+  return {
+    reply: answer.reply,
+    tool_calls: answer.tool_calls,
+    transcript: answer.transcript ?? undefined,
+    audio_url: answer.audio_url ?? undefined,
+    pending_action: answer.pending_action ? toActionResult(answer.pending_action) : undefined,
   };
 }

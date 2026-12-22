@@ -4,6 +4,7 @@
 import type {
   ActionRequest,
   ActionResponse,
+  AssistantReply,
   Connection,
   DeviceSummary,
   Me,
@@ -13,6 +14,7 @@ import type {
 
 export const DEVICE_HEADER = 'X-Nexus-Device';
 const TIMEOUT_MS = 15_000; // the hub waits up to 10 s for an agent
+const ASSISTANT_TIMEOUT_MS = 75_000; // the first question may wait while the hub loads its models
 
 /** An error the hub answered with ({"detail": "..."}), or a network problem (status 0). */
 export class HubError extends Error {
@@ -40,24 +42,36 @@ const callFetch: typeof fetch = (input, init) => fetch(input, init);
 
 export type ProcessSort = 'cpu' | 'memory' | 'name';
 
+/** A recording: its bytes, and what kind of sound file it is, e.g. "audio/m4a". */
+export type Recording = { bytes: Uint8Array<ArrayBuffer>; type: string };
+
+type RequestOptions = { auth?: boolean; timeoutMs?: number };
+
 export class HubClient {
   constructor(
     readonly connection: Connection,
     private readonly fetcher: typeof fetch = callFetch,
   ) {}
 
-  private async request<T>(method: string, path: string, body?: unknown, auth = true): Promise<T> {
+  /** Sends `body` as JSON, or a Recording as the sound file itself. */
+  private async request<T>(
+    method: string,
+    path: string,
+    body?: object | Recording,
+    { auth = true, timeoutMs = TIMEOUT_MS }: RequestOptions = {},
+  ): Promise<T> {
+    const recording = body && 'bytes' in body ? (body as Recording) : null;
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
     let response: Response;
     try {
       response = await this.fetcher(this.connection.hubUrl + path, {
         method,
         headers: {
           ...(auth ? authHeaders(this.connection) : {}),
-          ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
+          ...(body ? { 'Content-Type': recording?.type ?? 'application/json' } : {}),
         },
-        body: body === undefined ? undefined : JSON.stringify(body),
+        body: recording ? recording.bytes : body && JSON.stringify(body),
         signal: controller.signal,
       });
     } catch {
@@ -87,7 +101,7 @@ export class HubClient {
 
   /** Is the hub up? Needs no token. */
   health(): Promise<{ status: string; service: string; version: string }> {
-    return this.request('GET', '/health', undefined, false);
+    return this.request('GET', '/health', undefined, { auth: false });
   }
 
   /** Who the hub thinks this app is: a "phone" also reports itself (Day 6). */
@@ -114,6 +128,21 @@ export class HubClient {
   /** open_app and ring_phone run at once; kill_process answers needs_confirmation (HTTP 202). */
   requestAction(deviceId: string, action: ActionRequest): Promise<ActionResponse> {
     return this.request('POST', `/devices/${encodeURIComponent(deviceId)}/actions`, action);
+  }
+
+  /** Ask the brain something in words. */
+  ask(text: string): Promise<AssistantReply> {
+    return this.request(
+      'POST',
+      '/assistant/message',
+      { text },
+      { timeoutMs: ASSISTANT_TIMEOUT_MS },
+    );
+  }
+
+  /** Ask with a recording. The answer has the transcript and a spoken reply. */
+  askAloud(recording: Recording): Promise<AssistantReply> {
+    return this.request('POST', '/assistant/voice', recording, { timeoutMs: ASSISTANT_TIMEOUT_MS });
   }
 
   confirm(actionId: string): Promise<ActionResponse> {

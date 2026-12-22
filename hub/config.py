@@ -46,6 +46,8 @@ class Settings(BaseSettings):
     whisper_device: Literal["cpu", "cuda"] = "cpu"
     whisper_compute_type: str = "int8"
     piper_voice: Path = DEFAULT_PIPER_VOICE
+    # Load both speech models when the hub starts, so the first voice question is not slow.
+    speech_preload: bool = True
     # SecretStr hides the value in logs and error messages.
     pairing_secret: SecretStr = SecretStr("change-me")
     database_url: str = "sqlite:///./data/nexus.db"
