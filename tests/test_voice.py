@@ -7,7 +7,7 @@ from fastapi.testclient import TestClient
 from hub.assistant import MAX_UPLOAD_BYTES
 from hub.brain.ollama import ModelAnswer
 from hub.speech import SpeechError, SpokenReplies, UnreadableAudio, spoken
-from hub.speech.replies import KEEP_COUNT, KEEP_SECONDS
+from hub.speech.replies import KEEP_COUNT, KEEP_SECONDS, MAX_SPOKEN
 from tests.helpers import OWNER, pair
 from tests.test_assistant import script
 
@@ -119,3 +119,7 @@ def test_spoken_answers_are_forgotten() -> None:
 
 def test_what_is_read_aloud() -> None:
     assert spoken("Close Notepad.exe (PID 7) on legion?") == "Close Notepad on legion?"
+    long_answer = "Your laptop is busy. " + "Another app is running. " * 40
+    assert spoken(long_answer).startswith("Your laptop is busy. Another app")
+    assert len(spoken(long_answer)) <= MAX_SPOKEN
+    assert len(spoken("x" * 2000)) == MAX_SPOKEN  # no sentence end to stop at

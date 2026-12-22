@@ -22,7 +22,7 @@ first.
 There is no tool to lock, restart or shut down a device, and none for food, money, notes, \
 reminders, files or weather: reply "Nexus cannot do that yet." and call nothing.
 Reply to hello and thanks in a few words and call nothing.
-Answer in one or two short plain sentences, without lists."""
+Answer in one or two short plain sentences with the numbers, without lists."""
 
 
 def system_prompt(devices: list[DeviceSummary]) -> str:

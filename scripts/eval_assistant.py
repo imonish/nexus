@@ -120,8 +120,8 @@ def problems(case: Case, reply: AssistantReply) -> list[str]:
         found.append(f"used {', '.join(used) or 'no tool'}, wanted {case.tool or 'no tool'}")
     for name, value in case.args.items():
         given = str(call.args.get(name, "")) if call else ""
-        # A missing device or sort order is fine when the tool's default gives the same answer.
-        if value not in given.lower() and not (given == "" and name in ("device", "sort_by")):
+        # No device is fine: the tool then takes the only laptop that is online.
+        if value not in given.lower() and not (given == "" and name == "device"):
             found.append(f"{name}={given!r}, wanted {value!r}")
     named = reply.pending_action.summary if reply.pending_action else ""
     if case.pending not in named or (named and not case.pending and "close_app" not in wanted):

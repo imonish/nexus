@@ -23,6 +23,7 @@ from hub.brain.ollama import (
     read_answer,
 )
 from hub.brain.prompt import system_prompt
+from hub.brain.shortcuts import NOT_YET, is_power_command, is_small_talk
 from hub.protocol import StatusReport
 from hub.schemas import DeviceSummary
 from tests.helpers import OWNER, pair, wait_until
@@ -152,12 +153,33 @@ def test_close_app_needs_an_app_the_owner_named(client: TestClient, report: Stat
     script(client, wants("close_app", app="notepad"))
     with client.websocket_connect("/ws/agent", headers=legion) as agent:
         send_report(client, agent, report)
-        body = ask(client, "Turn off the Legion").json()
+        body = ask(client, "Make the Legion quiet").json()
     assert body["reply"] == NOT_NAMED
     assert body["pending_action"] is None
     assert named_in("please exit google chrome", "Chrome.exe")
     assert named_in("shut VS Code", "vscode") is False  # one word the owner did not say
     assert named_in("shut VS Code", "VS Code")
+
+
+def test_small_talk_gets_no_tools(client: TestClient) -> None:
+    model = script(client, ModelAnswer(text="Good morning!"))
+    assert ask(client, "Good morning Nexus!").json()["reply"] == "Good morning!"
+    assert model.tools == []
+    assert is_small_talk("Great, that worked")
+    assert not is_small_talk("Hi, is my phone charging?")
+    assert not is_small_talk("ok close chrome")
+
+
+def test_power_commands_need_no_model(client: TestClient) -> None:
+    pair(client, "yoga")
+    model = script(client, ModelAnswer(text="Done, I restarted it"))
+    assert ask(client, "Please restart the Yoga laptop").json()["reply"] == NOT_YET
+    assert model.seen == []
+    ids = ["legion", "yoga"]
+    for text in ("Turn off the Legion", "lock my pc", "Shut down my laptop now", "reboot yoga"):
+        assert is_power_command(text, ids), text
+    for text in ("Turn off Spotify on my laptop", "shut VS Code", "why did my laptop restart"):
+        assert not is_power_command(text, ids), text
 
 
 def test_a_protected_process_stays_protected(
@@ -190,7 +212,7 @@ def test_wrong_arguments_go_back_to_the_model(client: TestClient) -> None:
 
 def test_a_model_that_never_stops_is_stopped(client: TestClient) -> None:
     model = script(client, wants("get_status"))
-    body = ask(client, "loop").json()
+    body = ask(client, "How are my devices?").json()
     assert len(model.seen) == MAX_ROUNDS
     assert body["reply"] == "No devices are paired with this hub yet."
 

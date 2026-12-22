@@ -14,7 +14,7 @@ Tools answer in short plain English, not JSON: a 3B model repeats a sentence cor
 more often than it reads numbers out of nested JSON, and it costs fewer tokens.
 """
 
-from typing import Annotated, Literal, Protocol
+from typing import Annotated, Protocol
 
 from mcp.server import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
@@ -111,21 +111,18 @@ def build_device_server(backend: DeviceBackend) -> MCPServer:
     @server.tool()
     async def list_processes(
         device: Device = "",
-        sort_by: Annotated[
-            Literal["cpu", "memory"], Field(description="What to rank by, highest first")
-        ] = "cpu",
         app: Annotated[
             str, Field(description="Only this app, to check if it is running. Usually empty.")
         ] = "",
     ) -> str:
-        """List the apps running on a laptop that use the most CPU or memory (RAM), or check
-        whether one app is running."""
+        """List the apps running on a laptop: which use the most CPU and which the most memory
+        (RAM). Or check whether one app is running."""
         laptop = await pick(device, "laptop")
         try:
             processes = await backend.processes(laptop.device_id)
         except DeviceError as exc:
             raise ToolError(str(exc)) from None
-        return describe_processes(laptop.device_id, processes, sort_by, app)
+        return describe_processes(laptop, processes, app)
 
     @server.tool()
     async def open_app(app: App, device: Device = "") -> str:

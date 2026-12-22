@@ -108,12 +108,13 @@ def test_unknown_device_names_the_real_ones(hub: FakeHub) -> None:
     assert "Known devices: legion, phone" in text
 
 
-def test_processes_are_grouped_per_app_and_sorted(hub: FakeHub) -> None:
-    ok, by_cpu = call(hub, "list_processes")
+def test_processes_are_grouped_per_app_in_both_orders(hub: FakeHub) -> None:
+    ok, text = call(hub, "list_processes", device="my laptop")
     assert ok
-    assert "1. chrome.exe: 5.0% CPU, 1200 MB memory" in by_cpu
-    _, by_memory = call(hub, "list_processes", device="my laptop", sort_by="memory")
-    assert by_memory.startswith("Code.exe uses the most memory on legion.")
+    cpu, memory, total = text.splitlines()
+    assert cpu.startswith("Most CPU on legion: chrome.exe 5.0%, Code.exe 2.0%")
+    assert memory.startswith("Most memory on legion: Code.exe 2000 MB, chrome.exe 1200 MB")
+    assert total == "In total legion uses 12% of its CPU and 50% of its memory."
     assert call(hub, "list_processes", app="VS Code")[1].startswith("Yes, Code.exe is running")
     assert call(hub, "list_processes", app="spotify")[1] == "No, spotify is not running on legion."
 

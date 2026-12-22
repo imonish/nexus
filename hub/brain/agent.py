@@ -22,6 +22,7 @@ from hub.auth import Caller
 from hub.brain.devices import HubDevices
 from hub.brain.ollama import BrainUnavailable, ChatModel, Message, ToolRequest
 from hub.brain.prompt import system_prompt
+from hub.brain.shortcuts import NOT_YET, is_power_command, is_small_talk
 from hub.schemas import ActionResponse, AssistantReply, ToolCallEntry
 from mcp_servers.device import DeviceBackend, build_device_server
 
@@ -31,10 +32,7 @@ MAX_ROUNDS = 4
 MAX_CALLS_PER_ROUND = 4
 SUMMARY_LENGTH = 200
 ACTION_TOOLS = frozenset({"open_app", "close_app"})
-NOT_NAMED = (
-    "Say which app to close, for example: close Notepad. "
-    "Nexus cannot lock, restart or shut down a device yet."
-)
+NOT_NAMED = f"Say which app to close, for example: close Notepad. {NOT_YET}"
 GIVE_UP = "Sorry, I could not work that out. Please try saying it another way."
 
 
@@ -131,6 +129,11 @@ class Brain:
 
     async def answer(self, hub: ActingBackend, text: str) -> AssistantReply:
         """The same, over any backend: scripts/eval_assistant.py uses made-up devices."""
+        if is_small_talk(text):
+            answer = await self.model.chat([{"role": "user", "content": text}], [])
+            return AssistantReply(reply=answer.text or "Hello!")
+        if is_power_command(text, [d.device_id for d in await hub.devices()]):
+            return AssistantReply(reply=NOT_YET)
         failure: BrainUnavailable | None = None
         async with Client(build_device_server(hub)) as client:
             try:

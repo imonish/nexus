@@ -7,6 +7,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 KEEP_SECONDS = 600  # long enough to press "Listen" again
+MAX_SPOKEN = 220  # characters, about 14 seconds
 KEEP_COUNT = 20  # one answer is about 200 KB
 
 
@@ -42,8 +43,18 @@ class SpokenReplies:
 
 
 def spoken(text: str) -> str:
-    """Take out what is good on a screen but bad in the ear: "chrome.exe (PID 24728)"."""
+    """Take out what is good on a screen but bad in the ear: "chrome.exe (PID 24728)", and
+    long answers: read aloud, a list of apps took 23 seconds. The screen shows all of it."""
     text = re.sub(r"\s*\(PID \d+\)", "", text)
     text = re.sub(r"\.exe\b", "", text, flags=re.IGNORECASE)
     text = re.sub(r"[*_`#]", "", text)
-    return " ".join(text.split())
+    text = " ".join(text.split())
+    if len(text) <= MAX_SPOKEN:
+        return text
+    sentences = re.split(r"(?<=[.!?:])\s", text)
+    kept = sentences[0][:MAX_SPOKEN]
+    for sentence in sentences[1:]:
+        if len(kept) + len(sentence) >= MAX_SPOKEN:
+            break
+        kept += f" {sentence}"
+    return kept

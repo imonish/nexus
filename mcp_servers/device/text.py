@@ -8,7 +8,7 @@ from datetime import UTC, datetime
 from hub.protocol import PhoneReport, ProcessInfo, StatusReport
 from hub.schemas import DeviceSummary
 
-TOP_APPS = 8
+TOP_APPS = 5
 # What people say -> the process name on Windows, without ".exe".
 ALIASES = {
     "google chrome": "chrome",
@@ -102,32 +102,42 @@ def find_app(wanted: str, groups: dict[str, AppGroup]) -> AppGroup | list[str]:
     return [groups[key].name for key in sorted(close)[:5]]
 
 
-def describe_processes(device_id: str, processes: list[ProcessInfo], sort_by: str, app: str) -> str:
+def describe_processes(laptop: DeviceSummary, processes: list[ProcessInfo], app: str) -> str:
+    """Both rankings, always. When the model had to choose one, it sometimes asked for CPU and
+    then answered a question about memory with it."""
+    name = laptop.device_id
     groups = group_by_app(processes)
     if app.strip():
         found = find_app(app, groups)
         if isinstance(found, list):
             if found:
-                return f"Running on {device_id} and matching '{app}': {', '.join(found)}."
-            return f"No, {app} is not running on {device_id}."
-        return f"Yes, {found.name} is running on {device_id}: {usage(found)}."
+                return f"Running on {name} and matching '{app}': {', '.join(found)}."
+            return f"No, {app} is not running on {name}."
+        return f"Yes, {found.name} is running on {name}: {usage(found)}."
+    if not groups:
+        return f"No apps are running on {name}."
+    by_cpu = sorted(groups.values(), key=lambda g: g.cpu_percent, reverse=True)[:TOP_APPS]
+    by_memory = sorted(groups.values(), key=lambda g: g.memory_mb, reverse=True)[:TOP_APPS]
+    lines = [
+        f"Most CPU on {name}: {', '.join(f'{g.name} {g.cpu_percent:.1f}%' for g in by_cpu)}.",
+        f"Most memory on {name}: {', '.join(f'{g.name} {megabytes(g)}' for g in by_memory)}.",
+    ]
+    if isinstance(laptop.status, StatusReport):
+        system = laptop.status.system
+        lines.append(
+            f"In total {name} uses {system.cpu_percent:.0f}% of its CPU "
+            f"and {system.ram_percent:.0f}% of its memory."
+        )
+    return "\n".join(lines)
 
-    def rank(group: AppGroup) -> float:
-        return group.memory_mb if sort_by == "memory" else group.cpu_percent
 
-    top = sorted(groups.values(), key=rank, reverse=True)[:TOP_APPS]
-    if not top:
-        return f"No apps are running on {device_id}."
-    what = "memory" if sort_by == "memory" else "CPU"
-    lines = [f"{place}. {group.name}: {usage(group)}" for place, group in enumerate(top, 1)]
-    # The answer comes first in words: a small model compares numbers badly.
-    head = f"{top[0].name} uses the most {what} on {device_id}. All, highest first:"
-    return "\n".join([head, *lines])
+def megabytes(group: AppGroup) -> str:
+    # Always MB: with mixed units the 3B model took 900 MB for more than 2.6 GB.
+    return f"{group.memory_mb:.0f} MB"
 
 
 def usage(group: AppGroup) -> str:
-    # Always MB: with mixed units the 3B model took 900 MB for more than 2.6 GB.
-    return f"{group.cpu_percent:.1f}% CPU, {group.memory_mb:.0f} MB memory"
+    return f"{group.cpu_percent:.1f}% CPU, {megabytes(group)} memory"
 
 
 def describe_device(device: DeviceSummary, now: datetime | None = None) -> str:
