@@ -77,7 +77,7 @@ class PretendHub:
                 uptime_seconds=5 * 3600 + 600,
                 battery=BatteryStatus(percent=64, plugged_in=False),
             ),
-            process_count=5,
+            process_count=8,
             top_processes=[],
             apps=["calculator", "notepad"],
         )
@@ -96,6 +96,10 @@ class PretendHub:
             app(200, "Code.exe", 2.0, 900),
             app(300, "Spotify.exe", 0.5, 350),
             app(400, "blender.exe", 61.0, 1800),
+            app(500, "ms-teams.exe", 0.2, 420),
+            # Quiet ones: running, but in neither list of the five busiest.
+            app(600, "Notepad.exe", 0.0, 60),
+            app(700, "OUTLOOK.EXE", 0.0, 180),
         ]
 
     async def act(self, device_id: str, request: ActionRequest) -> ActionResponse:

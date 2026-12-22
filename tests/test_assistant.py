@@ -15,7 +15,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from hub.brain.agent import MAX_ROUNDS, NOT_NAMED
-from hub.brain.checks import hides_numbers, meant_device, named_in
+from hub.brain.checks import asked_app, hides_numbers, meant_device, named_in
 from hub.brain.ollama import (
     BrainUnavailable,
     ModelAnswer,
@@ -233,6 +233,40 @@ def test_small_talk_gets_no_tools(client: TestClient) -> None:
     assert is_small_talk("Great, that worked")
     assert not is_small_talk("Hi, is my phone charging?")
     assert not is_small_talk("ok close chrome")
+
+
+def test_a_quiet_app_is_not_reported_as_closed(
+    client: TestClient, report: StatusReport, background: Callable[..., Future]
+) -> None:
+    """The model asked for all apps, so it would only have seen the five busiest."""
+    legion = pair(client, "legion")
+    model = script(client, wants("list_processes"), ModelAnswer(text="Yes, it is."))
+    busy = [
+        {"pid": n, "name": f"busy{n}.exe", "cpu_percent": 9, "memory_mb": 900} for n in range(1, 7)
+    ]
+    quiet = {"pid": 9, "name": "Notepad.exe", "cpu_percent": 0, "memory_mb": 50}
+    with client.websocket_connect("/ws/agent", headers=legion) as agent:
+        send_report(client, agent, report)
+        waiting = background(ask, client, "Is Notepad running on my laptop?")
+        answer_agent(agent, processes=[*busy, quiet])
+        waiting.result(5)
+    assert model.seen[1][-1]["content"].startswith("Yes, Notepad.exe is running on legion")
+
+
+def test_finds_the_app_in_a_question() -> None:
+    questions = {
+        "Is Notepad still open?": "Notepad",
+        "is vs code running": "vs code",
+        "Did I leave the Chrome browser running?": "Chrome",
+        "Do I have Word open on the Legion?": "Word",
+        "Is anything heavy running on my laptop?": "",
+        "Is my laptop running out of memory?": "",
+        "Is the Legion running hot?": "",
+        "Is there a game running?": "",
+        "Which apps are open?": "",
+    }
+    for question, app in questions.items():
+        assert asked_app(question, ["legion", "yoga"]) == app, question
 
 
 def test_a_how_question_gets_the_numbers_not_an_opinion(

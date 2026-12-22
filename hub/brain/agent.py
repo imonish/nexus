@@ -21,7 +21,7 @@ from mcp import Client, Tool
 from starlette.datastructures import State
 
 from hub.auth import Caller
-from hub.brain.checks import hides_numbers, meant_device, named_in
+from hub.brain.checks import asked_app, hides_numbers, meant_device, named_in
 from hub.brain.devices import HubDevices
 from hub.brain.music import HubMusic
 from hub.brain.ollama import BrainUnavailable, ChatModel, Message, ToolRequest
@@ -92,11 +92,15 @@ class ToolOutcome:
 Toolbox = dict[str, Client]  # which MCP server has the tool
 
 
-async def call_tool(toolbox: Toolbox, request: ToolRequest, question: str) -> ToolOutcome:
+async def call_tool(
+    toolbox: Toolbox, request: ToolRequest, question: str, devices: list[str]
+) -> ToolOutcome:
     # A model writes null for "not given"; the tools' defaults expect it to be missing.
     request.arguments = {k: v for k, v in request.arguments.items() if v is not None}
     if isinstance(device := request.arguments.get("device"), str):
         request.arguments["device"] = meant_device(question, device)
+    if request.name == "list_processes" and not request.arguments.get("app"):
+        request.arguments["app"] = asked_app(question, devices)
     if request.name == "close_app" and not named_in(question, str(request.arguments.get("app"))):
         logger.info("Refused close_app for an app the question does not name")
         return ToolOutcome(request, False, NOT_NAMED)
@@ -166,7 +170,9 @@ class Brain:
                     continue
                 tools.append(tool_schema(tool))
                 toolbox[tool.name] = client
-        rules = system_prompt(await hub.devices(), scenes, music=len(clients) > 1)
+        devices = await hub.devices()
+        names = [device.device_id for device in devices]
+        rules = system_prompt(devices, scenes, music=len(clients) > 1)
         messages: list[Message] = [
             {"role": "system", "content": rules},
             {"role": "user", "content": text},
@@ -189,7 +195,7 @@ class Brain:
             for request in answer.tools[:MAX_CALLS_PER_ROUND]:
                 if request.name == "close_app" and self._waiting(hub):
                     break  # one confirmation at a time: the app shows one card per answer
-                outcome = await call_tool(toolbox, request, text)
+                outcome = await call_tool(toolbox, request, text, names)
                 outcomes.append(outcome)
                 calls.append(outcome.entry())
             if any(o.request.name in FINAL_TOOLS and not o.retry for o in outcomes):

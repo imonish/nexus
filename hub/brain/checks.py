@@ -5,11 +5,24 @@ only compare texts, so they work the same for every app and device.
 """
 
 import re
+from collections.abc import Iterable
 
 LAPTOP = re.compile(r"\b(?:laptop|computer|pc|notebook)\b", re.IGNORECASE)
 PHONE = re.compile(r"\b(?:phone|mobile)\b", re.IGNORECASE)
 HOW = re.compile(r"\bhow\b", re.IGNORECASE)
 DIGIT = re.compile(r"\d")
+# "Is Notepad still open", "Did I leave Word running", "Do I have the Chrome browser open".
+IS_RUNNING = re.compile(
+    r"\b(?:is|leave|left|have|got) (?:the |my |an? )?(?P<app>[\w.+-]+(?: [\w.+-]+){0,2}?)"
+    r"(?: app| browser| program| window)?(?: (?:still|already|currently|now|also))*"
+    r" (?:running|open|opened)\b",
+    re.IGNORECASE,
+)
+NOT_AN_APP = re.compile(
+    r"\b(?:any\w*|some\w*|every\w*|nothing|all|it|that|this|there|battery|storage|disk|memory|"
+    r"fan|devices?|apps?|programs?|process(?:es)?)\b",
+    re.IGNORECASE,
+)
 
 
 def named_in(question: str, name: str) -> bool:
@@ -38,3 +51,14 @@ def hides_numbers(question: str, facts: str, answer: str) -> bool:
     said "running smoothly, no issues detected", which it made up. Then the tool's own
     sentence is the better answer."""
     return bool(HOW.search(question) and DIGIT.search(facts) and not DIGIT.search(answer))
+
+
+def asked_app(question: str, devices: Iterable[str]) -> str:
+    """The app in "Is Notepad running on my laptop?", or "". The model often leaves it out, gets
+    only the five busiest apps back, and then says a quiet Notepad is not running."""
+    match = IS_RUNNING.search(question)
+    if match is None:
+        return ""
+    app = match["app"]
+    other = NOT_AN_APP.search(app) or LAPTOP.search(app) or PHONE.search(app)
+    return "" if other or any(named_in(app, device) for device in devices) else app
