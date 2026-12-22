@@ -502,7 +502,8 @@ app needs the PIN; Open app and Ring do not (the owner's design; he may still ch
 
 **Day 6 wrap-up (2026-12-22):** tested in a browser on the real hub. Fixed: the confirm sheet did
 not name what it would close; every phone was called "This phone"; 8 ESLint errors. 159 pytest +
-33 jest, everything clean. The test on the real phone is still open.
+44 jest, everything clean. Tested on the real phone too, where the task manager had frozen the
+whole phone (315 blurred rows): it now draws 30 rows without blur. Merged into `main`.
 
 ## 12. Where things stand now (2026-12-22, end of Day 6)
 
@@ -551,8 +552,7 @@ not name what it would close; every phone was called "This phone"; 8 ESLint erro
 If Windows ever shows a "blocked some features of Python" pop-up, its Cancel button makes Block
 rules that beat the Allow rule: list the Python rules, read them, remove only the pop-up ones.
 
-**Next: build a new APK, test it on the phone (checklist in `mobile/README.md`), merge
-`feat/new-ui` into `main`, then Day 7: MCP and the brain** (the
+**Next: Day 7: MCP and the brain** (the
 small LLM calls tools on the hub). Planned
 later: pairing through a one-time code shown in the phone app; token expiry or last-used checks;
 a log filter that hides tokens (Day 9 security pass); biometrics for the app; sending the process
@@ -576,7 +576,7 @@ scripts/  run_hub.ps1 (-BindHost, -Port, -Reload), run_agent.ps1, install_agent_
 docs/     architecture.md, decisions.md (ADR-001 to 010), models.md, progress.md,
           setup-tailscale.md, project-context.md (this file)
 tests/    conftest.py, helpers.py + 19 test files (159 tests)
-mobile/   Expo app: app/ (screens), components/, lib/ (api, hub, agent, store, security), __tests__/ (33 jest tests)
+mobile/   Expo app: app/ (screens), components/, lib/ (api, hub, agent, store, security), __tests__/ (44 jest tests)
 data/, models/, mcp_servers/   README only so far
 ```
 
@@ -655,8 +655,8 @@ cd mobile; npm test; npm run typecheck; npx expo start              # phone app 
 - `tests/test_live.py::test_the_app_gets_a_snapshot_then_every_update_as_it_happens` failed once
   in 75 runs (`CancelledError` in `websocket_connect`): TestClient timing, not hub logic.
 - The ring sound uses the media volume; at zero only the vibration works.
-- The map was white in the first release app. The new UI has a likely fix that is not checked on
-  the phone yet; it works in a browser. OpenStreetMap's embed page needs WebGL.
+- The map was white in the first release app; it draws in the new UI (checked on the phone).
+  OpenStreetMap's embed page needs WebGL.
 - Background reports have no location (by design: no "all the time" location permission).
 - Gradle's SDK downloader hangs on this network; download SDK zips by hand (mobile/README.md).
 

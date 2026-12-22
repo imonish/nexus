@@ -48,7 +48,7 @@ __tests__/                 jest tests (adapter, hub client, logic, phone, backgr
 ```powershell
 cd mobile
 npm install          # once
-npm test             # 33 jest tests
+npm test             # 44 jest tests
 npm run typecheck    # TypeScript check
 npm run lint         # ESLint + Prettier
 ```

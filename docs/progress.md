@@ -468,9 +468,36 @@ More). It is now `mobile/`, with our tested hub parts underneath (ADR-010):
 
 ### Still open
 
-- **On the real phone** (it was offline on Tailscale): a new APK with these fixes, then laptops on
-  Home, the map (still white?), Ring, and closing an app with the PIN.
-- Then merge `feat/new-ui` into `main`.
+- **On the real phone:** only the owner can type the PIN, so closing an app is tested there up to
+  the confirm sheet (the PIN step passed in the browser).
+- Cosmetic: the map's rounded corner cuts off part of the "+" button; the PID is cut off in the
+  task manager's rows.
 - **Owner's choice:** should Open app and Ring ask for the PIN again? The new design skips it
   (ADR-010).
 - Still by hand: GitHub (NX-101), Tailscale on the Yoga (NX-104), agent on the Yoga (NX-405).
+
+## Day 6 on the real phone (2026-12-22, OnePlus 11R)
+
+### Found and fixed
+
+- **The task manager froze the whole phone** (NX-502). It drew all ~315 processes at once, each
+  with a live-blurred Close button, inside one very tall blurred card. The phone stopped answering
+  and needed a restart. Android saved no crash report, so the cause is our reading of the code and
+  the fix, not a trace. Now: the first 30 rows, no live blur in the list, and search still covers
+  every process. Measured while scrolling for 30 s: 2,272 frames, 1% slow, about 170 MB.
+- **A phone without a location could not be rung** (NX-603): Ring sat inside the map view. It now
+  always shows.
+- **Demo activity had no label** on More, so "Closed Spotify" looked real. Labelled, and a test
+  now fails if a screen shows demo data without the label.
+
+### Verified on the phone
+
+- Pairing survives updates; Home is live; the map draws (it was white in the first build).
+- Ring plays and **Stop ringing** stops it (one of two taps did not register; not explained).
+- Open app starts Notepad on the Legion; Close asks "Close Notepad.exe (PID 12532) on legion?".
+- App tests: 44 pass.
+
+### Lesson
+
+A long list must draw only what is near the screen, and a live blur costs GPU time on every frame.
+The browser on the laptop hid both, so heavy screens are now tried on the real phone first.
