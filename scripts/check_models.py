@@ -41,7 +41,6 @@ from scripts.model_checks import (  # noqa: E402
 )
 
 TIMEOUT_SECONDS = 300.0  # a cold load of the vision model can take a while
-BACKUP_BRAIN = "qwen3:4b"
 BACKUP_VISION = "moondream"
 
 
@@ -81,9 +80,6 @@ def build_checks(s: Settings) -> list[Check]:
             device="CPU",
             optional=True,
         ),
-        # qwen3:4b reasons before every answer. With think=False that reasoning lands in
-        # the reply; think=True makes Ollama return it separately, so the reply is clean.
-        Check("backup-brain", BACKUP_BRAIN, text_check(BACKUP_BRAIN, think=True), optional=True),
         Check(
             "backup-vision",
             BACKUP_VISION,

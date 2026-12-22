@@ -25,7 +25,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from hub.config import Settings, get_settings  # noqa: E402
 
-BACKUP_OLLAMA_MODELS = ["qwen3:4b", "moondream"]
+BACKUP_OLLAMA_MODELS = ["moondream"]
 WAKE_WORDS = ["hey_jarvis"]  # pre-trained stand-in until a "Hey Nexus" model is trained
 
 Step = tuple[str, Callable[[], str], bool]  # (name, action returning a short note, optional)

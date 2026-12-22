@@ -594,7 +594,7 @@ Cloud"; a quiet Notepad reported as closed; "on battery" with the charger in); e
 - **Tailscale:** installed on the Legion (Tailscale name `nova`, 100.97.141.3) and the phone
   (`oneplus-11`, 100.126.219.50), same account. Firewall rule "Nexus Hub (Tailscale only)"
   allows TCP 8000 and 8081 from 100.64.0.0/10 on the Tailscale adapter. The Yoga is not on it yet.
-- Nothing runs at startup yet (start the hub and the agent by hand). Ollama 0.40.25 and its 5 models are
+- Nothing runs at startup yet (start the hub and the agent by hand). Ollama 0.40.25 and its 4 models are
   installed on the Legion; only `qwen2.5:3b` is loaded.
 - `.env` on the Legion has `AGENT_APPS` with vscode, chrome and spotify too, for the "I'm home" scene.
 
@@ -623,7 +623,8 @@ Cloud"; a quiet Notepad reported as closed; "on battery" with the charger in); e
    `WAKE_TOKEN`, run `python -m agents.wake`, and say "Hey Jarvis".
 9. **Security (docs/security.md):** disable the two `python.exe` firewall rules; decide about moving the project
    out of OneDrive.
-10. **Models:** `qwen3:4b` is too slow to be useful and can be deleted (2.5 GB); `granite4.2:3b` is worth a try.
+10. **Models:** `qwen3:4b` was too slow and was deleted on 2026-12-22 (sections 6 and 7 describe the time
+    before); `granite4.2:3b` is worth a try.
 
 If Windows ever shows a "blocked some features of Python" pop-up, its Cancel button makes Block
 rules that beat the Allow rule: list the Python rules, read them, remove only the pop-up ones.

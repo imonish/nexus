@@ -13,8 +13,8 @@ def test_backups_and_wake_word_are_optional() -> None:
 
     optional = {name for name, _action, is_optional in steps if is_optional}
 
-    assert len(steps) == 9
-    assert optional == {"openwakeword", "ollama qwen3:4b", "ollama moondream"}
+    assert len(steps) == 8
+    assert optional == {"openwakeword", "ollama moondream"}
 
 
 def test_core_skips_optional_steps_and_reports_failures(

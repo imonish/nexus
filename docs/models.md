@@ -19,10 +19,10 @@ wake word (7). The others wait for Sprint 3 or are backups.
 | 5 | **Receipt OCR** | PaddleOCR, PP-OCRv6 medium | CPU | 0.13 GB | none | PASS: read every line of a test receipt |
 | 6 | **Meal photos** | `qwen2.5vl:3b` (Ollama) | GPU | 3.2 GB | 4.0 GB | PASS: "Red" for a red circle |
 | 7 | Wake word *(optional)* | openWakeWord `hey_jarvis` | CPU | 10 MB | none | PASS: silence scores 0.000 |
-| 8 | Backup brain *(optional)* | `qwen3:4b` (Ollama) | GPU | 2.5 GB | 3.1 GB | PASS: "ready" |
+| 8 | Backup brain *(deleted 2026-12-22)* | `qwen3:4b` (Ollama) | GPU | 2.5 GB | 3.1 GB | Worked, but far too slow for commands |
 | 9 | Backup vision *(optional)* | `moondream` (Ollama) | GPU | 1.7 GB | 2.2 GB | PASS: described the red circle |
 
-About 10 GB of model files in total, 9.6 GB of it Ollama models.
+About 7.5 GB of model files in total, 7.1 GB of it Ollama models.
 
 **GPU memory** is what `nvidia-smi` shows the model really taking. `ollama ps` reports less
 (2.0, 0.3, 2.6, 3.0 and 1.2 GB) because it counts only the model and its cache, not each
@@ -57,7 +57,7 @@ the brain should stay near 2 GB.
 | Model | Download | What we know |
 |-------|----------|--------------|
 | **`qwen2.5:3b`** (now) | 1.9 GB | **Our test:** 126 of 126, 0.3 s per answer |
-| `qwen3:4b` (installed) | 2.5 GB | **Our test:** always reasons first, far too slow for commands. The one to delete |
+| `qwen3:4b` (deleted) | 2.5 GB | **Our test:** always reasons first, far too slow for commands |
 | `granite4.2:3b` | 2.2 GB | Its maker reports a high tool-calling score. No independent test found |
 | `qwen3.5:2b-q4_K_M` | 1.9 GB | Newer, made for tools, also reads pictures. No independent test of this size found |
 | `ministral-3:3b` | 3.0 GB | Best 3B model in one [independent test](https://github.com/MikeVeerman/tool-calling-benchmark): 0.80, `qwen2.5:3b` 0.67. But 1 GB bigger |
@@ -97,8 +97,8 @@ What this means for Nexus:
   plan for Sprint 3) means the swap happens once a night, not after every photo.
 - **If a photo ever needs an answer during the day,** `moondream` fits next to the brain.
   Its answers are weaker and it has a quirk (below), so it stays the backup.
-- **The backup brain replaces the brain; it never runs beside it.** `qwen3:4b` (3.1 GB) and
-  `qwen2.5:3b` together would leave almost nothing.
+- **Another brain replaces this one; the two never run side by side.** Together they would leave
+  almost no GPU memory.
 
 ## Install
 

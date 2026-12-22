@@ -1,7 +1,7 @@
 """Score the brain on data/eval/assistant.json (NX-704): does it call the right tool?
 
     .\\.venv\\Scripts\\python.exe scripts\\eval_assistant.py
-    .\\.venv\\Scripts\\python.exe scripts\\eval_assistant.py --model qwen3:4b --all
+    .\\.venv\\Scripts\\python.exe scripts\\eval_assistant.py --model granite4.2:3b --all
 
 It uses the real model and the real MCP tools, but made-up devices: nothing on your laptops is
 opened or closed, and the right answers never change. Takes about half a minute.
