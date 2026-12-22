@@ -92,6 +92,16 @@ class BasketStore:
                 query = query.where(BasketRecord.created_at < before.astimezone(UTC))
             return list(session.exec(query.order_by(BasketRecord.created_at)))
 
+    def read_photos(self, since: datetime) -> list[BasketRecord]:
+        """Meals and receipts with a result, added at that moment or later."""
+        with self._session() as session:
+            query = select(BasketRecord).where(
+                BasketRecord.status == "processed",
+                BasketRecord.kind != "note",
+                BasketRecord.created_at >= since.astimezone(UTC),
+            )
+            return list(session.exec(query))
+
     def finish_photo(self, item_id: str, changes: dict[str, str | None]) -> BasketRecord | None:
         """Save what a model read. None if the owner was faster and typed it in themselves."""
         record = self.get(item_id)

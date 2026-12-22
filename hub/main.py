@@ -39,6 +39,9 @@ from hub.nightly.store import RunStore
 from hub.pending import PendingActions
 from hub.protocol import DEVICE_HEADER
 from hub.readers import FoodTable, JsonModel, MealReader, OcrProcess, ReceiptReader
+from hub.reports import Reports
+from hub.reports.api import router as reports_router
+from hub.reports.words import BrainWriter
 from hub.security import secret_is_set
 from hub.speech import SpeechEngine, SpokenReplies
 from hub.spotify import Spotify, TokenFile
@@ -105,6 +108,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     embedder = OllamaEmbedder(settings.ollama_url, settings.embed_model)
     basket = Basket(store.engine, settings, embedder)
     batch = build_batch(settings, brain, basket, feed)
+    life = LifeStore(store.engine)
+    writer = BrainWriter(JsonModel(settings.ollama_url, settings.brain_model, stays=True))
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
@@ -121,6 +126,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         for task in warm_up:
             task.cancel()
         await batch.close()
+        await writer.brain.close()
         await brain.model.close()
         await spotify.close()
         store.engine.dispose()
@@ -160,7 +166,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.speech = speech
     app.state.basket = basket
     app.state.batch = batch
-    app.state.life = LifeStore(store.engine)
+    app.state.life = life
+    app.state.reports = Reports(
+        store.engine, basket.store, life, writer, brain_is_out=lambda: batch.is_running
+    )
     app.state.replies = SpokenReplies()
     app.include_router(api_router)
     app.include_router(actions_router)
@@ -168,6 +177,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(nightly_router)
     app.include_router(basket_router)
     app.include_router(life_router)
+    app.include_router(reports_router)
     app.include_router(agents_router)
     app.include_router(live_router)
 

@@ -56,14 +56,14 @@ def test_every_route_wants_a_token(patient: TestClient) -> None:
             with pytest.raises(WebSocketDisconnect), client.websocket_connect(path):
                 pass
             checked += 1
-    assert checked >= 32
+    assert checked >= 37
 
 
 def example_body(path: str, method: str) -> dict | None:
     """A valid body, or FastAPI would complain about that first."""
     routine = {"title": "Gym", "time": "18:30", "days": [1]}
     if method == "PUT":
-        return routine
+        return {"hours": 7.5} if path.startswith("/sleep") else routine
     if method != "POST":
         return None
     return {

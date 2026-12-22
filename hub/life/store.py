@@ -11,7 +11,14 @@ from typing import Literal
 from sqlalchemy import Engine
 from sqlmodel import Session, col, delete, select
 
-from hub.database import CheckInRecord, PlaceEventRecord, RoutineRecord, as_utc, utc_now
+from hub.database import (
+    CheckInRecord,
+    PlaceEventRecord,
+    RoutineRecord,
+    SleepRecord,
+    as_utc,
+    utc_now,
+)
 from hub.life.models import CheckIn, PlaceEvent, PlaceEventInput, Routine, RoutineInput
 
 KEEP_PLACES = timedelta(days=90)
@@ -133,6 +140,19 @@ class LifeStore:
                 CheckInRecord.day >= first, CheckInRecord.day <= last
             )
             return list(session.exec(query))
+
+    # ---- sleep ---------------------------------------------------------------
+
+    def set_sleep(self, day: date, hours: float) -> None:
+        with self._session() as session:
+            session.merge(SleepRecord(day=day, hours=hours))
+            session.commit()
+
+    def sleep(self, first: date, last: date) -> dict[date, float]:
+        """Hours by day, only for the days that have any."""
+        with self._session() as session:
+            query = select(SleepRecord).where(SleepRecord.day >= first, SleepRecord.day <= last)
+            return {record.day: record.hours for record in session.exec(query)}
 
     # ---- places --------------------------------------------------------------
 

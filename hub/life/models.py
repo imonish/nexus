@@ -45,6 +45,10 @@ class CheckInAnswer(RequestBody):
     answer: Answer
 
 
+class SleepInput(RequestBody):
+    hours: float = Field(ge=0, le=24, multiple_of=0.25, examples=[7.5])
+
+
 class PlaceEventInput(RequestBody):
     """The phone noticed this itself. It never says where home or college is."""
 

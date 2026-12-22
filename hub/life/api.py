@@ -19,6 +19,7 @@ from hub.life.models import (
     PlaceEventInput,
     Routine,
     RoutineInput,
+    SleepInput,
 )
 
 router = APIRouter(tags=["life"])
@@ -104,6 +105,19 @@ async def answer_checkin(
         raise HTTPException(status.HTTP_404_NOT_FOUND, "There is no such check-in on that day")
     await changed(request, caller, "Answered a check-in")
     return checkin
+
+
+@router.put(
+    "/sleep/{day}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    response_class=Response,
+    responses=errors(401, 403, 429),
+)
+async def set_sleep(day: date, body: SleepInput, request: Request, caller: Controller) -> Response:
+    """How long you slept in the night before this day (for NX-1402). Can be changed later."""
+    await asyncio.to_thread(request.app.state.life.set_sleep, day, body.hours)
+    await changed(request, caller, "Saved the hours of sleep")
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.post(

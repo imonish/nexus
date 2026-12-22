@@ -154,6 +154,25 @@ class PlaceEventRecord(SQLModel, table=True):
     event: str = Field(max_length=8)  # "left" or "reached"
 
 
+class SleepRecord(SQLModel, table=True):
+    """How long the owner slept in the night before this day. They type it in (NX-1402)."""
+
+    __tablename__ = "sleep"
+
+    day: date = Field(primary_key=True)
+    hours: float
+
+
+class SummaryRecord(SQLModel, table=True):
+    """A summary that the brain wrote (NX-1401), and for which facts, so it writes it only once."""
+
+    __tablename__ = "summaries"
+
+    key: str = Field(primary_key=True, max_length=20)  # "day 2026-12-23" or "week 2026-12-21"
+    facts: str = Field(max_length=16)
+    text: str
+
+
 def resolve_database_url(database_url: str) -> str:
     """Make a relative SQLite path relative to the repo root, not to the current folder."""
     url = make_url(database_url)
