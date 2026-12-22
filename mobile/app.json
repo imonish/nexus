@@ -23,9 +23,9 @@
       "blockedPermissions": [
         "android.permission.SYSTEM_ALERT_WINDOW",
         "android.permission.READ_EXTERNAL_STORAGE",
-        "android.permission.WRITE_EXTERNAL_STORAGE",
-        "android.permission.ACCESS_BACKGROUND_LOCATION"
-      ]
+        "android.permission.WRITE_EXTERNAL_STORAGE"
+      ],
+      "permissions": ["android.permission.USE_EXACT_ALARM"]
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -46,7 +46,7 @@
         "expo-location",
         {
           "locationWhenInUsePermission": "Nexus shares this phone's location with your own hub, so you can find the phone if it is lost.",
-          "isAndroidBackgroundLocationEnabled": false
+          "isAndroidBackgroundLocationEnabled": true
         }
       ],
       [

@@ -107,6 +107,15 @@ export interface CheckIn {
   answered_at?: string;
 }
 
+export type PlaceName = 'home' | 'college';
+
+/** The phone left or reached a place (NX-1204). */
+export interface PlaceEvent {
+  place: PlaceName;
+  event: 'left' | 'reached';
+  at: string;
+}
+
 export interface DailyReport {
   date: string;
   summary: string;
@@ -234,6 +243,7 @@ export type WsServerEvent =
   | { type: 'device_removed'; data: { id: string } }
   | { type: 'action_update'; data: ActionResult }
   | { type: 'basket_update'; data: BasketItem }
+  | { type: 'life_update' }
   | { type: 'checkin_due'; data: CheckIn }
   | { type: 'command'; data: { type: 'ring' } };
 

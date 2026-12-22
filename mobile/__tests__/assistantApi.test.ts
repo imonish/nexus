@@ -104,6 +104,6 @@ describe('the assistant on the real hub', () => {
   it('is live, so its screen carries no demo label', () => {
     expect(isLiveFeature('real', 'assistant')).toBe(true);
     expect(isLiveFeature('real', 'activity')).toBe(true);
-    expect(isLiveFeature('real', 'life')).toBe(false);
+    expect(isLiveFeature('real', 'reports')).toBe(false);
   });
 });

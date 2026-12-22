@@ -101,6 +101,13 @@ function applyEvent(queryClient: QueryClient, toast: ToastApi, event: WsServerEv
       return;
     }
 
+    case 'life_update':
+      void queryClient.invalidateQueries({ queryKey: queryKeys.routines() });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.allCheckins() });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.allPlaces() });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.allReports() });
+      return;
+
     case 'checkin_due':
       void queryClient.invalidateQueries({ queryKey: queryKeys.allCheckins() });
       return;

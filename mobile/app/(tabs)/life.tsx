@@ -12,6 +12,7 @@ import {
 import { Fragment, useCallback, useState } from 'react';
 import { StyleSheet, Switch, View } from 'react-native';
 
+import { PlacesCard } from '@/components/life/PlacesCard';
 import { RoutineEditorSheet, type RoutineEditorTarget } from '@/components/life/RoutineEditorSheet';
 import { ListRow, RowDivider } from '@/components/ListRow';
 import { QueryView } from '@/components/QueryView';
@@ -127,7 +128,7 @@ export default function LifeScreen() {
 
   return (
     <Screen
-      demoFeature="life"
+      demoFeature="reports"
       eyebrow={formatDayLabel(now)}
       title="Life"
       refreshing={refreshing}
@@ -267,6 +268,8 @@ export default function LifeScreen() {
           />
         </GlassCard>
       ) : null}
+
+      <PlacesCard date={today} />
 
       <RoutineEditorSheet target={editing} onClose={() => setEditing(null)} />
     </Screen>

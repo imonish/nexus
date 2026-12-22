@@ -10,9 +10,11 @@ import type {
   AppInfo,
   AssistantReply,
   BasketItem,
+  CheckIn,
   Device,
   Location,
   ProcessInfo,
+  RoutineInput,
 } from '@/lib/api/types';
 
 import { isPhoneReport, laptopReport } from './logic';
@@ -22,6 +24,7 @@ import type {
   AssistantReply as HubAssistantReply,
   DeviceSummary,
   HubBasketItem,
+  HubCheckIn,
   ProcessInfo as HubProcessInfo,
 } from './types';
 
@@ -172,6 +175,15 @@ export function toBasketItem(item: HubBasketItem): BasketItem {
     image_url: item.image_url ?? undefined,
     result: item.result ?? undefined,
   };
+}
+
+export function toCheckIn(checkin: HubCheckIn): CheckIn {
+  return { ...checkin, answered_at: checkin.answered_at ?? undefined };
+}
+
+/** What the hub needs for a routine, and nothing else: it refuses fields it does not know. */
+export function toRoutineInput({ title, time, days, ask_checkin }: RoutineInput): RoutineInput {
+  return { title, time, days, ask_checkin };
 }
 
 /** The brain's answer -> a chat message. The hub writes null for "none"; the chat leaves it out. */

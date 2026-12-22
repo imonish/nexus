@@ -5,6 +5,9 @@ import { readPreference, writePreference } from '@/lib/preferences';
 
 const KEY = 'nexus.shareLocation';
 
+/** The owner's choice, also readable in a background task. */
+export const sharesLocation = () => readPreference(KEY) === 'on';
+
 type SharingState = {
   enabled: boolean;
   busy: boolean;
@@ -20,9 +23,9 @@ type SharingActions = {
 /**
  * Location sharing for Find my phone. The choice survives restarts.
  *
- * Only "while using the app": the phone agent sends the place while Nexus is open, and the
- * background report (NX-604) sends the last place Android already knew. We never ask for
- * "Allow all the time": a private choice, so the app cannot follow the owner around.
+ * This asks only for "while using the app": the phone agent sends the place while Nexus is open,
+ * and the background report (NX-604) sends the last place Android already knew. "Allow all the
+ * time" is asked for in one place only: logging home and college (lib/places/geofence.ts).
  */
 export const useLocationSharing = create<SharingState & SharingActions>()((set) => ({
   enabled: readPreference(KEY) === 'on',

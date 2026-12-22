@@ -152,6 +152,15 @@ export interface HubNoteHit {
   score: number;
 }
 
+/** GET /checkins. Routines and place events look the same on the hub and on the screens. */
+export interface HubCheckIn {
+  id: string;
+  routine_id: string;
+  date: string;
+  answer: 'yes' | 'no' | null;
+  answered_at: string | null;
+}
+
 // Messages on the live WebSocket /ws/live.
 export type LiveMessage =
   | { type: 'snapshot'; devices: DeviceSummary[] }
@@ -160,6 +169,7 @@ export type LiveMessage =
   | { type: 'device_added'; device: DeviceSummary }
   | { type: 'device_removed'; device_id: string }
   | { type: 'basket'; item: HubBasketItem }
+  | { type: 'life' }
   | ({ type: 'action'; by: string } & ActionResponse);
 
 // What the app needs to reach the hub. The token comes from (on the Legion)

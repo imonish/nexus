@@ -34,6 +34,7 @@ import {
   type MealResult,
   type NoteSearchHit,
   type Page,
+  type PlaceEvent,
   type PairRequest,
   type PairResponse,
   type PhoneStatusUpdate,
@@ -805,6 +806,18 @@ class MockHub implements ApiClient {
     checkin.answer = answer;
     checkin.answered_at = new Date().toISOString();
     return copy(checkin);
+  }
+
+  async getPlaceEvents(date: string): Promise<PlaceEvent[]> {
+    await latency();
+    if (date !== toISODate(new Date())) return [];
+    const at = (hour: number, minute: number) =>
+      new Date(fromISODate(date).setHours(hour, minute)).toISOString();
+    const day: PlaceEvent[] = [
+      { place: 'home', event: 'left', at: at(8, 10) },
+      { place: 'college', event: 'reached', at: at(8, 52) },
+    ];
+    return day.filter((event) => event.at <= new Date().toISOString());
   }
 
   // --- Reports & audit -------------------------------------------------------------

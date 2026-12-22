@@ -35,6 +35,7 @@ export function eventsFor(before: DeviceSummary[], message: LiveMessage): WsServ
   if (message.type === 'basket') {
     return [{ type: 'basket_update', data: toBasketItem(message.item) }];
   }
+  if (message.type === 'life') return [{ type: 'life_update' }];
   const after = applyLiveMessage(before, message);
   const events: WsServerEvent[] = [];
   for (const summary of after) {
@@ -57,7 +58,7 @@ export function subscribeToHub(client: HubClient, handlers: RealtimeHandlers): U
 
   const apply = (message: LiveMessage) => {
     const events = eventsFor(devices, message);
-    if (message.type !== 'action' && message.type !== 'basket') {
+    if (!['action', 'basket', 'life'].includes(message.type)) {
       devices = applyLiveMessage(devices, message);
     }
     events.forEach(handlers.onEvent);

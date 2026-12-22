@@ -11,9 +11,10 @@ import { isRunningInExpoGo } from 'expo';
 import { Platform } from 'react-native';
 
 import { HubClient } from '@/lib/hub/client';
-import type { Connection } from '@/lib/hub/types';
-import { readSecure, storageKeys } from '@/lib/security/secureStorage';
+import { sendPlaceEvents } from '@/lib/places/placeLog';
 
+import { savedConnection } from './connection';
+import { sharesLocation } from './locationSharing';
 import { lastKnownLocation, readPhoneStatus } from './phoneStatus';
 
 export const REPORT_TASK = 'nexus-phone-report';
@@ -39,16 +40,6 @@ function backgroundModules() {
   };
 }
 
-/** The saved pairing, read straight from secure storage: the app's screens may not be running. */
-async function savedConnection(): Promise<Connection | null> {
-  const [hubUrl, deviceId, token] = await Promise.all([
-    readSecure(storageKeys.hubUrl),
-    readSecure(storageKeys.deviceId),
-    readSecure(storageKeys.token),
-  ]);
-  return hubUrl && deviceId && token ? { hubUrl, deviceId, token } : null;
-}
-
 /** The task itself. Defined at startup (lib/agent/backgroundTask.ts), so Android can run it with the app closed. */
 export function defineReportTask(): void {
   if (!canRunInBackground()) return;
@@ -57,8 +48,12 @@ export function defineReportTask(): void {
     try {
       const connection = await savedConnection();
       if (!connection) return BackgroundTask.BackgroundTaskResult.Success; // not paired yet
-      const report = await readPhoneStatus(await lastKnownLocation(), true);
-      await new HubClient(connection).postReport(report);
+      // With "Allow all the time" (for places, NX-1204) Android would tell us the place even when
+      // the owner has switched sharing off, so the switch decides here too.
+      const location = sharesLocation() ? await lastKnownLocation() : null;
+      const client = new HubClient(connection);
+      await client.postReport(await readPhoneStatus(location, true));
+      await sendPlaceEvents((event) => client.addPlaceEvent(event)); // what is still waiting
       return BackgroundTask.BackgroundTaskResult.Success;
     } catch {
       return BackgroundTask.BackgroundTaskResult.Failed; // e.g. hub off: next time

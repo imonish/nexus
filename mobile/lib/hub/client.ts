@@ -1,7 +1,7 @@
 // The Nexus hub's REST API. Every request carries the app's token and device id in headers
 // (never in the URL, which can end up in logs). Tested in __tests__/hubClient.test.ts.
 
-import type { BasketPatch } from '@/lib/api/types';
+import type { BasketPatch, PlaceEvent, Routine, RoutineInput } from '@/lib/api/types';
 
 import type {
   ActionEntry,
@@ -11,6 +11,7 @@ import type {
   Connection,
   DeviceSummary,
   HubBasketItem,
+  HubCheckIn,
   HubNoteHit,
   HubScene,
   Me,
@@ -194,6 +195,40 @@ export class HubClient {
     return this.request('GET', `/notes/search?q=${encodeURIComponent(query)}`, undefined, {
       timeoutMs: ASSISTANT_TIMEOUT_MS, // the first search loads the embedding model
     });
+  }
+
+  routines(): Promise<Routine[]> {
+    return this.request('GET', '/routines');
+  }
+
+  addRoutine(routine: RoutineInput): Promise<Routine> {
+    return this.request('POST', '/routines', routine);
+  }
+
+  changeRoutine(id: string, routine: RoutineInput): Promise<Routine> {
+    return this.request('PUT', `/routines/${encodeURIComponent(id)}`, routine);
+  }
+
+  deleteRoutine(id: string): Promise<void> {
+    return this.request('DELETE', `/routines/${encodeURIComponent(id)}`);
+  }
+
+  /** `date` is this phone's own date, e.g. "2026-12-23". */
+  checkins(date: string): Promise<HubCheckIn[]> {
+    return this.request('GET', `/checkins?date=${date}`);
+  }
+
+  answerCheckin(id: string, answer: 'yes' | 'no'): Promise<HubCheckIn> {
+    return this.request('POST', `/checkins/${encodeURIComponent(id)}`, { answer });
+  }
+
+  addPlaceEvent({ place, event, at }: PlaceEvent): Promise<void> {
+    return this.request('POST', '/places/events', { place, event, at });
+  }
+
+  placeEvents(start: Date, end: Date): Promise<PlaceEvent[]> {
+    const span = `start=${start.toISOString()}&end=${end.toISOString()}`;
+    return this.request('GET', `/places/events?${span}`);
   }
 
   confirm(actionId: string): Promise<ActionResponse> {

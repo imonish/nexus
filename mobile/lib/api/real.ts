@@ -7,10 +7,12 @@ import {
   toApps,
   toAssistantReply,
   toBasketItem,
+  toCheckIn,
   toDevices,
   toHubAction,
   toLocation,
   toProcess,
+  toRoutineInput,
   unsupportedMessage,
 } from '@/lib/hub/adapter';
 import { subscribeToHub } from '@/lib/hub/live';
@@ -79,9 +81,9 @@ async function readFile(uri: string): Promise<Uint8Array<ArrayBuffer>> {
 
 /**
  * The real Nexus hub. Today the hub does devices, the task manager, actions (close app, open
- * app, ring, scenes), phone reports, the assistant, the activity log, the basket and notes; those
- * go to it. Routines and reports come in later sprint days, so until then they answer from the
- * demo hub (lib/api/mock.ts), and those screens say so (see `isLiveFeature`).
+ * app, ring, scenes), phone reports, the assistant, the activity log, the basket and notes,
+ * routines, check-ins and places; those go to it. Reports come on Day 14, so until then they answer
+ * from the demo hub (lib/api/mock.ts), and those screens say so (see `isLiveFeature`).
  */
 export function createRealClient({ hubUrl, deviceId, getToken }: RealClientOptions): ApiClient {
   const demo = createMockClient();
@@ -181,12 +183,19 @@ export function createRealClient({ hubUrl, deviceId, getToken }: RealClientOptio
         const hits = await (await hub()).searchNotes(query.trim());
         return hits.map(({ item, score }) => ({ item: toBasketItem(item), score }));
       }),
-    getRoutines: () => demo.getRoutines(),
-    createRoutine: (input) => demo.createRoutine(input),
-    updateRoutine: (id, input) => demo.updateRoutine(id, input),
-    deleteRoutine: (id) => demo.deleteRoutine(id),
-    getCheckins: (date) => demo.getCheckins(date),
-    answerCheckin: (id, answer) => demo.answerCheckin(id, answer),
+    getRoutines: () => call(async () => (await hub()).routines()),
+    createRoutine: (input) => call(async () => (await hub()).addRoutine(toRoutineInput(input))),
+    updateRoutine: (id, input) =>
+      call(async () => (await hub()).changeRoutine(id, toRoutineInput(input))),
+    deleteRoutine: (id) => call(async () => (await hub()).deleteRoutine(id)),
+    getCheckins: (date) => call(async () => (await (await hub()).checkins(date)).map(toCheckIn)),
+    answerCheckin: (id, answer) =>
+      call(async () => toCheckIn(await (await hub()).answerCheckin(id, answer))),
+    getPlaceEvents: (date) =>
+      call(async () => {
+        const start = startOfDay(fromISODate(date));
+        return (await hub()).placeEvents(start, addDays(start, 1));
+      }),
     getDailyReport: (date) => demo.getDailyReport(date),
     getWeeklyReport: (weekStart) => demo.getWeeklyReport(weekStart),
     getAuditLog: ({ limit = 50, cursor } = {}) =>
