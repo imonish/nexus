@@ -23,6 +23,7 @@ import { ActivityIndicator, StyleSheet, Switch, View } from 'react-native';
 
 import { AppearancePicker } from '@/components/AppearancePicker';
 import { ConnectionPill } from '@/components/ConnectionPill';
+import { DemoDataNote } from '@/components/DemoDataNote';
 import { ChangePinSheet } from '@/components/settings/ChangePinSheet';
 import { ListRow, RowDivider } from '@/components/ListRow';
 import { QueryView } from '@/components/QueryView';
@@ -152,7 +153,7 @@ export default function MoreScreen() {
         />
       </GlassCard>
 
-      <SectionHeader title="Recent activity" />
+      <SectionHeader title="Recent activity" right={<DemoDataNote feature="activity" />} />
       <QueryView
         query={recent}
         errorTitle="Couldn't load activity"
