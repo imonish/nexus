@@ -15,6 +15,11 @@ export function greetingFor(date: Date): string {
   return 'Good night';
 }
 
+/** "This phone" only for the phone this app is paired as; any other phone is just "Phone". */
+export function phoneLabel(deviceId: string, ownId: string | null): string {
+  return deviceId === ownId ? 'This phone' : 'Phone';
+}
+
 /** "just now", "4 min ago", "3 h ago", "yesterday", "5 days ago". */
 export function timeAgo(iso: string, now: Date = new Date()): string {
   const diffMs = Math.max(0, now.getTime() - new Date(iso).getTime());

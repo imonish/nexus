@@ -168,20 +168,20 @@ describe('actions', () => {
     ).toBe('Close chrome.exe on legion?');
   });
 
-  it("maps the hub's answer; cancelled reads as failed", () => {
+  it("maps the hub's answer: the question names the action, cancelled reads as failed", () => {
     const answer: ActionResponse = {
       action_id: 'a1',
       device_id: 'legion',
       action: 'kill_process',
       summary: 'Close chrome.exe (PID 42) on legion',
       state: 'needs_confirmation',
-      message: '',
+      message: 'Confirm within 60 s to run it',
       expires_at: '2026-12-20T09:01:00Z',
     };
     expect(toActionResult(answer)).toEqual({
       action_id: 'a1',
       status: 'needs_confirmation',
-      message: 'Close chrome.exe (PID 42) on legion',
+      message: 'Close chrome.exe (PID 42) on legion?',
     });
     expect(toActionResult({ ...answer, state: 'cancelled', message: 'Cancelled' }).status).toBe(
       'failed',

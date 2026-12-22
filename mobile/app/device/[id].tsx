@@ -12,14 +12,15 @@ import { Screen } from '@/components/Screen';
 import { AppText, EmptyState, GlassCard, GlassPill, SkeletonCard } from '@/components/ui';
 import { spacing } from '@/constants/theme';
 import type { Device, ProcessInfo } from '@/lib/api/types';
-import { formatUptime, timeAgo } from '@/lib/format';
+import { formatUptime, phoneLabel, timeAgo } from '@/lib/format';
 import { useDevice, useProcesses } from '@/lib/hooks/queries';
 import { useNow } from '@/lib/hooks/useNow';
+import { useOwnDeviceId } from '@/lib/hooks/useOwnDeviceId';
 import { useRefresh } from '@/lib/hooks/useRefresh';
 
 /** "Laptop · up 3 d 4 h" or "Laptop · last seen 5 min ago". */
-function describeDevice(device: Device, now: Date): string {
-  const kind = device.kind === 'laptop' ? 'Laptop' : 'This phone';
+function describeDevice(device: Device, now: Date, ownId: string | null): string {
+  const kind = device.kind === 'laptop' ? 'Laptop' : phoneLabel(device.id, ownId);
   if (!device.online) return `${kind} · last seen ${timeAgo(device.last_seen, now)}`;
   if (device.uptime_s !== null) return `${kind} · up ${formatUptime(device.uptime_s)}`;
   return kind;
@@ -39,6 +40,7 @@ function goBack() {
 export default function DeviceScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const now = useNow();
+  const ownId = useOwnDeviceId();
   const device = useDevice(id);
   const current = device.data ?? null;
   // Phones don't report running apps, and an offline laptop can't.
@@ -52,7 +54,7 @@ export default function DeviceScreen() {
   return (
     <Screen
       title={current?.name ?? 'Device'}
-      subtitle={current ? describeDevice(current, now) : undefined}
+      subtitle={current ? describeDevice(current, now, ownId) : undefined}
       headerRight={
         current ? (
           <GlassPill

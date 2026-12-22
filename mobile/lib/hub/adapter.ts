@@ -150,7 +150,12 @@ export function describeAction(deviceId: string, request: ActionRequest): string
   }
 }
 
-/** The hub's answer -> the screens' result. A cancelled action reads as failed, with its reason. */
+/**
+ * The hub's answer -> the screens' result. A cancelled action reads as failed, with its reason.
+ * While the hub waits for a yes, the message is the question itself ("Close chrome.exe (PID 42)
+ * on legion?"): the hub's own message then only says how long it waits, and the confirm sheet
+ * must always name what it is about to do.
+ */
 export function toActionResult(response: ActionResponse): ActionResult {
   const status: ActionResult['status'] =
     response.state === 'needs_confirmation'
@@ -161,6 +166,9 @@ export function toActionResult(response: ActionResponse): ActionResult {
   return {
     action_id: response.action_id,
     status,
-    message: response.message || response.summary,
+    message:
+      status === 'needs_confirmation'
+        ? `${response.summary}?`
+        : response.message || response.summary,
   };
 }

@@ -5,7 +5,8 @@ import { BatteryReadout, LoadMeter } from '@/components/device/Vitals';
 import { AppText, GlassCard, StatusDot } from '@/components/ui';
 import { colors, spacing } from '@/constants/theme';
 import type { Device } from '@/lib/api/types';
-import { formatUptime, timeAgo } from '@/lib/format';
+import { formatUptime, phoneLabel, timeAgo } from '@/lib/format';
+import { useOwnDeviceId } from '@/lib/hooks/useOwnDeviceId';
 
 type DeviceCardProps = {
   device: Device;
@@ -29,6 +30,7 @@ function spokenSummary(device: Device): string {
 /** Home screen card: big thin battery number, live CPU/RAM bars, online state. */
 export function DeviceCard({ device, now, onPress }: DeviceCardProps) {
   const Icon = device.kind === 'phone' ? Smartphone : Laptop;
+  const ownId = useOwnDeviceId();
 
   return (
     <GlassCard
@@ -52,7 +54,7 @@ export function DeviceCard({ device, now, onPress }: DeviceCardProps) {
               ? device.uptime_s !== null
                 ? `Up ${formatUptime(device.uptime_s)}`
                 : device.kind === 'phone'
-                  ? 'This phone'
+                  ? phoneLabel(device.id, ownId)
                   : 'Online'
               : `Last seen ${timeAgo(device.last_seen, now)}`}
           </AppText>
