@@ -47,6 +47,7 @@ import { useAuditLog } from '@/lib/hooks/queries';
 import { useApi } from '@/lib/hooks/useApi';
 import { useNow } from '@/lib/hooks/useNow';
 import { remindersSupported, useReminders } from '@/lib/reminders/reminders';
+import { usePlaces } from '@/lib/places/geofence';
 import { selectApiMode, useSession } from '@/lib/store/session';
 
 export default function MoreScreen() {
@@ -94,7 +95,11 @@ export default function MoreScreen() {
   // Clearing the session flips the gate in the root layout, which swaps the
   // tabs for the pairing screen. Nothing to navigate by hand.
   const unpair = useMutation({
-    mutationFn: () => reset(),
+    mutationFn: async () => {
+      // Without a hub there is nobody to log for, so Android must stop watching home and college.
+      await usePlaces.getState().turnOff();
+      await reset();
+    },
     onError: () => {
       errorHaptic();
       toast.show({ tone: 'error', message: "Couldn't reset this phone. Try again." });
