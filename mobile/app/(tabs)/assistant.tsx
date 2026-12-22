@@ -20,8 +20,9 @@ const LIVE_SUGGESTIONS = [
   "How's my Legion doing?",
   'Is my phone charging?',
   'What is using the most memory?',
-  'Open Notepad on Legion',
-  'Close Notepad on Legion',
+  // The calculator, not Notepad: closing it can never lose any work.
+  'Open the calculator',
+  'Close the calculator',
 ] as const;
 
 const DEMO_SUGGESTIONS = [

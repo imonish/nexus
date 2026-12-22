@@ -72,7 +72,14 @@ export function GlassPill({
         onPress ? null : style,
       ]}>
       <View style={styles.content}>
-        {Icon ? <Icon size={size === 'sm' ? 12 : 16} color={textColor} strokeWidth={2.2} /> : null}
+        {Icon ? (
+          <Icon
+            size={size === 'sm' ? 12 : 16}
+            color={textColor}
+            strokeWidth={2.2}
+            style={styles.icon}
+          />
+        ) : null}
         <AppText
           variant={size === 'sm' ? 'caption' : 'subhead'}
           style={[styles.label, { color: textColor }]}
@@ -110,6 +117,7 @@ const styles = StyleSheet.create({
   pill: {
     justifyContent: 'center',
     alignSelf: 'flex-start',
+    maxWidth: '100%',
   },
   content: {
     flexDirection: 'row',
@@ -122,5 +130,8 @@ const styles = StyleSheet.create({
   },
   label: {
     flexShrink: 1,
+  },
+  icon: {
+    flexShrink: 0,
   },
 });
