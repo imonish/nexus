@@ -127,10 +127,18 @@ export interface DailyReport {
   checkins_total: number;
 }
 
+/** One routine over a week, e.g. Gym 3 of 4. */
+export interface Habit {
+  title: string;
+  done: number;
+  total: number;
+}
+
 export interface WeeklyReport {
   week_start: string;
   summary: string;
   days: DailyReport[];
+  habits: Habit[];
 }
 
 /** How something in the activity log ended. */

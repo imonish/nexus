@@ -1,4 +1,4 @@
-import { ChevronDown, ChevronUp, Trash2 } from 'lucide-react-native';
+import { Trash2 } from 'lucide-react-native';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Switch, View } from 'react-native';
 
@@ -10,11 +10,13 @@ import {
   GlassTextField,
   useToast,
 } from '@/components/ui';
-import { colors, radii, spacing, touchTarget } from '@/constants/theme';
+import { colors, radii, spacing } from '@/constants/theme';
 import { toUserMessage } from '@/lib/api/errors';
 import type { Routine, RoutineInput } from '@/lib/api/types';
 import { errorHaptic, selectionHaptic, successHaptic } from '@/lib/haptics';
 import { useDeleteRoutine, useSaveRoutine } from '@/lib/hooks/mutations';
+
+import { Stepper } from './Stepper';
 
 /** 0 = Sunday, like the hub. */
 const DAYS = [
@@ -259,46 +261,6 @@ function Editor({ routine, onClose }: { routine: Routine | null; onClose: () => 
   );
 }
 
-/** A big two-digit number with up / down buttons. Simple, works with any screen reader. */
-function Stepper({
-  label,
-  value,
-  onChange,
-  step,
-}: {
-  label: string;
-  value: number;
-  onChange: (next: number) => void;
-  step: number;
-}) {
-  const nudge = (direction: 1 | -1) => {
-    selectionHaptic();
-    onChange(value + direction * step);
-  };
-  return (
-    <View
-      style={styles.stepper}
-      accessible
-      accessibilityRole="adjustable"
-      accessibilityLabel={label}
-      accessibilityValue={{ text: pad(value) }}
-      accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
-      onAccessibilityAction={(event) =>
-        nudge(event.nativeEvent.actionName === 'increment' ? 1 : -1)
-      }>
-      <Pressable onPress={() => nudge(1)} hitSlop={6} style={styles.nudge}>
-        <ChevronUp size={22} color={colors.textSecondary} strokeWidth={2.4} />
-      </Pressable>
-      <AppText variant="largeTitle" style={styles.number}>
-        {pad(value)}
-      </AppText>
-      <Pressable onPress={() => nudge(-1)} hitSlop={6} style={styles.nudge}>
-        <ChevronDown size={22} color={colors.textSecondary} strokeWidth={2.4} />
-      </Pressable>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   body: {
     gap: spacing.lg,
@@ -317,20 +279,6 @@ const styles = StyleSheet.create({
   },
   colon: {
     marginBottom: spacing.xs,
-  },
-  stepper: {
-    alignItems: 'center',
-  },
-  nudge: {
-    width: touchTarget,
-    height: touchTarget - 8,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  number: {
-    fontVariant: ['tabular-nums'],
-    minWidth: 52,
-    textAlign: 'center',
   },
   days: {
     flexDirection: 'row',

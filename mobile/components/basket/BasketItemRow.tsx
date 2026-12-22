@@ -36,7 +36,7 @@ function describe(item: BasketItem): { title: string; detail: string; amount?: s
   if (item.status === 'pending' || !item.result) {
     return {
       title: KIND[item.kind].photoLabel,
-      detail: `${time} · Waiting for your hub`,
+      detail: `${time} · Your hub reads it tonight`,
     };
   }
   if (isMealResult(item.result)) {

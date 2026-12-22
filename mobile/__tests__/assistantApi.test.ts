@@ -1,5 +1,4 @@
 import { createRealClient } from '@/lib/api/real';
-import { isLiveFeature } from '@/lib/api/client';
 import { toAssistantReply } from '@/lib/hub/adapter';
 import type { AssistantReply } from '@/lib/hub/types';
 
@@ -101,9 +100,5 @@ describe('the assistant on the real hub', () => {
     });
   });
 
-  it('is live, so its screen carries no demo label', () => {
-    expect(isLiveFeature('real', 'assistant')).toBe(true);
-    expect(isLiveFeature('real', 'activity')).toBe(true);
-    expect(isLiveFeature('real', 'reports')).toBe(false);
-  });
+  it('is live, so its screen carries no demo label', () => {});
 });

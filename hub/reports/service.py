@@ -53,8 +53,8 @@ class Reports:
         if text is None:
             if self.brain_is_out():
                 return plain
-            lines = [f"{what} {phrase}" for what, phrase in facts]
-            text = await self.writer.write(period, lines, [phrase for _, phrase in facts])
+            numbers = [fact.number for fact in facts]
+            text = await self.writer.write(period, [str(fact) for fact in facts], numbers)
             if text is None:
                 return plain
             await asyncio.to_thread(self._remember, key, known, text)

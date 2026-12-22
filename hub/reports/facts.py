@@ -3,6 +3,7 @@
 import json
 from collections import Counter
 from datetime import date, datetime, timedelta
+from typing import NamedTuple
 
 from hub.basket.store import BasketStore
 from hub.database import as_utc
@@ -71,19 +72,27 @@ def count(
         done[title] += 1
 
 
-Fact = tuple[str, str]  # (what it is, the phrase with the number), e.g. ("Slept", "7.5 hours")
+class Fact(NamedTuple):
+    """`number` is what must stay word for word: Fact("Did", "3 of 5", "check-ins")."""
+
+    what: str
+    number: str
+    rest: str = ""
+
+    def __str__(self) -> str:
+        return " ".join(filter(None, self))
 
 
 def day_facts(day: DailyReport) -> list[Fact]:
     facts = []
     if day.sleep_hours is not None:
-        facts.append(("Slept", f"{day.sleep_hours:g} hours"))
+        facts.append(Fact("Slept", f"{day.sleep_hours:g} hours"))
     if day.kcal_max:
-        facts.append(("Ate about", f"{day.kcal_min:,}-{day.kcal_max:,} kcal"))
+        facts.append(Fact("Ate about", f"{day.kcal_min:,}-{day.kcal_max:,} kcal"))
     if day.spent:
-        facts.append(("Spent", rupees(day.spent)))
+        facts.append(Fact("Spent", rupees(day.spent)))
     if day.checkins_total:
-        facts.append(("Did", f"{day.checkins_done} of {day.checkins_total} check-ins"))
+        facts.append(Fact("Did", f"{day.checkins_done} of {day.checkins_total}", "check-ins"))
     return facts
 
 
@@ -92,22 +101,22 @@ def week_facts(days: list[DailyReport], habits: list[Habit]) -> list[Fact]:
     facts = []
     nights = [day.sleep_hours for day in days if day.sleep_hours is not None]
     if nights:
-        facts.append(("Slept on average", f"{sum(nights) / len(nights):.1f} hours a night"))
+        facts.append(Fact("Slept on average", f"{sum(nights) / len(nights):.1f} hours", "a night"))
     eaten = [day for day in days if day.kcal_max]
     if eaten:
         low = round(sum(day.kcal_min for day in eaten) / len(eaten), -1)
         high = round(sum(day.kcal_max for day in eaten) / len(eaten), -1)
-        facts.append(("Ate about", f"{low:,.0f}-{high:,.0f} kcal a day"))
+        facts.append(Fact("Ate about", f"{low:,.0f}-{high:,.0f} kcal", "a day"))
     spent = sum(day.spent for day in days)
     if spent:
-        facts.append(("Spent", rupees(spent)))
+        facts.append(Fact("Spent", rupees(spent)))
     # The gym by name: it is what the owner asks first. Then the routine that went best.
     gym = [habit for habit in habits if "gym" in habit.title.lower()]
     others = sorted((h for h in habits if h not in gym), key=lambda h: -h.done / h.total)
-    facts += [(f"{h.title}:", f"{h.done} of {h.total} times") for h in (gym + others)[:2]]
-    total = sum(day.checkins_total for day in days)
+    facts += [Fact(f"{h.title}:", f"{h.done} of {h.total}", "times") for h in (gym + others)[:2]]
+    done, total = sum(d.checkins_done for d in days), sum(d.checkins_total for d in days)
     if total:
-        facts.append(("Did", f"{sum(day.checkins_done for day in days)} of {total} check-ins"))
+        facts.append(Fact("Did", f"{done} of {total}", "check-ins"))
     return facts
 
 
@@ -115,10 +124,10 @@ def plain_sentence(facts: list[Fact], nothing: str) -> str:
     """The hub's own words: not pretty, always right."""
     if not facts:
         return nothing
-    parts = [
+    parts = [str(facts[0])]
+    for fact in facts[1:]:
         # "Slept", then "ate about", but a routine keeps its own name: "Gym: 3 of 4 times".
-        f"{what if n == 0 or what.endswith(':') else what[0].lower() + what[1:]} {phrase}"
-        for n, (what, phrase) in enumerate(facts)
-    ]
+        text = str(fact)
+        parts.append(text if fact.what.endswith(":") else text[0].lower() + text[1:])
     joined = parts[0] if len(parts) == 1 else f"{', '.join(parts[:-1])} and {parts[-1]}"
     return f"{joined}."

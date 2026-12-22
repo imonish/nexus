@@ -6,6 +6,7 @@ import { AddToBasketSheet } from '@/components/basket/AddToBasketSheet';
 import { BasketItemRow } from '@/components/basket/BasketItemRow';
 import { BasketItemSheet } from '@/components/basket/BasketItemSheet';
 import { BasketTotals } from '@/components/basket/BasketTotals';
+import { WaitingPhotos } from '@/components/basket/WaitingPhotos';
 import { QueryView } from '@/components/QueryView';
 import { Screen } from '@/components/Screen';
 import { SectionHeader } from '@/components/SectionHeader';
@@ -118,7 +119,10 @@ export default function BasketScreen() {
             }>
             {(items) => (
               <View>
-                <BasketTotals items={items} />
+                <View style={styles.list}>
+                  <BasketTotals items={items} />
+                  <WaitingPhotos count={items.filter((item) => item.status === 'pending').length} />
+                </View>
                 {groupByDay(items, now).map((group) => (
                   <View key={group.key}>
                     <SectionHeader title={group.label} />

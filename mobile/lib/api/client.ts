@@ -72,6 +72,11 @@ export interface ApiClient {
   /** When this phone left or reached home and college on that day, oldest first. */
   getPlaceEvents(date: string): Promise<PlaceEvent[]>;
 
+  /** How long the owner slept in the night before that day. */
+  saveSleep(date: string, hours: number): Promise<void>;
+  /** Read the waiting photos now instead of tonight. Resolves with how many there are. */
+  processBasket(): Promise<number>;
+
   getDailyReport(date: string): Promise<DailyReport>;
   getWeeklyReport(weekStart: string): Promise<WeeklyReport>;
   getAuditLog(params?: { limit?: number; cursor?: string | null }): Promise<Page<AuditEntry>>;
@@ -106,22 +111,4 @@ export function getApiClient({ mode, hubUrl, deviceId, getToken }: ClientSetting
     realClients.set(key, client);
   }
   return client;
-}
-
-/**
- * What the real hub already does. Every other feature still shows demo data when the app is
- * paired, and its screen says so with a "Demo data" note.
- */
-export type HubFeature = 'devices' | 'assistant' | 'activity' | 'basket' | 'life' | 'reports';
-
-const LIVE: ReadonlySet<HubFeature> = new Set([
-  'devices',
-  'assistant',
-  'activity',
-  'basket',
-  'life',
-]);
-
-export function isLiveFeature(mode: ApiMode, feature: HubFeature): boolean {
-  return mode === 'real' && LIVE.has(feature);
 }

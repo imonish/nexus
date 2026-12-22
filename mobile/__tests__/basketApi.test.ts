@@ -1,4 +1,3 @@
-import { isLiveFeature } from '@/lib/api/client';
 import { createRealClient } from '@/lib/api/real';
 import { fromISODate } from '@/lib/dates';
 import { toAuditEntry } from '@/lib/hub/activity';
@@ -101,7 +100,6 @@ describe('the basket on the real hub', () => {
   });
 
   it('is live, and hears about new items', () => {
-    expect(isLiveFeature('real', 'basket')).toBe(true);
     expect(eventsFor([], { type: 'basket', item: note })).toEqual([
       { type: 'basket_update', data: { ...shown, text: 'Service the bike' } },
     ]);

@@ -14,6 +14,7 @@ import { StyleSheet, Switch, View } from 'react-native';
 
 import { PlacesCard } from '@/components/life/PlacesCard';
 import { RoutineEditorSheet, type RoutineEditorTarget } from '@/components/life/RoutineEditorSheet';
+import { SleepRow } from '@/components/life/SleepRow';
 import { ListRow, RowDivider } from '@/components/ListRow';
 import { QueryView } from '@/components/QueryView';
 import { Screen } from '@/components/Screen';
@@ -128,7 +129,6 @@ export default function LifeScreen() {
 
   return (
     <Screen
-      demoFeature="reports"
       eyebrow={formatDayLabel(now)}
       title="Life"
       refreshing={refreshing}
@@ -149,6 +149,8 @@ export default function LifeScreen() {
         {(day) => <TodayCard report={day} />}
       </QueryView>
       <GlassCard padding={0} style={styles.reportLink}>
+        <SleepRow date={today} hours={report.data?.sleep_hours ?? null} />
+        <RowDivider />
         <ListRow
           icon={BarChart3}
           title="Weekly report"

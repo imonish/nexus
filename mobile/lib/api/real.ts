@@ -19,7 +19,6 @@ import { subscribeToHub } from '@/lib/hub/live';
 
 import type { ApiClient } from './client';
 import { ApiError } from './errors';
-import { createMockClient } from './mock';
 
 type RealClientOptions = {
   hubUrl: string | null;
@@ -79,15 +78,8 @@ async function readFile(uri: string): Promise<Uint8Array<ArrayBuffer>> {
   return new Uint8Array(await (await fetch(uri)).arrayBuffer());
 }
 
-/**
- * The real Nexus hub. Today the hub does devices, the task manager, actions (close app, open
- * app, ring, scenes), phone reports, the assistant, the activity log, the basket and notes,
- * routines, check-ins and places; those go to it. Reports come on Day 14, so until then they answer
- * from the demo hub (lib/api/mock.ts), and those screens say so (see `isLiveFeature`).
- */
+/** The real Nexus hub. Since Day 14 every screen talks to it; only demo mode uses lib/api/mock.ts. */
 export function createRealClient({ hubUrl, deviceId, getToken }: RealClientOptions): ApiClient {
-  const demo = createMockClient();
-
   async function hub(): Promise<HubClient> {
     const token = await getToken();
     if (!hubUrl || !deviceId || !token) throw new ApiError('not_paired', NOT_PAIRED, 401);
@@ -196,8 +188,10 @@ export function createRealClient({ hubUrl, deviceId, getToken }: RealClientOptio
         const start = startOfDay(fromISODate(date));
         return (await hub()).placeEvents(start, addDays(start, 1));
       }),
-    getDailyReport: (date) => demo.getDailyReport(date),
-    getWeeklyReport: (weekStart) => demo.getWeeklyReport(weekStart),
+    saveSleep: (date, hours) => call(async () => (await hub()).saveSleep(date, hours)),
+    processBasket: () => call(async () => (await (await hub()).processBasket()).waiting),
+    getDailyReport: (date) => call(async () => (await hub()).dailyReport(date)),
+    getWeeklyReport: (weekStart) => call(async () => (await hub()).weeklyReport(weekStart)),
     getAuditLog: ({ limit = 50, cursor } = {}) =>
       call(async () => {
         const before = cursor ? Number(cursor) : undefined;

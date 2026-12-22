@@ -1,7 +1,14 @@
 // The Nexus hub's REST API. Every request carries the app's token and device id in headers
 // (never in the URL, which can end up in logs). Tested in __tests__/hubClient.test.ts.
 
-import type { BasketPatch, PlaceEvent, Routine, RoutineInput } from '@/lib/api/types';
+import type {
+  BasketPatch,
+  DailyReport,
+  PlaceEvent,
+  Routine,
+  RoutineInput,
+  WeeklyReport,
+} from '@/lib/api/types';
 
 import type {
   ActionEntry,
@@ -229,6 +236,28 @@ export class HubClient {
   placeEvents(start: Date, end: Date): Promise<PlaceEvent[]> {
     const span = `start=${start.toISOString()}&end=${end.toISOString()}`;
     return this.request('GET', `/places/events?${span}`);
+  }
+
+  saveSleep(date: string, hours: number): Promise<void> {
+    return this.request('PUT', `/sleep/${date}`, { hours });
+  }
+
+  /** Read the waiting photos now; the results arrive on /ws/live. */
+  processBasket(): Promise<{ waiting: number }> {
+    return this.request('POST', '/basket/process');
+  }
+
+  /** The brain writes the sentence, so a new report can take a few seconds. */
+  dailyReport(date: string): Promise<DailyReport> {
+    return this.request('GET', `/reports/daily?date=${date}`, undefined, {
+      timeoutMs: ASSISTANT_TIMEOUT_MS,
+    });
+  }
+
+  weeklyReport(weekStart: string): Promise<WeeklyReport> {
+    return this.request('GET', `/reports/weekly?week_start=${weekStart}`, undefined, {
+      timeoutMs: ASSISTANT_TIMEOUT_MS,
+    });
   }
 
   confirm(actionId: string): Promise<ActionResponse> {

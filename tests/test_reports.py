@@ -26,7 +26,7 @@ class PretendWriter:
         self.text: str | None = "A calm day."
         self.asked: list[list[str]] = []
 
-    async def write(self, period: str, facts: list[str], phrases: list[str]) -> str | None:
+    async def write(self, period: str, facts: list[str], numbers: list[str]) -> str | None:
         self.asked.append([period, *facts])
         return self.text
 
@@ -199,7 +199,7 @@ def test_only_the_owner_reads_reports_and_odd_sleep_is_refused(client: TestClien
 # ---- the brain's words ---------------------------------------------------------------
 
 
-PHRASES = ["7.5 hours", "1,200-1,500 kcal", "₹412", "3 of 5 check-ins"]
+NUMBERS = ["7.5 hours", "1,200-1,500 kcal", "₹412", "3 of 5"]
 
 
 @pytest.mark.parametrize(
@@ -208,6 +208,10 @@ PHRASES = ["7.5 hours", "1,200-1,500 kcal", "₹412", "3 of 5 check-ins"]
         ("You slept 7.5 hours and ate about 1,200–1,500 kcal.", True),  # another dash
         ("You ate 1,200 to 1,500 kcal and did 3 of 5 check-ins!", True),
         ("A quiet day.", True),
+        ("You spent ₹412, and finished 3 out of 5 check-ins.", True),
+        ("You did two of five check-ins.", False),  # nothing to check it by
+        ("You did 13 of 5 check-ins.", False),
+        ("You spent ₹412.50.", False),
         ("You slept 8 hours.", False),
         ("You spent ₹4120.", False),
         ("You did 3 of 5 check-ins, 60%.", False),
@@ -215,7 +219,7 @@ PHRASES = ["7.5 hours", "1,200-1,500 kcal", "₹412", "3 of 5 check-ins"]
     ],
 )
 def test_numbers_and_opinions_are_checked(summary: str, honest: bool) -> None:
-    assert is_honest(summary, PHRASES) is honest
+    assert is_honest(summary, NUMBERS) is honest
 
 
 @pytest.mark.anyio
@@ -223,6 +227,8 @@ def test_numbers_and_opinions_are_checked(summary: str, honest: bool) -> None:
     ("status", "content", "written"),
     [
         (200, '{"summary": "You  slept 7.5 hours."}', "You slept 7.5 hours."),
+        (200, '{"summary": "You slept 7.5 hours. How was it?"}', "You slept 7.5 hours."),
+        (200, '{"summary": "You slept 7.5 hours. Have a nice day!"}', "You slept 7.5 hours."),
         (200, '{"summary": "You slept 9 hours."}', None),
         (200, '{"summary": ""}', None),
         (200, '{"summ', None),
@@ -234,7 +240,7 @@ async def test_the_brain_as_a_writer(status: int, content: str, written: str | N
         return httpx.Response(status, json={"message": {"content": content}})
 
     brain = JsonModel("http://ollama", "brain", stays=True, transport=httpx.MockTransport(reply))
-    assert await BrainWriter(brain).write("that day", ["Slept 7.5 hours"], PHRASES) == written
+    assert await BrainWriter(brain).write("that day", ["Slept 7.5 hours"], NUMBERS) == written
 
 
 def test_rupees_the_indian_way() -> None:

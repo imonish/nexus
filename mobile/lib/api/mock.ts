@@ -822,6 +822,17 @@ class MockHub implements ApiClient {
 
   // --- Reports & audit -------------------------------------------------------------
 
+  async saveSleep(date: string, hours: number): Promise<void> {
+    await latency();
+    if (date === toISODate(new Date())) this.state.sleepLastNight = hours;
+  }
+
+  async processBasket(): Promise<number> {
+    await latency();
+    // The demo hub reads every photo by itself a few seconds after it arrives.
+    return this.state.basket.filter((item) => item.status === 'pending').length;
+  }
+
   private todayReport(): DailyReport {
     const items = this.todaysItems();
     const meals = items.map((item) => item.result).filter(isMealResult);
@@ -884,6 +895,13 @@ class MockHub implements ApiClient {
       week_start: weekStart,
       summary: `About ${formatNumber(avgKcal)} kcal a day, ${formatINR(spent)} spent and ${done} of ${total} check-ins done.`,
       days,
+      habits: this.state.routines
+        .filter((routine) => routine.ask_checkin)
+        .map(({ title, days: on }) => ({
+          title,
+          done: Math.max(0, on.length - 1),
+          total: on.length,
+        })),
     });
   }
 

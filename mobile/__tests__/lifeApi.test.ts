@@ -1,4 +1,3 @@
-import { isLiveFeature } from '@/lib/api/client';
 import { createRealClient } from '@/lib/api/real';
 import { fromISODate } from '@/lib/dates';
 import { eventsFor } from '@/lib/hub/live';
@@ -76,7 +75,6 @@ describe('routines, check-ins and places on the real hub', () => {
   });
 
   it('is live, and looks again when the hub says something changed', () => {
-    expect(isLiveFeature('real', 'life')).toBe(true);
     expect(eventsFor([], { type: 'life' })).toEqual([{ type: 'life_update' }]);
   });
 });

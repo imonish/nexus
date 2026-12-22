@@ -96,7 +96,8 @@ export function useSaveRoutine() {
   return useMutation({
     mutationFn: ({ id, input }: { id?: string; input: RoutineInput }) =>
       id ? api.updateRoutine(id, input) : api.createRoutine(input),
-    onSuccess: () => invalidate(queryKeys.routines(), queryKeys.allCheckins()),
+    onSuccess: () =>
+      invalidate(queryKeys.routines(), queryKeys.allCheckins(), queryKeys.allReports()),
   });
 }
 
@@ -105,6 +106,22 @@ export function useDeleteRoutine() {
   const invalidate = useInvalidate();
   return useMutation({
     mutationFn: (id: string) => api.deleteRoutine(id),
-    onSuccess: () => invalidate(queryKeys.routines(), queryKeys.allCheckins()),
+    onSuccess: () =>
+      invalidate(queryKeys.routines(), queryKeys.allCheckins(), queryKeys.allReports()),
   });
+}
+
+export function useSaveSleep() {
+  const api = useApi();
+  const invalidate = useInvalidate();
+  return useMutation({
+    mutationFn: ({ date, hours }: { date: string; hours: number }) => api.saveSleep(date, hours),
+    onSuccess: () => invalidate(queryKeys.allReports()),
+  });
+}
+
+/** Read the waiting photos now. Each result arrives on its own, through the live connection. */
+export function useProcessBasket() {
+  const api = useApi();
+  return useMutation({ mutationFn: () => api.processBasket() });
 }
