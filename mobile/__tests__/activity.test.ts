@@ -5,6 +5,9 @@ import { createRealClient } from '@/lib/api/real';
 import { toAuditEntry, toAuditPage } from '@/lib/hub/activity';
 import type { ActionEntry } from '@/lib/hub/types';
 
+// The real client also makes the demo hub, whose timers would outlive the test.
+jest.useFakeTimers({ doNotFake: ['nextTick', 'queueMicrotask', 'setImmediate'] });
+
 const entry = (extra: Partial<ActionEntry>): ActionEntry => ({
   id: 7,
   at: '2026-12-22T09:00:00Z',

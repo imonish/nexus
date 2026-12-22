@@ -75,7 +75,7 @@ export function GlassPill({
         {Icon ? <Icon size={size === 'sm' ? 12 : 16} color={textColor} strokeWidth={2.2} /> : null}
         <AppText
           variant={size === 'sm' ? 'caption' : 'subhead'}
-          style={{ color: textColor }}
+          style={[styles.label, { color: textColor }]}
           numberOfLines={1}>
           {label}
         </AppText>
@@ -85,7 +85,7 @@ export function GlassPill({
 
   if (!onPress) {
     return (
-      <View accessible accessibilityLabel={accessibilityLabel ?? label}>
+      <View accessible accessibilityLabel={accessibilityLabel ?? label} style={styles.fit}>
         {pill}
       </View>
     );
@@ -115,5 +115,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.xs + 2,
+  },
+  // A long label ends in "…" inside the pill instead of running over its edge.
+  fit: {
+    maxWidth: '100%',
+  },
+  label: {
+    flexShrink: 1,
   },
 });

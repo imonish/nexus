@@ -3,6 +3,9 @@ import { isLiveFeature } from '@/lib/api/client';
 import { toAssistantReply } from '@/lib/hub/adapter';
 import type { AssistantReply } from '@/lib/hub/types';
 
+// The real client also makes the demo hub, whose timers would outlive the test.
+jest.useFakeTimers({ doNotFake: ['nextTick', 'queueMicrotask', 'setImmediate'] });
+
 const pending = {
   action_id: 'a1',
   device_id: 'legion',

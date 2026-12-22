@@ -76,7 +76,7 @@ export default function AssistantScreen() {
       <Screen
         title="Assistant"
         subtitle="Answers from your own hub"
-        autoScrollToEnd
+        autoScrollToEnd={messages.length > 0}
         extraBottomSpace={COMPOSER_HEIGHT + spacing.lg + lift}
         headerRight={
           messages.length > 0 ? (
