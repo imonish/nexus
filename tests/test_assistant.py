@@ -15,7 +15,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from hub.brain.agent import MAX_ROUNDS, NOT_NAMED
-from hub.brain.checks import asked_app, hides_numbers, meant_device, named_in
+from hub.brain.checks import asked_app, hides_numbers, made_up, meant_device, named_in
 from hub.brain.ollama import (
     BrainUnavailable,
     ModelAnswer,
@@ -393,3 +393,37 @@ def test_ollama_problems_are_readable(answer: httpx.Response | Exception, messag
 
     with pytest.raises(BrainUnavailable, match=message):
         asyncio.run(run())
+
+
+PLUGGED = "legion is online: battery 88%, plugged in, running on mains power, disk 71% used."
+UNPLUGGED = "legion is online: battery 17%, not plugged in, not charging, running on battery."
+
+
+@pytest.mark.parametrize(
+    ("facts", "answer"),
+    [
+        (UNPLUGGED, "Your laptop is charging from battery power."),
+        (UNPLUGGED, "The laptop is plugged in and currently on battery power."),
+        (UNPLUGGED, "It has 17% battery, fully charged."),
+        (PLUGGED, "Your laptop is running on battery power."),
+        (PLUGGED, "It's not currently plugged in."),
+        (PLUGGED, "It is at 98%."),
+    ],
+)
+def test_an_answer_that_the_tool_did_not_give_is_noticed(facts: str, answer: str) -> None:
+    assert made_up(facts, answer)
+
+
+@pytest.mark.parametrize(
+    ("facts", "answer"),
+    [
+        (UNPLUGGED, "It isn't charging right now, 17% left."),
+        (UNPLUGGED, "Yes, it needs charging."),
+        (PLUGGED, "It is plugged in and charging, 88%."),
+        (PLUGGED, "No, it is not running on battery."),
+        (PLUGGED, "It's not fully charged yet."),
+        (PLUGGED, "The disk has 29% free."),
+    ],
+)
+def test_a_true_answer_is_left_alone(facts: str, answer: str) -> None:
+    assert not made_up(facts, answer)

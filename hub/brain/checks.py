@@ -24,6 +24,26 @@ NOT_AN_APP = re.compile(
     re.IGNORECASE,
 )
 
+PERCENT = re.compile(r"(\d+(?:\.\d+)?) ?(?:%|percent\b)")
+NEARLY_FULL = 95
+# "not", then at most two words: "not currently charging". "Does not need charging" is advice.
+NOT = r"(?:\bnot|n't|\bno longer)(?: (?!need)\w+){0,2} "
+SAYS = r"(?:\bis|\bare|'s|\band|\bbut|,|\bcurrently|\balready|\bstill|\bnow) "
+ON_BATTERY = r"\b(?:on|off|from|using|via) (?:its |the )?battery\b(?! (?:level|percent|at|is|of))"
+FULL = r"(?:fully charged|full battery|battery is full|battery full)\b"
+# What a text says about power. The "not" forms come first and are cut out once found, so that
+# "not plugged in" does not count as "plugged in" too.
+POWER_WORDS = [
+    (re.compile(NOT + ON_BATTERY.removeprefix(r"\b")), "plugged in"),
+    (re.compile(NOT + r"(?:plugged|connected)|\bunplugged\b"), "on battery"),
+    (re.compile(NOT + r"charging\b"), "not charging"),
+    (re.compile(rf"(?:{NOT}|\b(?:almost|nearly|until|once) (?:it's |it is )?){FULL}"), ""),
+    (re.compile(ON_BATTERY), "on battery"),
+    (re.compile(SAYS + r"(?:plugged in|connected to)|\bmains power\b"), "plugged in"),
+    (re.compile(SAYS + r"charging\b"), "charging"),
+    (re.compile(FULL), "full"),
+]
+
 
 def named_in(question: str, name: str) -> bool:
     """Did the owner say this name? For "Turn off the Legion" the model once tried to close
@@ -51,6 +71,35 @@ def hides_numbers(question: str, facts: str, answer: str) -> bool:
     said "running smoothly, no issues detected", which it made up. Then the tool's own
     sentence is the better answer."""
     return bool(HOW.search(question) and DIGIT.search(facts) and not DIGIT.search(answer))
+
+
+def power_claims(text: str) -> set[str]:
+    """What a text says about power: "plugged in", "on battery", "charging", ..."""
+    left = text.lower().replace("\u2019", "'")
+    claims = set()
+    for pattern, claim in POWER_WORDS:
+        left, times = pattern.subn(" ~ ", left)
+        if times and claim:
+            claims.add(claim)
+    return claims
+
+
+def percentages(text: str) -> set[int]:
+    return {round(float(number)) for number in PERCENT.findall(text)}
+
+
+def made_up(facts: str, answer: str) -> bool:
+    """Does the answer claim something about power, or a percentage, that no tool said?
+
+    For a laptop on battery the model said "it is plugged in", and "fully charged" at 17%.
+    Then the owner gets the tool's own sentence. A false alarm only costs a nicer sentence."""
+    known, numbers = power_claims(facts), percentages(facts)
+    if "plugged in" in known and "not charging" not in known:
+        known.add("charging")
+    if any(number >= NEARLY_FULL for number in numbers) or "full and plugged in" in facts:
+        known.add("full")
+    free = {100 - number for number in numbers}  # "71% used" is also "29% free"
+    return not (power_claims(answer) <= known and percentages(answer) <= numbers | free)
 
 
 def asked_app(question: str, devices: Iterable[str]) -> str:

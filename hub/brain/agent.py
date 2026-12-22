@@ -21,7 +21,7 @@ from mcp import Client, Tool
 from starlette.datastructures import State
 
 from hub.auth import Caller
-from hub.brain.checks import asked_app, hides_numbers, meant_device, named_in
+from hub.brain.checks import asked_app, hides_numbers, made_up, meant_device, named_in
 from hub.brain.devices import HubDevices
 from hub.brain.music import HubMusic
 from hub.brain.ollama import BrainUnavailable, ChatModel, Message, ToolRequest
@@ -178,7 +178,8 @@ class Brain:
             {"role": "user", "content": text},
         ]
         calls: list[ToolCallEntry] = []
-        last_result = ""
+        facts: list[str] = []  # everything the tools said
+        last_result = ""  # what they said last
         for _ in range(MAX_ROUNDS):
             answer = await self.model.chat(messages, tools)
             if not answer.tools and not answer.text and not last_result:
@@ -188,8 +189,13 @@ class Brain:
                 messages.append({"role": "user", "content": f"{text}\n(Your tools: {names}.)"})
                 continue
             if not answer.tools:
-                if not answer.text or hides_numbers(text, last_result, answer.text):
-                    answer.text = last_result or GIVE_UP
+                if last_result and (
+                    hides_numbers(text, last_result, answer.text)
+                    or made_up("\n".join(facts), answer.text)
+                ):
+                    logger.info("The answer did not fit the facts, so the tool's words go out")
+                    answer.text = last_result
+                answer.text = answer.text or last_result or GIVE_UP
                 return AssistantReply(reply=answer.text, tool_calls=calls)
             outcomes: list[ToolOutcome] = []
             for request in answer.tools[:MAX_CALLS_PER_ROUND]:
@@ -218,7 +224,9 @@ class Brain:
                         "content": outcome.text,
                     }
                 )
-                last_result = outcome.text
+            if news := [outcome.text for outcome in outcomes if not outcome.retry]:
+                facts += news
+                last_result = "\n".join(dict.fromkeys(news))
         logger.warning("The model used %d rounds without an answer", MAX_ROUNDS)
         return AssistantReply(reply=last_result or GIVE_UP, tool_calls=calls)
 

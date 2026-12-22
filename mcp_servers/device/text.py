@@ -161,18 +161,24 @@ def describe_device(device: DeviceSummary, now: datetime | None = None) -> str:
     return f"{name} is online: {', '.join(facts) or 'no details yet'}."
 
 
+# Every fact twice, also as a "not". With only "on battery power" the 3B model answered "Is my
+# laptop charging?" with "charging from battery power"; this wording cut such mistakes from
+# 17 to 5 of 48 (docs/evaluation.md).
+MAINS = "plugged in, running on mains power"
+BATTERY = "not plugged in, not charging, running on battery"
+
+
 def battery_text(report: StatusReport | PhoneReport | None) -> str:
     if isinstance(report, StatusReport) and report.system.battery:
         battery = report.system.battery
-        return (
-            f"{battery.percent:.0f}%, {'plugged in' if battery.plugged_in else 'on battery power'}"
-        )
+        # Windows does not say if a plugged-in battery is still filling up, so neither do we.
+        return f"{battery.percent:.0f}%, {MAINS if battery.plugged_in else BATTERY}"
     if isinstance(report, PhoneReport) and report.battery:
         state = {
-            "charging": " and it is charging now",
-            "full": ", full and plugged in",
-            "not_charging": ", plugged in but not charging",
-            "unplugged": ", on battery power",
+            "charging": ", plugged in and charging, running on mains power",
+            "full": ", full and plugged in, running on mains power",
+            "not_charging": ", plugged in but not charging, running on mains power",
+            "unplugged": f", {BATTERY}",
             "unknown": "",
         }[report.battery.state]
         return f"{report.battery.percent:.0f}%{state}"

@@ -47,6 +47,7 @@ class Case(BaseModel):
     says: list[str] = Field(default_factory=list)  # patterns the reply must contain
     fresh: bool = False  # written after the prompt was tuned, so an honest check of it
     never: list[str] = Field(default_factory=list)  # patterns it must not contain
+    swapped: bool = False  # the laptop is plugged in and the phone is not, not the other way round
 
 
 def app(pid: int, name: str, cpu: float, memory: float) -> ProcessInfo:
@@ -56,7 +57,8 @@ def app(pid: int, name: str, cpu: float, memory: float) -> ProcessInfo:
 class PretendHub:
     """Two laptops and a phone that never change."""
 
-    def __init__(self) -> None:
+    def __init__(self, swapped: bool = False) -> None:
+        self.swapped = swapped
         self.results: list[ActionResponse] = []
         self.scenes = ["home", "focus"]
 
@@ -75,13 +77,14 @@ class PretendHub:
                 disk_used_gb=363,
                 disk_percent=71,
                 uptime_seconds=5 * 3600 + 600,
-                battery=BatteryStatus(percent=64, plugged_in=False),
+                battery=BatteryStatus(percent=88 if self.swapped else 64, plugged_in=self.swapped),
             ),
             process_count=8,
             top_processes=[],
             apps=["calculator", "notepad"],
         )
-        phone = PhoneReport(collected_at=now, battery=PhoneBattery(percent=41, state="charging"))
+        state = "unplugged" if self.swapped else "charging"
+        phone = PhoneReport(collected_at=now, battery=PhoneBattery(percent=41, state=state))
         yesterday = now - timedelta(days=1)
         return [
             DeviceSummary(device_id="legion", online=True, status=laptop),
@@ -168,7 +171,7 @@ async def run(model: str, show_all: bool) -> int:
     for case in cases:
         started = time.perf_counter()
         try:
-            reply = await brain.answer(PretendHub(), PretendMusic(), case.ask)
+            reply = await brain.answer(PretendHub(case.swapped), PretendMusic(), case.ask)
         except BrainUnavailable as exc:
             print(f"Stopped: {exc}")
             return 2

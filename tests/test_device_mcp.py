@@ -107,11 +107,14 @@ def test_runs_a_scene_by_its_name(hub: FakeHub) -> None:
 def test_status_of_one_device_and_of_all(hub: FakeHub) -> None:
     ok, laptop = call(hub, "get_status", device="Legion")
     assert ok
-    assert "battery 80%, on battery power" in laptop
+    assert "battery 80%, not plugged in, not charging, running on battery" in laptop
     assert "CPU 12%" in laptop
     ok, everything = call(hub, "get_status")
     assert "legion (laptop) is online" in everything
-    assert "phone (phone) is online: battery 67% and it is charging now." in everything
+    assert (
+        "phone (phone) is online: battery 67%, plugged in and charging, running on mains power."
+        in everything
+    )
     assert "browser" not in everything  # a remote control, not a machine
 
 
@@ -184,7 +187,7 @@ def test_offline_device_tells_when_it_was_last_seen(report: StatusReport) -> Non
     )
     assert describe_device(device, NOW) == (
         "yoga (laptop) is offline, last seen 3 hours ago. "
-        "Its last known battery was 80%, on battery power."
+        "Its last known battery was 80%, not plugged in, not charging, running on battery."
     )
 
 
