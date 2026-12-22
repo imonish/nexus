@@ -170,7 +170,7 @@ Measured on Day 1 with `nvidia-smi` (details in [models.md](models.md)):
 | Windows and open apps | always | 0.9–1.6 GB |
 | Brain (`qwen2.5:3b`) | always | 2.1 GB |
 | Notes search (`nomic-embed-text`) | on demand; fits beside the brain | 0.4 GB |
-| Meal photos (`qwen2.5vl:3b`) | nightly batch; Ollama unloads the brain while it runs | 4.0 GB |
+| Meal photos (`qwen3-vl:4b-instruct`) | nightly batch; the brain is out while it runs | 4.2 GB |
 | Speech (faster-whisper, Piper) | always, in normal RAM | none: CPU only (ADR-002, ADR-013) |
 | OCR (PaddleOCR) | on demand | none: CPU only (ADR-002) |
 | Two GPU specialists at once | **never** | n/a |

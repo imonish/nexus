@@ -158,14 +158,14 @@ everything is there). Full details: `docs/models.md`.
 | 3 | Text to speech | Piper `en_US-lessac-medium` | CPU | 60 MB | none | 0.13–0.23 s for 3 s of speech |
 | 4 | Notes search (embeddings) | `nomic-embed-text` (Ollama) | GPU | 0.3 GB | 0.4 GB | 768-number vector |
 | 5 | Receipt OCR | PaddleOCR 3.8.0, PP-OCRv6 medium, PaddlePaddle 3.3.1 CPU | CPU | 0.13 GB | none | ~3.1 s per receipt (load 1.2 s) |
-| 6 | Meal photos | `qwen2.5vl:3b` (Ollama) | GPU | 3.2 GB | **4.0 GB** | ~1 s per question, 56 tok/s (load 4.7–5.4 s) |
+| 6 | Meal photos | `qwen3-vl:4b-instruct` (Ollama), since 2026-12-23 | GPU | 3.3 GB | **4.2 GB** | 2.2 s per photo, 91 tok/s (load 3.8–5.3 s) |
 | 7 | Wake word *(optional)* | openWakeWord `hey_jarvis` (stand-in; "Hey Nexus" can be trained in Sprint 2) | CPU | 10 MB | none | – |
 | 8 | Backup brain *(optional)* | `qwen3:4b` (Ollama) | GPU | 2.5 GB | 3.1 GB | 5.5 s for two sentences after ~450 tokens of reasoning, 91 tok/s |
 | 9 | Backup vision *(optional)* | `moondream` (Ollama) | GPU | 1.7 GB | 2.2 GB | ~1 s, 221 tok/s (load 2.5 s) |
 
 **Sharing the 6 GB GPU (measured):** Windows and open apps already use 0.9–1.6 GB. With the brain
 kept loaded (`keep_alive: -1`): + `nomic-embed-text` fits (3.5 GB in use); + `moondream` fits
-(5.2 GB); + `qwen2.5vl:3b` does **not** fit: Ollama unloads the brain by itself, and the next
+(5.2 GB); + the meal model does **not** fit: Ollama unloads the brain by itself, and the next
 command waits 2.85 s for it to reload. `ollama ps` reports less than the real use; plan with
 `nvidia-smi` numbers. So: notes search can run any time; **meal photos go to the nightly batch**;
 `moondream` is the daytime fallback for photos; the backup brain replaces the brain, never runs
@@ -592,11 +592,11 @@ owner's board, is at the end of the Day 10 part of `docs/progress.md`. Checked i
 | NX-1201, NX-1203 Routines and check-ins (P0) | ✅ `hub/life/`, Life tab |
 | NX-1202 Notifications (P0), NX-1204 Geofence (P1) | ✅ built, in `mobile/lib/reminders/` and `mobile/lib/places/`; not tried on the phone yet |
 | NX-1301 Receipt server (P0) | ✅ PaddleOCR in its own process, then the brain; 77 of 80 fields right (NX-1403) |
-| NX-1302 Vision server (P0) | 🟡 works with `qwen2.5vl:3b`, but finds only about half of the foods |
-| NX-1303 Calorie range (P1) | ✅ `data/nutrition_in.csv`, 100 foods, approximate values |
-| NX-1304 Nightly batch (P0), NX-1305 VRAM (P1) | ✅ `hub/nightly/`, 02:00 or "Read now"; at most 4.8 of 6 GB in use |
+| NX-1302 Vision server (P0) | ✅ `qwen3-vl:4b-instruct` (ADR-022, before: `qwen2.5vl:3b`), finds about two thirds of the foods |
+| NX-1303 Calorie range (P1) | ✅ `data/nutrition_in.csv`, 101 foods, approximate values |
+| NX-1304 Nightly batch (P0), NX-1305 VRAM (P1) | ✅ `hub/nightly/`, 02:00 or "Read now"; at most 5.4 of 6 GB in use |
 | NX-1401 Daily summary (P0), NX-1402 Weekly report (P1) | ✅ `hub/reports/`: Python counts, the brain writes, the hub checks |
-| NX-1404 Evaluate 20 meal photos (P1) | ✅ 52% of foods found, calories 39% off on average (10 test photos, docs/evaluation.md) |
+| NX-1404 Evaluate 20 meal photos (P1) | ✅ 64% of foods found, calories 27% off on average (10 test photos, docs/evaluation.md) |
 
 Decisions: ADR-019 (places stay on the phone), ADR-020 (one batch, one model at a time), ADR-021 (the hub counts).
 
@@ -656,7 +656,7 @@ Decisions: ADR-019 (places stay on the phone), ADR-020 (one batch, one model at 
 If Windows ever shows a "blocked some features of Python" pop-up, its Cancel button makes Block
 rules that beat the Allow rule: list the Python rules, read them, remove only the pop-up ones.
 
-**Next: try Days 12 to 14 on the phone (checklist in `mobile/README.md`), maybe a better meal model (`qwen3-vl:4b-instruct`), then Day 15 (launch).** Planned
+**Next: try Days 12 to 14 on the phone (checklist in `mobile/README.md`), then Day 15 (launch).** Planned
 later: a `routine` MCP server, so the assistant can add routines; deleting a note or photo; pairing through a one-time code shown in the phone app; token expiry or last-used checks;
 biometrics for the app; sending the process list less often; Alembic migrations when a table must
 change; the assistant remembering the question before.

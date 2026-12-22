@@ -44,7 +44,7 @@ class Settings(BaseSettings):
     # How long the hub waits for the brain's answer. Loading the model counts too.
     brain_timeout_seconds: float = Field(default=60, gt=0)
     embed_model: str = "nomic-embed-text"
-    vision_model: str = "qwen2.5vl:3b"
+    vision_model: str = "qwen3-vl:4b-instruct"
     # Speech runs on the CPU (int8) so the GPU stays free for the LLMs.
     whisper_model: str = "small"
     whisper_device: Literal["cpu", "cuda"] = "cpu"

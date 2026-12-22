@@ -26,6 +26,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))  # run as a plai
 from pydantic import BaseModel, Field
 
 from hub.config import REPO_ROOT, get_settings
+from hub.nightly.vram import VramMeter
 from hub.readers import FoodTable, JsonModel, MealReader
 from hub.readers.model import Unreadable
 from hub.readers.nutrition import simple
@@ -91,32 +92,38 @@ async def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--folder", type=Path, default=FOLDER)
     parser.add_argument("--part", choices=["all", "practice", "test"], default="all")
+    parser.add_argument("--model", help="another vision model in Ollama, to compare")
     args = parser.parse_args()
     listed = json.loads((args.folder / "answers.json").read_text("utf-8"))
     answers = part_of([Answer.model_validate(entry) for entry in listed], args.part)
     settings = get_settings()
     table = FoodTable()
-    reader = MealReader(JsonModel(settings.ollama_url, settings.vision_model), table)
+    reader = MealReader(JsonModel(settings.ollama_url, args.model or settings.vision_model), table)
     scores: list[Score] = []
-    await reader.load()
-    started = time.perf_counter()
     try:
-        for answer in answers:
-            try:
-                meal = await reader.read(args.folder / answer.photo)
-            except Unreadable:
-                meal = None
-            result = score(answer, meal, table)
-            scores.append(result)
-            seen = (
-                ", ".join(f"{food.name} ({food.portion})" for food in meal.foods) if meal else "-"
-            )
-            print(
-                f"{answer.photo}: {seen} | missed {result.missed or 'nothing'}, extra "
-                f"{result.extra or 'nothing'} | {result.kcal_got:.0f} kcal, right "
-                f"{result.kcal_right:.0f} ({result.error:.0%} off)"
-            )
-        seconds = (time.perf_counter() - started) / len(answers)
+        async with VramMeter() as meter:
+            started = time.perf_counter()
+            await reader.load()
+            loading = time.perf_counter() - started
+            started = time.perf_counter()
+            for answer in answers:
+                try:
+                    meal = await reader.read(args.folder / answer.photo)
+                except Unreadable:
+                    meal = None
+                result = score(answer, meal, table)
+                scores.append(result)
+                seen = (
+                    ", ".join(f"{food.name} ({food.portion})" for food in meal.foods)
+                    if meal
+                    else "-"
+                )
+                print(
+                    f"{answer.photo}: {seen} | missed {result.missed or 'nothing'}, extra "
+                    f"{result.extra or 'nothing'} | {result.kcal_got:.0f} kcal, right "
+                    f"{result.kcal_right:.0f} ({result.error:.0%} off)"
+                )
+            seconds = (time.perf_counter() - started) / len(answers)
     finally:
         await reader.unload()
         await reader.vision.close()
@@ -129,7 +136,8 @@ async def main() -> None:
     print(f"Foods found: {found}/{foods} ({found / foods:.0%}), extra: {extra}")
     print(f"Calorie error: {average:.0%} on average, {middle:.0%} in the middle")
     print(f"Right calories inside the range: {sum(s.in_range for s in scores)}/{count}")
-    print(f"{seconds:.1f} s for each photo")
+    print(f"{reader.model}: loads in {loading:.1f} s, {seconds:.1f} s for each photo")
+    print(f"Most GPU memory in use: {(meter.peak_mb or 0) / 1024:.1f} GB")
 
 
 if __name__ == "__main__":

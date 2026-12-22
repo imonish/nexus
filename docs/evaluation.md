@@ -11,7 +11,7 @@ NX-1003, NX-1103, NX-1305, NX-1401, NX-1403, NX-1404).
 | How long does a spoken question take? | **3.3 s** in the middle, 4.4 s at worst, from sound to spoken answer |
 | Does note search find the right note? | **12 of 12** questions, the right note first |
 | Does it read receipts correctly? | **77 of 80** fields (96%), on 20 receipts it had never seen. *We made them ourselves* |
-| Does it read meals correctly? | **Only about half.** 13 of 25 foods (52%) on the test photos; calories 39% off on average, 28% in the middle |
+| Does it read meals correctly? | **Partly.** 16 of 25 foods (64%) on the test photos; calories 27% off on average, 20% in the middle |
 | How well does it hear? | 12 of 12 sentences word for word (a computer voice, no noise) |
 
 ## How we test the brain
@@ -164,12 +164,17 @@ were tuned on 20 *other* receipts, from other shops, so these were new to the hu
 
 ## The nightly batch: time and GPU memory (NX-1305)
 
-Five photos on the Legion, 45.5 s in all. The hub measures this in every batch.
+Five photos on the Legion, 59.5 s in all with the new meal model (45.5 s with the old one). The hub measures this in
+every batch.
 
 | Step | Load | Read | Unload | Most GPU memory in use |
 |---|---|---|---|---|
-| 2 receipts (OCR on the CPU, then the brain) | 9.2 s | 23.4 s | 0.7 s | 2.9 GB |
-| 3 meals (`qwen2.5vl:3b`) | 5.6 s | 2.6 s | 3.7 s, with the brain back | **4.8 GB** of 6 |
+| 2 receipts (OCR on the CPU, then the brain) | 12.5 s | 20.9 s | 0.8 s | 3.3 GB |
+| 3 meals (`qwen3-vl:4b-instruct`) | 10.1 s | 7.0 s | 7.8 s, with the brain back | **5.4 GB** of 6 |
+| *Before:* 3 meals (`qwen2.5vl:3b`) | 5.6 s | 2.6 s | 3.7 s | 4.8 GB |
+
+5.4 GB is close to the limit. If other programs use much of the GPU, Ollama moves a part of the model to the CPU: slower,
+but it still works.
 
 ## Daily and weekly summaries (NX-1401)
 
@@ -178,40 +183,45 @@ or blame), 0.6 s each. The other one was replaced by the hub's own plain sentenc
 
 ## Meals (NX-1404): the weakest part
 
-20 real photos of Indian meals from Wikimedia Commons, with `qwen2.5vl:3b`. The right answers
-(`data/eval/meals/answers.json`) were written by Claude, the AI coding assistant, from looking at each photo and its
-title, **before** the model's first run. Nobody weighed the food: the right calories come from our own table too, so the
-error shows how well the photo was read, not how good the table is.
+20 real photos of Indian meals from Wikimedia Commons. The right answers (`data/eval/meals/answers.json`) were
+written by Claude, the AI coding assistant, from looking at each photo and its title, **before** any model saw them.
+Nobody weighed the food: the right calories come from our own table too, so the error shows how well the photo was read,
+not how good the table is.
 
-Every second photo was for practice. The others were the test: nothing was tuned on them, except the counting bug below.
+Every second photo was for practice. The others were the test: no question was tuned on them.
 
-| | Practice (10) before | Practice after | Test (10) before | Test, new question | Test, counting fixed |
-|---|---|---|---|---|---|
-| Foods found | 6/30 (20%) | 14/30 (47%) | 8/25 (32%) | 11/25 (44%) | **13/25 (52%)** |
-| Foods that are not there | 22 | 17 | 14 | 17 | 15 |
-| Calorie error, average | 40% | 13% | 92% | 68% | **39%** |
-| Calorie error, middle | 37% | 11% | 58% | 31% | **28%** |
-| Right calories inside the range | 4/10 | 7/10 | 3/10 | 7/10 | 5/10 |
+| On the 10 test photos | First try | New question, counting fixed | **New model** |
+|---|---|---|---|
+| Model | `qwen2.5vl:3b` | `qwen2.5vl:3b` | **`qwen3-vl:4b-instruct`** |
+| Foods found | 8/25 (32%) | 13/25 (52%) | **16/25 (64%)** |
+| Foods that are not there | 14 | 15 | 14 |
+| Calorie error, average | 92% | 39% | **27%** |
+| Calorie error, middle | 58% | 28% | **20%** |
+| Right calories inside the range | 3/10 | 5/10 | **7/10** |
+| Time for each photo | 1.8 s | 2.0 s | 2.2 s |
+| Foods found in the practice photos | 6/30 (20%) | 14/30 (47%) | 21/30 (70%) |
+| Calorie error in the practice photos | 40% | 13% | 16% |
 
 **What helped**
 
-- **Hints on how dishes look.** The model saw the food but did not know its Indian name: poha was "rice", upma was
-  "dal". The question now says "yellow rice flakes: poha". We tried 11 questions on the practice photos. Giving it the
-  whole menu of our table made it worse: it copied the menu.
+- **A newer model of the same size.** It knows masala dosa, sambar and upma, which the old one mostly missed.
+- **Hints on how dishes look,** such as "yellow rice flakes: poha". The old model saw the food but called poha "rice"
+  and upma "dal". The new one finds more with the hints too: 21 foods instead of 17 in practice.
 - **A real bug in our code.** Eight slices of tomato were counted as eight servings of an unknown food, about 1,900
   kcal. Now pieces of a dish that comes in bowls are one bowl, and an unknown food counts once. We saw this in the
-  test half, so the last column is not fully blind. "Test, new question" is.
+  test half, so the last two columns are not fully blind. With the new question alone the old model got 11 of 25 foods
+  and 68% error.
 
 **How to read it**
 
-- The practice error of 13% is partly **luck**: "dosa and poha" for poori and potato has nearly the same calories.
-- Good at: poha, samosa, curd rice, plain dosa, medu vada. Bad at: masala dosa (looks like a plain one from outside),
-  sambar, upma, pongal, and plates with many things.
+- The old model's practice error of 13% was partly **luck**: it said "dosa and poha" for poori and potato, which has
+  nearly the same calories. Look at the foods found, too.
+- Still bad at: bhatura (it says poori), pongal, the potato next to a poori, and plates with many things.
 - Ten photos are few: one bad photo moves the average by several points.
-- So the app's calories are a rough hint, not a diary to trust. A better vision model is the next thing to try, for
-  example `qwen3-vl:4b-instruct` (3.3 GB to download, about the size of today's).
+- So the app's calories are a hint, not a diary to trust.
 
 Your own meals: put photos and an `answers.json` in a folder that git ignores, then `eval_meals.py --folder <folder>`.
+Another model: `eval_meals.py --part test --model <name>`.
 
 ## Which model?
 

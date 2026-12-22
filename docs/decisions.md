@@ -854,7 +854,7 @@ one big model fits on the GPU.
 
 - A photo is read hours later, unless you ask for it. During a batch the assistant answers slowly.
 - The nutrition table is approximate (see `data/README.md`).
-- The meal model finds only about half of the foods (NX-1404 in [evaluation.md](evaluation.md)), so its calories are a hint.
+- The meal model finds about two thirds of the foods (ADR-022), so its calories are a hint.
 
 ## ADR-021: The hub counts, the brain only writes
 
@@ -873,3 +873,24 @@ one big model fits on the GPU.
 
 1. A 3B model adds up badly and likes to praise. Both are worse than a dry sentence.
 2. The check makes a wrong number impossible to miss, so the report can be trusted.
+
+## ADR-022: `qwen3-vl:4b-instruct` reads the meals
+
+**Date:** 2026-12-23 (NX-1302, NX-1404)
+**Status:** Accepted, replaces `qwen2.5vl:3b`
+
+### Decision
+
+- The meal photos are read by `qwen3-vl:4b-instruct` (`VISION_MODEL` in `.env`), only in the batch.
+- We take the "instruct" version, not the "thinking" one: the brain test showed that a thinking model is too slow here.
+
+### Why
+
+1. Same 10 test photos, same question: 64% of the foods found instead of 52%, calories 27% off instead of 39%.
+2. Nearly the same size (3.3 GB) and speed (2.2 s for each photo).
+
+### Trade-offs we accept
+
+- It takes 4.2 GB of the GPU, and the batch reaches 5.4 of 6 GB. A bigger model would not fit.
+- It misses about one food in three, or calls it by another name. Changing the foods by hand in the app
+  would help, and is not built.

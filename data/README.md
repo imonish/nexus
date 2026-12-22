@@ -4,7 +4,7 @@ Small, versioned data files:
 
 - `eval/assistant.json`: 142 test commands with the tool calls and words they should cause. Run them
   with `scripts\eval_assistant.py`; results are in [docs/evaluation.md](../docs/evaluation.md).
-- `nutrition_in.csv`: 100 Indian foods, each with a low and a high value for one usual serving. **These are approximate
+- `nutrition_in.csv`: 101 Indian foods, each with a low and a high value for one usual serving. **These are approximate
   values from general knowledge, checked roughly against public figures.** They are not copied from an official table
   such as IFCT, and they are not for medical use.
 - `eval/receipts/`: 20 made-up receipts and their right answers. Score them with `scripts\eval_receipts.py`.
