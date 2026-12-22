@@ -3,7 +3,6 @@ import {
   requestRecordingPermissionsAsync,
   setAudioModeAsync,
   useAudioRecorder,
-  useAudioRecorderState,
 } from 'expo-audio';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { Platform } from 'react-native';
@@ -18,6 +17,8 @@ export const MAX_RECORDING_MS = 60_000;
 const MIN_RECORDING_MS = 700;
 /** How many bars the live waveform shows. */
 export const WAVE_BARS = 32;
+/** How often the waveform and the timer update while recording. */
+const TICK_MS = 80;
 
 export type RecordingResult =
   | { kind: 'audio'; file: UploadFile; durationMs: number }
@@ -39,14 +40,19 @@ function level(metering: number | undefined): number {
  */
 export function useVoiceRecorder(onResult: (result: RecordingResult) => void) {
   const recorder = useAudioRecorder({ ...RecordingPresets.HIGH_QUALITY, isMeteringEnabled: true });
-  const state = useAudioRecorderState(recorder, 80);
   const [recording, setRecording] = useState(false);
+  const [durationMs, setDurationMs] = useState(0);
   const [levels, setLevels] = useState<number[]>([]);
   // "Released before the mic was ready" and "already finishing" guards.
   const phase = useRef<'idle' | 'starting' | 'recording' | 'stopping'>('idle');
   const releasedEarly = useRef<{ cancel: boolean } | null>(null);
 
-  const report = useEffectEvent(onResult);
+  // The newest callback, for start() and finish(): they run from touches, after awaits.
+  const onResultRef = useRef(onResult);
+  useEffect(() => {
+    onResultRef.current = onResult;
+  }, [onResult]);
+  const report = (result: RecordingResult) => onResultRef.current(result);
 
   const finish = async (cancel = false) => {
     if (phase.current === 'starting') {
@@ -55,25 +61,26 @@ export function useVoiceRecorder(onResult: (result: RecordingResult) => void) {
     }
     if (phase.current !== 'recording') return;
     phase.current = 'stopping';
-    const durationMs = recorder.getStatus().durationMillis;
+    const recordedMs = recorder.getStatus().durationMillis;
     try {
       await recorder.stop();
     } catch {
       // Already stopped; the file (if any) is still there.
     }
     setRecording(false);
+    setDurationMs(0);
     setLevels([]);
     phase.current = 'idle';
     await setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true }).catch(() => {});
 
     if (cancel) return report({ kind: 'cancelled' });
-    if (durationMs < MIN_RECORDING_MS) return report({ kind: 'too_short' });
+    if (recordedMs < MIN_RECORDING_MS) return report({ kind: 'too_short' });
     const uri = recorder.uri;
     if (!uri) return report({ kind: 'failed' });
     const web = Platform.OS === 'web';
     report({
       kind: 'audio',
-      durationMs,
+      durationMs: recordedMs,
       file: {
         uri,
         name: web ? 'question.webm' : 'question.m4a',
@@ -114,15 +121,19 @@ export function useVoiceRecorder(onResult: (result: RecordingResult) => void) {
     if (early) void finish(early.cancel);
   };
 
-  const onTick = useEffectEvent((metering: number | undefined, durationMs: number) => {
-    if (!recording) return;
-    setLevels((current) => [...current, level(metering)].slice(-WAVE_BARS));
-    if (durationMs >= MAX_RECORDING_MS) void finish();
+  const onTick = useEffectEvent(() => {
+    if (phase.current !== 'recording') return;
+    const status = recorder.getStatus();
+    setDurationMs(status.durationMillis);
+    setLevels((current) => [...current, level(status.metering)].slice(-WAVE_BARS));
+    if (status.durationMillis >= MAX_RECORDING_MS) void finish();
   });
 
   useEffect(() => {
-    onTick(state.metering, state.durationMillis);
-  }, [state.metering, state.durationMillis]);
+    if (!recording) return;
+    const timer = setInterval(() => onTick(), TICK_MS);
+    return () => clearInterval(timer);
+  }, [recording]);
 
-  return { recording, durationMs: recording ? state.durationMillis : 0, levels, start, finish };
+  return { recording, durationMs, levels, start, finish };
 }

@@ -42,6 +42,8 @@ async function prepare(): Promise<void> {
   if (Platform.OS === 'android') {
     await Notifications.setNotificationChannelAsync(CHANNEL_ID, {
       name: 'Routine reminders',
+      // It exists; the lint plugin cannot read how expo-notifications exports this enum.
+      // eslint-disable-next-line import/namespace
       importance: Notifications.AndroidImportance.HIGH,
       lightColor: '#34C77B',
     });
