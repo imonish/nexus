@@ -1,0 +1,102 @@
+name,unit,kcal_min,kcal_max,also
+Idli,piece,40,75,idly;rava idli;steamed rice cake
+Plain dosa,piece,110,190,dosa;dosai;sada dosa
+Masala dosa,piece,250,420,potato dosa
+Uttapam,piece,180,280,uthappam;onion uttapam
+Paniyaram,piece,35,70,kuzhi paniyaram;appe;paddu
+Medu vada,piece,90,150,vada;vadai;ulundu vadai
+Upma,bowl,190,280,rava upma
+Poha,bowl,190,290,aval;kanda poha;flattened rice
+Pongal,bowl,240,370,ven pongal;khara pongal
+Sweet pongal,bowl,280,450,sakkarai pongal;chakkara pongal
+Sambar,bowl,70,150,sambhar
+Rasam,bowl,25,70,
+Coconut chutney,bowl,60,130,chutney;white chutney
+Green chutney,bowl,10,40,mint chutney;coriander chutney
+Tomato chutney,bowl,30,80,red chutney
+Sweet chutney,bowl,40,120,tamarind chutney;date chutney;imli chutney
+Ketchup,bowl,15,60,tomato ketchup;tomato sauce;sauce;chilli sauce
+Chapati,piece,70,120,roti;phulka;chapathi;rotli;flatbread
+Paratha,piece,180,300,parotta;plain paratha;kerala parotta
+Aloo paratha,piece,220,350,stuffed paratha
+Naan,piece,230,330,butter naan;garlic naan;tandoori naan
+Poori,piece,80,130,puri
+Bhatura,piece,220,320,bhature
+Papad,piece,30,60,papadum;appalam;pappadam
+Rice,bowl,180,260,white rice;steamed rice;plain rice;boiled rice
+Curd rice,bowl,180,280,thayir sadam;yogurt rice
+Lemon rice,bowl,230,350,
+Jeera rice,bowl,220,330,cumin rice
+Tamarind rice,bowl,250,380,puliyodarai;pulihora
+Khichdi,bowl,200,320,
+Fried rice,plate,350,600,veg fried rice;egg fried rice
+Chicken biryani,plate,400,700,biryani;biriyani
+Mutton biryani,plate,450,780,lamb biryani
+Vegetable biryani,plate,330,560,veg biryani;pulao;pulav;vegetable pulao
+Dal,bowl,110,210,dal tadka;dal fry;lentil soup;lentil curry;lentil;daal
+Dal makhani,bowl,220,380,
+Rajma,bowl,170,290,kidney bean curry
+Chole,bowl,190,330,chana masala;chickpea curry;channa;chickpea
+Paneer butter masala,bowl,300,480,paneer makhani;shahi paneer;paneer curry
+Palak paneer,bowl,220,370,spinach paneer
+Mixed vegetable curry,bowl,100,220,vegetable curry;sabzi;kurma;korma;curry;vegetable
+Aloo gobi,bowl,120,230,potato cauliflower
+Potato curry,bowl,130,250,aloo sabzi;aloo curry;potato masala;potato
+Bhindi,bowl,90,190,okra;ladies finger
+Poriyal,bowl,60,150,cabbage poriyal;beans poriyal;stir fried vegetable;thoran
+Chicken curry,bowl,220,380,chicken gravy;chicken masala
+Butter chicken,bowl,330,520,chicken makhani
+Tandoori chicken,piece,130,240,grilled chicken;chicken leg
+Fried chicken,piece,180,320,chicken fry;chicken sixty five
+Chicken tikka,piece,40,70,
+Fish curry,bowl,180,320,fish gravy;meen kuzhambu
+Fried fish,piece,150,280,fish fry
+Mutton curry,bowl,260,450,lamb curry
+Boiled egg,piece,65,85,egg;hard boiled egg
+Omelette,piece,120,220,omelet;egg omelette
+Fried egg,piece,85,130,bulls eye;half boil
+Egg curry,bowl,200,330,
+Curd,bowl,70,130,yogurt;yoghurt;dahi
+Raita,bowl,60,130,onion raita
+Salad,bowl,20,70,green salad;cucumber;onion;vegetable salad;tomato;carrot;lime;lemon;green chilli;green chili
+Pickle,piece,10,40,achar
+Samosa,piece,180,310,
+Pakora,piece,40,80,bhaji;bajji;pakoda;fritter
+Bonda,piece,70,140,mysore bonda;aloo bonda;potato bonda
+Pav bhaji,plate,380,620,
+Vada pav,piece,240,380,
+Pani puri,piece,25,50,golgappa
+Bread,piece,65,100,white bread;toast;brown bread
+Sandwich,piece,200,380,veg sandwich;cheese sandwich
+Burger,piece,300,560,chicken burger;veg burger
+Pizza,piece,220,340,
+Noodles,plate,330,580,chow mein;hakka noodle;maggi
+Pasta,plate,320,600,spaghetti
+French fries,plate,250,450,fry;chip
+Oats,bowl,130,250,oatmeal;porridge
+Cornflakes,bowl,170,280,cereal
+Tea,cup,40,110,chai;milk tea
+Filter coffee,cup,50,120,coffee;milk coffee
+Black coffee,cup,2,10,black tea;green tea
+Milk,glass,120,190,
+Lassi,glass,150,300,sweet lassi
+Buttermilk,glass,25,70,chaas;moru
+Fruit juice,glass,90,170,orange juice;juice;mango juice
+Soft drink,glass,80,150,cola;soda
+Water,glass,0,0,
+Banana,piece,80,125,
+Apple,piece,65,110,
+Orange,piece,45,80,
+Mango,piece,110,210,
+Fruit salad,bowl,80,170,fruit;mixed fruit
+Gulab jamun,piece,130,210,
+Jalebi,piece,100,200,
+Rasgulla,piece,100,170,rosogolla
+Laddu,piece,140,250,ladoo
+Halwa,bowl,250,450,kesari;gajar halwa;sheera
+Kheer,bowl,180,330,payasam;rice pudding
+Ice cream,bowl,130,270,
+Chocolate,piece,40,110,
+Biscuit,piece,30,75,cookie
+Cake,piece,220,400,pastry
+Peanuts,bowl,160,300,groundnut;nut

@@ -1,6 +1,8 @@
 // The hub's JSON, as TypeScript types. They mirror hub/protocol.py and hub/schemas.py:
 // when a field changes there, change it here too.
 
+import type { BasketKind, BasketStatus, MealResult, ReceiptResult } from '@/lib/api/types';
+
 export type DeviceKind = 'laptop' | 'phone' | 'app';
 
 export interface Battery {
@@ -133,6 +135,32 @@ export interface AssistantReply {
   timings_ms: Record<string, number>;
 }
 
+// The basket (Day 11): GET /basket, POST /basket/photo, /notes and /notes/voice.
+export interface HubBasketItem {
+  id: string;
+  kind: BasketKind;
+  status: BasketStatus;
+  created_at: string;
+  text: string | null;
+  image_url: string | null;
+  result: MealResult | ReceiptResult | null;
+}
+
+/** GET /notes/search */
+export interface HubNoteHit {
+  item: HubBasketItem;
+  score: number;
+}
+
+/** GET /checkins. Routines and place events look the same on the hub and on the screens. */
+export interface HubCheckIn {
+  id: string;
+  routine_id: string;
+  date: string;
+  answer: 'yes' | 'no' | null;
+  answered_at: string | null;
+}
+
 // Messages on the live WebSocket /ws/live.
 export type LiveMessage =
   | { type: 'snapshot'; devices: DeviceSummary[] }
@@ -140,6 +168,9 @@ export type LiveMessage =
   | { type: 'presence'; device_id: string; online: boolean; at: string }
   | { type: 'device_added'; device: DeviceSummary }
   | { type: 'device_removed'; device_id: string }
+  | { type: 'basket'; item: HubBasketItem }
+  | { type: 'basket_gone'; id: string }
+  | { type: 'life' }
   | ({ type: 'action'; by: string } & ActionResponse);
 
 // What the app needs to reach the hub. The token comes from (on the Legion)

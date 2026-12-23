@@ -1,0 +1,142 @@
+[
+  {
+    "photo": "receipt_01.jpg",
+    "merchant": "PARADISE FAMILY RESTAURANT",
+    "amount": 881.0,
+    "date": "2026-08-28",
+    "category": "Food & drinks"
+  },
+  {
+    "photo": "receipt_02.jpg",
+    "merchant": "Dr Smile Dental Clinic",
+    "amount": 412.0,
+    "date": "2026-07-07",
+    "category": "Health"
+  },
+  {
+    "photo": "receipt_03.jpg",
+    "merchant": "HIGHWAY FUELS",
+    "amount": 946.0,
+    "date": "2026-06-07",
+    "category": "Transport"
+  },
+  {
+    "photo": "receipt_04.jpg",
+    "merchant": "STEP UP FOOTWEAR",
+    "amount": 3014.0,
+    "date": "2026-09-02",
+    "category": "Shopping"
+  },
+  {
+    "photo": "receipt_05.jpg",
+    "merchant": "NILGIRI FRESH MART",
+    "amount": 161.0,
+    "date": "2026-12-07",
+    "category": "Groceries"
+  },
+  {
+    "photo": "receipt_06.jpg",
+    "merchant": "PARADISE FAMILY RESTAURANT",
+    "amount": 426.0,
+    "date": "2026-10-08",
+    "category": "Food & drinks"
+  },
+  {
+    "photo": "receipt_07.jpg",
+    "merchant": "WELLNESS MEDICAL HALL",
+    "amount": 605.0,
+    "date": "2026-11-30",
+    "category": "Health"
+  },
+  {
+    "photo": "receipt_08.jpg",
+    "merchant": "HIGHWAY FUELS",
+    "amount": 972.0,
+    "date": "2026-11-30",
+    "category": "Transport"
+  },
+  {
+    "photo": "receipt_09.jpg",
+    "merchant": "HOME & HEARTH",
+    "amount": 3387.0,
+    "date": "2026-09-09",
+    "category": "Shopping"
+  },
+  {
+    "photo": "receipt_10.jpg",
+    "merchant": "NILGIRI FRESH MART",
+    "amount": 272.0,
+    "date": "2026-11-21",
+    "category": "Groceries"
+  },
+  {
+    "photo": "receipt_11.jpg",
+    "merchant": "PARADISE FAMILY RESTAURANT",
+    "amount": 420.0,
+    "date": "2026-07-14",
+    "category": "Food & drinks"
+  },
+  {
+    "photo": "receipt_12.jpg",
+    "merchant": "Dr Smile Dental Clinic",
+    "amount": 972.0,
+    "date": "2026-07-19",
+    "category": "Health"
+  },
+  {
+    "photo": "receipt_13.jpg",
+    "merchant": "HIGHWAY FUELS",
+    "amount": 951.0,
+    "date": "2026-10-13",
+    "category": "Transport"
+  },
+  {
+    "photo": "receipt_14.jpg",
+    "merchant": "HOME & HEARTH",
+    "amount": 2932.0,
+    "date": "2026-10-06",
+    "category": "Shopping"
+  },
+  {
+    "photo": "receipt_15.jpg",
+    "merchant": "SUPER SAVE BAZAAR",
+    "amount": 464.0,
+    "date": "2026-07-03",
+    "category": "Groceries"
+  },
+  {
+    "photo": "receipt_16.jpg",
+    "merchant": "PARADISE FAMILY RESTAURANT",
+    "amount": 896.5,
+    "date": "2026-07-13",
+    "category": "Food & drinks"
+  },
+  {
+    "photo": "receipt_17.jpg",
+    "merchant": "Dr Smile Dental Clinic",
+    "amount": 909.0,
+    "date": "2026-11-01",
+    "category": "Health"
+  },
+  {
+    "photo": "receipt_18.jpg",
+    "merchant": "SHREE TRAVELS",
+    "amount": 867.0,
+    "date": "2026-06-20",
+    "category": "Transport"
+  },
+  {
+    "photo": "receipt_19.jpg",
+    "merchant": "Gadget Galaxy",
+    "amount": 2162.0,
+    "date": "2026-11-02",
+    "category": "Shopping"
+  },
+  {
+    "photo": "receipt_20.jpg",
+    "merchant": "VILLAGE VEGETABLE SHOP",
+    "amount": 256.0,
+    "date": "2026-07-25",
+    "category": "Groceries"
+  }
+]

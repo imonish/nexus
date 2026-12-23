@@ -52,3 +52,9 @@ def report() -> StatusReport:
             ProcessInfo(pid=7_788, name="Code.exe", cpu_percent=1.2, memory_mb=540.0),
         ],
     )
+
+
+@pytest.fixture
+def anyio_backend() -> str:
+    """Tests marked `anyio` run on asyncio, like the hub."""
+    return "asyncio"

@@ -71,6 +71,12 @@ function applyEvent(queryClient: QueryClient, toast: ToastApi, event: WsServerEv
       return;
     }
 
+    case 'basket_gone':
+      void queryClient.invalidateQueries({ queryKey: queryKeys.allBasket() });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.allReports() });
+      void queryClient.invalidateQueries({ queryKey: ['notes'] });
+      return;
+
     case 'basket_update': {
       const item = event.data;
       let found = false;
@@ -79,6 +85,7 @@ function applyEvent(queryClient: QueryClient, toast: ToastApi, event: WsServerEv
         found = true;
         return items.map((entry) => (entry.id === item.id ? item : entry));
       });
+      if (item.kind === 'note') void queryClient.invalidateQueries({ queryKey: ['notes'] });
       // A new item (e.g. added from another phone): let the lists refetch.
       if (!found) void queryClient.invalidateQueries({ queryKey: queryKeys.allBasket() });
       void queryClient.invalidateQueries({ queryKey: queryKeys.allReports() });
@@ -99,6 +106,13 @@ function applyEvent(queryClient: QueryClient, toast: ToastApi, event: WsServerEv
       }
       return;
     }
+
+    case 'life_update':
+      void queryClient.invalidateQueries({ queryKey: queryKeys.routines() });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.allCheckins() });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.allPlaces() });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.allReports() });
+      return;
 
     case 'checkin_due':
       void queryClient.invalidateQueries({ queryKey: queryKeys.allCheckins() });

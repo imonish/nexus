@@ -739,3 +739,207 @@ rule says Tailscale only ([security.md](security.md)). There were also no limits
 
 - A device that is not on Tailscale can never use the hub, not even at home.
 - The limits are per address, so the programs on the Legion share one (300 a minute is plenty).
+
+## ADR-017: The basket is a table plus files
+
+**Date:** 2026-12-23 (Day 11, NX-1101)
+**Status:** Accepted
+
+### Context
+
+Photos of meals and receipts arrive during the day, and models read them at night (Day 13), because only
+one big model fits on the GPU.
+
+### Decision
+
+- **One table `basket`** for meals, receipts and notes, with a status: pending, processed or failed. That
+  *is* the queue.
+- **Photos are files** in `data/photos/`, under a random name that the hub picks.
+- **The request's body is the photo itself,** like a recording. The first bytes must be those of a JPEG, PNG or
+  WebP; the limit is 12 MB.
+- **The phone says when its day starts and ends.** The hub does not guess its time zone.
+
+### Why
+
+1. A queue program (Redis, Celery) is one more thing to run. For one person, a table is enough, and it
+   survives a restart.
+2. Pictures inside SQLite make the database big and slow to copy.
+3. A sender can claim any file name or type. Not using either means nothing can be written outside the folder, and
+   no web page or program can pose as a photo.
+
+### Trade-offs we accept
+
+- A backup needs the database *and* the folder.
+
+## ADR-018: Notes live in SQLite; ChromaDB only finds them
+
+**Date:** 2026-12-23 (Day 11, NX-1102, NX-1103)
+**Status:** Accepted
+
+### Context
+
+"Car repair" should find "service the bike". Word search cannot do that. An embedding model turns a text into
+768 numbers, and texts that mean the same get similar numbers.
+
+### Decision
+
+- **SQLite keeps the notes.** ChromaDB (`data/chroma/`) keeps only their numbers.
+- **Before every search the two are compared,** and new or changed notes are embedded.
+- **Our own Ollama model** (`nomic-embed-text`) makes the numbers, not ChromaDB's default one. Telemetry is off.
+- **Below 0.55 similarity a note does not count,** unless it holds the very words (for names).
+- **The hub decides who writes.** A question never gets the `save_note` tool, and "Save a note: ..." is saved word for
+  word without asking the model.
+
+### Why
+
+1. One source of truth. If the index breaks, delete the folder and it is rebuilt.
+2. A note written while Ollama is off is not lost; the next search picks it up.
+3. The embedding model needs 0.4 GB, so it fits beside the brain, and it leaves the GPU after 2 minutes.
+4. A diary should keep what was said. The 3B model likes to improve it, and once it made a note up.
+
+### Trade-offs we accept
+
+- ChromaDB brings 30 more packages. For a few hundred notes plain `numpy` would do; ChromaDB is the usual tool
+  for this and keeps working with many more.
+- 0.55 comes from 20 questions. It still lets some near misses through ("my dentist appointment" finds the job
+  interview), so the assistant is told to answer only from what the notes say.
+
+## ADR-019: Routines ring on the phone; places never leave it
+
+**Date:** 2026-12-23 (Day 12, NX-1201 to NX-1204)
+**Status:** Accepted
+
+### Decision
+
+- **The phone plans the reminders itself** (local notifications). The hub only stores the routines.
+- **A check-in is stored only when it is answered.** "Not answered" is worked out, never saved.
+- **An answer keeps the routine's name,** so last week's report is still right after a routine is deleted.
+- **Home and college are saved only on the phone.** Android watches two circles of 200 m, and the hub hears "left
+  home at 08:40", never where home is. This is off until the owner turns it on, and entries are deleted after 90 days.
+
+### Why
+
+1. A reminder must ring when the laptop is off or the phone has no internet.
+2. Android's own geofence uses far less battery than asking for the position all the time.
+3. Where somebody lives is the most private thing here, and the hub does not need it.
+
+### Trade-offs we accept
+
+- It needs the "Allow all the time" location permission, which Nexus avoided until now.
+- Android can report a crossing a few minutes late.
+
+## ADR-020: Photos are read at night, one model at a time
+
+**Date:** 2026-12-23 (Day 13, NX-1301 to NX-1305)
+**Status:** Accepted
+
+### Decision
+
+- **One batch at 02:00** (`NIGHTLY_AT`), or when the owner taps "Read now": first all receipts, then the brain
+  leaves the GPU, then all meals, then the brain comes back.
+- **PaddleOCR runs in its own process,** which ends after the batch.
+- **For the total of a receipt, printed "Total" lines decide.** The model only chooses between numbers that are
+  really on the paper.
+- **Calories are a range,** from our own table, not from the model.
+
+### Why
+
+1. The meal model and the brain do not fit into 6 GB together. Loading each once for all photos costs 9 s a night
+   instead of 9 s for every photo.
+2. A process that ends gives all its memory back. Inside the hub, PaddleOCR would keep its memory all day.
+3. The model took "Cash" or "Change" for the total. Rules are better at that, and the model is better at names.
+4. A photo does not show how much oil is in a curry. One exact number would be a lie.
+
+### Trade-offs we accept
+
+- A photo is read hours later, unless you ask for it. During a batch the assistant answers slowly.
+- The nutrition table is approximate (see `data/README.md`).
+- The meal model finds about two thirds of the foods (ADR-022), so its calories are a hint.
+
+## ADR-021: The hub counts, the brain only writes
+
+**Date:** 2026-12-23 (Day 14, NX-1401, NX-1402)
+**Status:** Accepted
+
+### Decision
+
+- **Python adds up the day and the week.** The brain gets finished facts ("slept 7.5 hours") and writes one or two
+  sentences.
+- **Every sentence is checked.** Each number must be one we gave it, and it may not judge ("great job", "too
+  much"). If the check fails, the hub writes a plain sentence itself.
+- A finished summary is stored, and written again only when the facts change.
+
+### Why
+
+1. A 3B model adds up badly and likes to praise. Both are worse than a dry sentence.
+2. The check makes a wrong number impossible to miss, so the report can be trusted.
+
+## ADR-022: `qwen3-vl:4b-instruct` reads the meals
+
+**Date:** 2026-12-23 (NX-1302, NX-1404)
+**Status:** Accepted, replaces `qwen2.5vl:3b`
+
+### Decision
+
+- The meal photos are read by `qwen3-vl:4b-instruct` (`VISION_MODEL` in `.env`), only in the batch.
+- We take the "instruct" version, not the "thinking" one: the brain test showed that a thinking model is too slow here.
+
+### Why
+
+1. Same 10 test photos, same question: 64% of the foods found instead of 52%, calories 27% off instead of 39%.
+2. Nearly the same size (3.3 GB) and speed (2.2 s for each photo).
+
+### Trade-offs we accept
+
+- It takes 4.2 GB of the GPU, and the batch reaches 5.4 of 6 GB. A bigger model would not fit.
+- It misses about one food in three, or calls it by another name. Changing the foods by hand in the app
+  would help, and is not built.
+
+## ADR-023: Routines by voice: rules find the time, the model finds the name
+
+**Date:** 2026-12-23 (Day 15)
+**Status:** Accepted
+
+### Decision
+
+- A `routine` MCP server with two tools: `add_routine` and `list_routines`.
+- **The time and the days are read from the owner's own words by plain rules** (`hub/brain/when.py`). Whatever time the
+  model writes is thrown away. Without a time, Nexus asks for one instead of guessing.
+- The title must be made of the owner's words, or the call is refused.
+- **Questions about routines do not use the model at all.** The hub knows the answer.
+- Changing and deleting stay in the app, where you see what you touch.
+
+### Why
+
+1. A small model turns "7 PM" into 07:00 now and then. A reminder at the wrong time is worse than none.
+2. In the real app the model took "Did I drink water today?" for a question about food, and refused.
+
+### Trade-offs we accept
+
+- Only things that repeat. "Remind me to call mom at 6" gets a clear "not yet".
+- "Did I drink any water?" works, "Have I drunk enough?" does not: the words of the routine must be in the question.
+
+## ADR-024: Start at sign-in on Windows; containers are optional
+
+**Date:** 2026-12-23 (Day 15)
+**Status:** Accepted. The container files are **not tried yet**
+
+### Decision
+
+- On the Legion the hub starts with a logon task (`scripts/install_hub_task.ps1`), like the agent.
+- `docker-compose.yml` runs the hub and Ollama on another computer. The agents stay outside, because they must see
+  the real windows and programs.
+- The container's port is open on that computer only. For the phone, `NEXUS_BIND` is set to its Tailscale address.
+- The image gets named files only (`.dockerignore` starts with "nothing"), and only the settings it needs. `.env`, the
+  database and the agent's token cannot end up in it. It does not run as root.
+
+### Why
+
+1. Docker on Windows needs WSL and more memory, and the GPU has only 6 GB. A logon task needs nothing.
+2. The compose file shows how the project moves to a small Linux server later.
+
+### Trade-offs we accept
+
+- **Docker hides who is calling**, so the hub's address check cannot help there ([security.md](security.md)).
+- Docker is not installed on the Legion. A test checks the settings, and pip confirmed that all 135 packages exist for
+  Linux, but nobody has built the image yet.

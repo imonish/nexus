@@ -35,6 +35,9 @@ dist/
 
 # --- Runtime data ---
 data/chroma/
+data/photos/
+# Free photos that scripts/get_meal_photos.py downloads (licences: data/eval/meals/sources.json)
+data/eval/meals/*.jpg
 logs/
 *.log
 

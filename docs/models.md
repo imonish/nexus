@@ -17,12 +17,12 @@ wake word (7). The others wait for Sprint 3 or are backups.
 | 3 | **Text to speech** | Piper `en_US-lessac-medium` | CPU | 60 MB | none | PASS: spoke the test sentence |
 | 4 | **Notes search** (embeddings for RAG) | `nomic-embed-text` (Ollama) | GPU | 0.3 GB | 0.4 GB | PASS: 768-number vector |
 | 5 | **Receipt OCR** | PaddleOCR, PP-OCRv6 medium | CPU | 0.13 GB | none | PASS: read every line of a test receipt |
-| 6 | **Meal photos** | `qwen2.5vl:3b` (Ollama) | GPU | 3.2 GB | 4.0 GB | PASS: "Red" for a red circle |
+| 6 | **Meal photos** | `qwen3-vl:4b-instruct` (Ollama), since 2026-12-23 | GPU | 3.3 GB | 4.2 GB | PASS: "red" for a red circle |
 | 7 | Wake word *(optional)* | openWakeWord `hey_jarvis` | CPU | 10 MB | none | PASS: silence scores 0.000 |
 | 8 | Backup brain *(deleted 2026-12-22)* | `qwen3:4b` (Ollama) | GPU | 2.5 GB | 3.1 GB | Worked, but far too slow for commands |
 | 9 | Backup vision *(optional)* | `moondream` (Ollama) | GPU | 1.7 GB | 2.2 GB | PASS: described the red circle |
 
-About 7.5 GB of model files in total, 7.1 GB of it Ollama models.
+About 7.8 GB of model files in total, 7.2 GB of it Ollama models (1.9 + 3.3 + 1.7 + 0.3).
 
 **GPU memory** is what `nvidia-smi` shows the model really taking. `ollama ps` reports less
 (2.0, 0.3, 2.6, 3.0 and 1.2 GB) because it counts only the model and its cache, not each
@@ -34,7 +34,8 @@ model process's own CUDA overhead or a vision model's image encoder. Plan with t
 | Model | Load | Answer | Generation |
 |-------|------|--------|------------|
 | `qwen2.5:3b` | 3.7 s | 0.23 s for one sentence (0.03 s for one word) | 128 tokens/s |
-| `qwen2.5vl:3b` | 4.7–5.4 s | about 1 s for a question about a photo | 56 tokens/s |
+| `qwen3-vl:4b-instruct` | 3.8–5.3 s | 2.2 s for all foods in a photo | 91 tokens/s |
+| `qwen2.5vl:3b` *(deleted 2026-12-23)* | 4.7–5.4 s | about 1 s for a question about a photo | 56 tokens/s |
 | `qwen3:4b` | 3.7 s | 5.5 s for two sentences, after ~450 tokens of reasoning | 91 tokens/s |
 | `moondream` | 2.5 s | about 1 s for a short description | 221 tokens/s |
 | faster-whisper small (CPU) | 2.7 s | about 2.0 s for a 3-second sentence | |
@@ -56,7 +57,7 @@ the brain should stay near 2 GB.
 
 | Model | Download | What we know |
 |-------|----------|--------------|
-| **`qwen2.5:3b`** (now) | 1.9 GB | **Our test:** 126 of 126, 0.3 s per answer |
+| **`qwen2.5:3b`** (now) | 1.9 GB | **Our test:** 142 of 142, 0.3 s per answer |
 | `qwen3:4b` (deleted) | 2.5 GB | **Our test:** always reasons first, far too slow for commands |
 | `granite4.2:3b` | 2.2 GB | Its maker reports a high tool-calling score. No independent test found |
 | `qwen3.5:2b-q4_K_M` | 1.9 GB | Newer, made for tools, also reads pictures. No independent test of this size found |
@@ -95,6 +96,8 @@ What this means for Nexus:
   (~1 GB) is more than 6 GB. Ollama handles it safely by swapping, but the next command
   waits ~3 s for the brain to reload. Running photos in the **nightly batch** (already the
   plan for Sprint 3) means the swap happens once a night, not after every photo.
+- **Measured in the real batch:** at most 5.4 GB in use with `qwen3-vl:4b-instruct` (4.8 GB with the old meal model),
+  3.3 GB with receipts ([evaluation.md](evaluation.md)). It needs the GPU for itself, like the old one.
 - **If a photo ever needs an answer during the day,** `moondream` fits next to the brain.
   Its answers are weaker and it has a quirk (below), so it stays the backup.
 - **Another brain replaces this one; the two never run side by side.** Together they would leave

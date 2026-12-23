@@ -2,9 +2,8 @@ import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from 'expo-aud
 import * as Speech from 'expo-speech';
 import { create } from 'zustand';
 
-import { authHeaders } from '@/lib/hub/client';
+import { hubFile } from '@/lib/hub/files';
 import { readPreference, writePreference } from '@/lib/preferences';
-import { getToken, useSession } from '@/lib/store/session';
 
 const AUTO_SPEAK_KEY = 'nexus.speakReplies';
 
@@ -22,13 +21,6 @@ export const useSpeaking = create<{ id: string | null }>()(() => ({ id: null }))
 
 let player: AudioPlayer | null = null;
 let playerSubscription: { remove: () => void } | null = null;
-
-/** The hub may send a path like /audio/123.mp3; make it a full URL. */
-function absoluteUrl(url: string): string {
-  if (/^https?:\/\//.test(url)) return url;
-  const hub = useSession.getState().hubUrl ?? '';
-  return `${hub.replace(/\/$/, '')}${url.startsWith('/') ? '' : '/'}${url}`;
-}
 
 export function stopSpeaking(): void {
   playerSubscription?.remove();
@@ -55,13 +47,8 @@ export async function speakMessage(message: {
 
   if (message.audioUrl) {
     try {
-      const token = await getToken();
-      const { deviceId } = useSession.getState();
-      player = createAudioPlayer({
-        uri: absoluteUrl(message.audioUrl),
-        // The hub gives a spoken answer only to the device that asked for it.
-        headers: token && deviceId ? authHeaders({ hubUrl: '', deviceId, token }) : undefined,
-      });
+      // The hub gives a spoken answer only to the device that asked for it.
+      player = createAudioPlayer(await hubFile(message.audioUrl));
       playerSubscription = player.addListener('playbackStatusUpdate', (status) => {
         if (status.didJustFinish) stopSpeaking();
       });

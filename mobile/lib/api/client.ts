@@ -15,6 +15,7 @@ import type {
   HealthResponse,
   Location,
   NoteSearchHit,
+  PlaceEvent,
   Page,
   PairRequest,
   PairResponse,
@@ -57,7 +58,11 @@ export interface ApiClient {
   getBasket(query: { date: string; range: BasketRange }): Promise<BasketItem[]>;
   addBasketImage(input: { kind: 'meal' | 'receipt'; image: UploadFile }): Promise<BasketItem>;
   addBasketNote(text: string): Promise<BasketItem>;
+  /** A spoken note: the hub writes it down. */
+  addVoiceNote(audio: UploadFile): Promise<BasketItem>;
   updateBasketItem(id: string, patch: BasketPatch): Promise<BasketItem>;
+  /** For good: also the photo's file. */
+  deleteBasketItem(id: string): Promise<void>;
   searchNotes(query: string): Promise<NoteSearchHit[]>;
 
   getRoutines(): Promise<Routine[]>;
@@ -66,6 +71,13 @@ export interface ApiClient {
   deleteRoutine(id: string): Promise<void>;
   getCheckins(date: string): Promise<CheckIn[]>;
   answerCheckin(id: string, answer: 'yes' | 'no'): Promise<CheckIn>;
+  /** When this phone left or reached home and college on that day, oldest first. */
+  getPlaceEvents(date: string): Promise<PlaceEvent[]>;
+
+  /** How long the owner slept in the night before that day. */
+  saveSleep(date: string, hours: number): Promise<void>;
+  /** Read the waiting photos now instead of tonight. Resolves with how many there are. */
+  processBasket(): Promise<number>;
 
   getDailyReport(date: string): Promise<DailyReport>;
   getWeeklyReport(weekStart: string): Promise<WeeklyReport>;
@@ -101,16 +113,4 @@ export function getApiClient({ mode, hubUrl, deviceId, getToken }: ClientSetting
     realClients.set(key, client);
   }
   return client;
-}
-
-/**
- * What the real hub already does. Every other feature still shows demo data when the app is
- * paired, and its screen says so with a "Demo data" note.
- */
-export type HubFeature = 'devices' | 'assistant' | 'activity' | 'basket' | 'life' | 'reports';
-
-const LIVE: ReadonlySet<HubFeature> = new Set(['devices', 'assistant', 'activity']);
-
-export function isLiveFeature(mode: ApiMode, feature: HubFeature): boolean {
-  return mode === 'real' && LIVE.has(feature);
 }

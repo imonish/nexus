@@ -25,7 +25,9 @@ flowchart TB
         subgraph servers["MCP servers"]
             device["device"]
             music["music<br/>Spotify, optional"]
-            later["Sprint 3: notes, receipt,<br/>vision, routine<br/>models load on demand"]
+            notes["notes"]
+            routine["routine"]
+            readers["receipt, vision<br/>only in the nightly batch"]
         end
     end
 
@@ -93,14 +95,14 @@ natural language ("is the Yoga charging?") into tool calls and short answers. It
 fit the 6 GB budget with room for one specialist model; see
 [ADR-001](decisions.md#adr-001-a-3b-model-as-the-always-loaded-brain). Small rules in code stand around
 it: they choose which tools it sees, and compare what it wants to do with what the owner said
-([ADR-012](decisions.md)). It gets 126 of 126 test questions right ([evaluation.md](evaluation.md)).
+([ADR-012](decisions.md)). It gets 162 of 162 test questions right ([evaluation.md](evaluation.md)).
 
 **MCP client and MCP servers (`mcp_servers/`).** The brain does not touch devices or files
 directly. It calls **tools** exposed by MCP servers, using the Model Context Protocol, a standard
 way for LLMs to discover and call tools. Each server does one job: `device` (status, apps and scenes
-through the agents) and `music` (Spotify, optional); in Sprint 3 `notes` (ChromaDB search for RAG),
-`receipt` (PaddleOCR), `vision` (a small vision-language model for meals) and `routine`
-(reminders and check-ins). They run inside the hub, in memory, and act with the rights of the person
+through the agents), `music` (Spotify, optional), `notes` (ChromaDB search for RAG) and `routine` (add and list
+routines; the time comes from the owner's own words, [ADR-023](decisions.md)). `receipt` (PaddleOCR) and `vision` (a
+small vision-language model for meals) work only in the nightly batch. They run inside the hub, in memory, and act with the rights of the person
 who asked, so the assistant can never do more than the app's buttons
 ([ADR-011](decisions.md)). Servers that need a model load it on demand and unload it after use.
 
@@ -115,7 +117,22 @@ only do harmless things, so it needs no PIN ([ADR-014](decisions.md)).
 **Basket queue and nightly batch.** Heavy, non-urgent AI work (describing meal photos, reading
 receipts, summarising the day) goes into a "basket" instead of running immediately. A nightly
 job empties the basket one model at a time while the laptop is idle. This keeps the GPU free
-during the day and never needs two large models in VRAM together.
+during the day and never needs two large models in VRAM together. Since Day 11 the queue exists
+(`hub/basket/`): photos are files, their status is a table ([ADR-017](decisions.md)). Since Day 13 the nightly job
+(`hub/nightly/`) reads them with the `receipt` and `vision` servers, one model at a time ([ADR-020](decisions.md)).
+
+**Notes (`hub/basket/notes.py`).** Typed or spoken notes live in SQLite. ChromaDB keeps an embedding of each one, so
+"car repair" finds "service the bike", and the assistant can answer from them
+([ADR-018](decisions.md)).
+
+**Routines and check-ins (`hub/life/`).** The hub stores routines, yes/no answers, hours of sleep, and "left home" or
+"reached college". The phone rings and watches the places by itself ([ADR-019](decisions.md)).
+
+**Starting it.** `scripts/run_hub.ps1` in a window, a logon task without one (`python -m hub --log-file`), or
+containers ([ADR-024](decisions.md)).
+
+**Reports (`hub/reports/`).** Python counts the day and the week; the brain only turns the numbers into a sentence,
+which the hub checks ([ADR-021](decisions.md)).
 
 **Windows agents (`agents/windows/`).** A small Python process on the Legion and the Yoga. It
 keeps one WebSocket open to the hub (`/ws/agent`), signs in with its pairing token, and every
@@ -157,7 +174,7 @@ Measured on Day 1 with `nvidia-smi` (details in [models.md](models.md)):
 | Windows and open apps | always | 0.9–1.6 GB |
 | Brain (`qwen2.5:3b`) | always | 2.1 GB |
 | Notes search (`nomic-embed-text`) | on demand; fits beside the brain | 0.4 GB |
-| Meal photos (`qwen2.5vl:3b`) | nightly batch; Ollama unloads the brain while it runs | 4.0 GB |
+| Meal photos (`qwen3-vl:4b-instruct`) | nightly batch; the brain is out while it runs | 4.2 GB |
 | Speech (faster-whisper, Piper) | always, in normal RAM | none: CPU only (ADR-002, ADR-013) |
 | OCR (PaddleOCR) | on demand | none: CPU only (ADR-002) |
 | Two GPU specialists at once | **never** | n/a |

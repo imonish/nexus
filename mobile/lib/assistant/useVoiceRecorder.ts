@@ -38,7 +38,10 @@ function level(metering: number | undefined): number {
  * `finish(true)` to throw it away). Records AAC in an .m4a file, small enough
  * to upload quickly over the tailnet. Calls `onResult` once per recording.
  */
-export function useVoiceRecorder(onResult: (result: RecordingResult) => void) {
+export function useVoiceRecorder(
+  onResult: (result: RecordingResult) => void,
+  maxMs = MAX_RECORDING_MS,
+) {
   const recorder = useAudioRecorder({ ...RecordingPresets.HIGH_QUALITY, isMeteringEnabled: true });
   const [recording, setRecording] = useState(false);
   const [durationMs, setDurationMs] = useState(0);
@@ -126,7 +129,7 @@ export function useVoiceRecorder(onResult: (result: RecordingResult) => void) {
     const status = recorder.getStatus();
     setDurationMs(status.durationMillis);
     setLevels((current) => [...current, level(status.metering)].slice(-WAVE_BARS));
-    if (status.durationMillis >= MAX_RECORDING_MS) void finish();
+    if (status.durationMillis >= maxMs) void finish();
   });
 
   useEffect(() => {
@@ -134,6 +137,16 @@ export function useVoiceRecorder(onResult: (result: RecordingResult) => void) {
     const timer = setInterval(() => onTick(), TICK_MS);
     return () => clearInterval(timer);
   }, [recording]);
+
+  // The screen closed in the middle of a recording: it is thrown away with the recorder.
+  useEffect(
+    () => () => {
+      if (phase.current === 'idle') return;
+      phase.current = 'idle';
+      void setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true }).catch(() => {});
+    },
+    [],
+  );
 
   return { recording, durationMs, levels, start, finish };
 }

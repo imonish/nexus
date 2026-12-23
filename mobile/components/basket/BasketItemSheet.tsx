@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ActivityIndicator, Image, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import {
   AppText,
@@ -19,13 +19,16 @@ import {
 } from '@/lib/api/types';
 import { formatClock, formatINR, formatKcalRange, formatShortDate } from '@/lib/format';
 import { errorHaptic, successHaptic } from '@/lib/haptics';
+import { NOTE_MAX } from '@/lib/basket/limits';
 import { useUpdateBasketItem } from '@/lib/hooks/mutations';
 
+import { BasketPhoto } from './BasketPhoto';
 import { STATUS } from './BasketItemRow';
+import { DeleteItem } from './DeleteItem';
 
 const TITLE = { meal: 'Meal', receipt: 'Receipt', note: 'Note' } as const;
 
-/** Details of one basket item. Notes and receipts can be corrected here. */
+/** Details of one basket item. Notes and receipts can be corrected, and everything deleted. */
 export function BasketItemSheet({
   item,
   onClose,
@@ -55,25 +58,21 @@ function Details({ item, onClose }: { item: BasketItem; onClose: () => void }) {
         </AppText>
       </View>
       {item.image_url ? (
-        <Image
-          source={{ uri: item.image_url }}
+        <BasketPhoto
+          url={item.image_url}
           style={styles.photo}
-          resizeMode="cover"
-          accessibilityLabel={`${TITLE[item.kind]} photo`}
+          label={`${TITLE[item.kind]} photo`}
         />
       ) : null}
 
       {item.kind === 'note' ? (
         <NoteEditor item={item} onClose={onClose} />
       ) : item.status === 'pending' ? (
-        <View style={styles.row}>
-          <ActivityIndicator size="small" color={colors.textSecondary} />
-          <AppText variant="callout" tone="secondary">
-            {item.kind === 'meal'
-              ? 'Your hub is estimating the calories…'
-              : 'Your hub is reading the receipt…'}
-          </AppText>
-        </View>
+        <AppText variant="callout" tone="secondary">
+          {item.kind === 'meal'
+            ? 'Saved. Your hub will list the foods and estimate the calories.'
+            : 'Saved. Your hub will read the shop, the amount and the category.'}
+        </AppText>
       ) : item.status === 'failed' ? (
         <AppText variant="callout" tone="secondary">
           Your hub couldn&apos;t read this photo. A sharper, well-lit photo usually works.
@@ -102,6 +101,7 @@ function Details({ item, onClose }: { item: BasketItem; onClose: () => void }) {
       ) : isReceiptResult(item.result) ? (
         <ReceiptEditor item={item} receipt={item.result} onClose={onClose} />
       ) : null}
+      <DeleteItem item={item} onDeleted={onClose} />
     </View>
   );
 }
@@ -138,7 +138,7 @@ function NoteEditor({ item, onClose }: { item: BasketItem; onClose: () => void }
         value={text}
         onChangeText={setText}
         multiline
-        maxLength={2_000}
+        maxLength={NOTE_MAX}
         editable={!saving}
       />
       <GlassButton
@@ -231,11 +231,6 @@ const styles = StyleSheet.create({
     aspectRatio: 4 / 3,
     borderRadius: radii.control,
     backgroundColor: colors.wash,
-  },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
   },
   table: {
     borderRadius: radii.control,

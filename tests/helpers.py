@@ -25,7 +25,10 @@ def hub_settings(folder: Path, secret: str = SECRET, **overrides: Any) -> Settin
             # Tests never load the real models or touch the owner's Spotify.
             "brain_preload": False,
             "speech_preload": False,
+            "nightly_at": None,
             "spotify_token_file": folder / "spotify.json",
+            "photos_folder": folder / "photos",
+            "notes_index": folder / "chroma",
             # wait_until() may ask more often than any real app.
             "rate_limit_per_minute": 100_000,
             **overrides,

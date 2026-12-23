@@ -17,12 +17,21 @@ MUSIC = re.compile(
 )
 # "Stop the music app Spotify" is about the app, not about the song.
 AN_APP = re.compile(r"\bapps?\b", re.IGNORECASE)
+NOTES = re.compile(
+    r"\b(?:notes?|diary|journal|remember|remind me what|wrote|write (?:this |that )?down|"
+    r"written down|did i (?:say|write|mention|plan|note))\b",
+    re.IGNORECASE,
+)
 SCENE = re.compile(r"\b(?:scenes?|mode|home)\b", re.IGNORECASE)
 
 
 def is_about_music(question: str) -> bool:
     """ "Spotify" alone is not enough: "Is Spotify running?" is about an app."""
     return MUSIC.search(question) is not None and AN_APP.search(question) is None
+
+
+def is_about_notes(question: str) -> bool:
+    return NOTES.search(question) is not None
 
 
 def is_about_scenes(question: str, scenes: Iterable[str]) -> bool:

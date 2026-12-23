@@ -82,7 +82,7 @@ describe('reports', () => {
   });
 
   it('knows the agent socket address', () => {
-    expect(agentUrl('http://100.97.141.3:8000')).toBe('ws://100.97.141.3:8000/ws/agent');
+    expect(agentUrl('http://100.101.102.103:8000')).toBe('ws://100.101.102.103:8000/ws/agent');
   });
 });
 

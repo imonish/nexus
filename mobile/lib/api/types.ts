@@ -107,6 +107,15 @@ export interface CheckIn {
   answered_at?: string;
 }
 
+export type PlaceName = 'home' | 'college';
+
+/** The phone left or reached a place (NX-1204). */
+export interface PlaceEvent {
+  place: PlaceName;
+  event: 'left' | 'reached';
+  at: string;
+}
+
 export interface DailyReport {
   date: string;
   summary: string;
@@ -118,10 +127,18 @@ export interface DailyReport {
   checkins_total: number;
 }
 
+/** One routine over a week, e.g. Gym 3 of 4. */
+export interface Habit {
+  title: string;
+  done: number;
+  total: number;
+}
+
 export interface WeeklyReport {
   week_start: string;
   summary: string;
   days: DailyReport[];
+  habits: Habit[];
 }
 
 /** How something in the activity log ended. */
@@ -234,6 +251,8 @@ export type WsServerEvent =
   | { type: 'device_removed'; data: { id: string } }
   | { type: 'action_update'; data: ActionResult }
   | { type: 'basket_update'; data: BasketItem }
+  | { type: 'basket_gone'; data: { id: string } }
+  | { type: 'life_update' }
   | { type: 'checkin_due'; data: CheckIn }
   | { type: 'command'; data: { type: 'ring' } };
 

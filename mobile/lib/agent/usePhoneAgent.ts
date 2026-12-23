@@ -5,6 +5,7 @@ import { Platform } from 'react-native';
 import { queryKeys } from '@/lib/api/queryKeys';
 import { useAppInForeground } from '@/lib/hooks/useAppInForeground';
 import { HubClient } from '@/lib/hub/client';
+import { resumePlaces } from '@/lib/places/geofence';
 import { getToken, selectApiMode, useSession } from '@/lib/store/session';
 
 import { useLocationSharing } from './locationSharing';
@@ -31,6 +32,7 @@ export function usePhoneAgent(): void {
 
   useEffect(() => {
     void useLocationSharing.getState().refresh();
+    void resumePlaces().catch(() => {});
   }, []);
 
   useEffect(() => {

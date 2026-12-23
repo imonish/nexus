@@ -35,6 +35,15 @@ export function useAddBasketNote() {
   });
 }
 
+export function useAddVoiceNote() {
+  const api = useApi();
+  const invalidate = useInvalidate();
+  return useMutation({
+    mutationFn: (audio: UploadFile) => api.addVoiceNote(audio),
+    onSuccess: () => invalidate(queryKeys.allBasket(), ['notes']),
+  });
+}
+
 export function useUpdateBasketItem() {
   const api = useApi();
   const queryClient = useQueryClient();
@@ -49,6 +58,15 @@ export function useUpdateBasketItem() {
       void queryClient.invalidateQueries({ queryKey: queryKeys.allReports() });
       void queryClient.invalidateQueries({ queryKey: ['notes'] });
     },
+  });
+}
+
+export function useDeleteBasketItem() {
+  const api = useApi();
+  const invalidate = useInvalidate();
+  return useMutation({
+    mutationFn: (id: string) => api.deleteBasketItem(id),
+    onSuccess: () => invalidate(queryKeys.allBasket(), queryKeys.allReports(), ['notes']),
   });
 }
 
@@ -87,7 +105,8 @@ export function useSaveRoutine() {
   return useMutation({
     mutationFn: ({ id, input }: { id?: string; input: RoutineInput }) =>
       id ? api.updateRoutine(id, input) : api.createRoutine(input),
-    onSuccess: () => invalidate(queryKeys.routines(), queryKeys.allCheckins()),
+    onSuccess: () =>
+      invalidate(queryKeys.routines(), queryKeys.allCheckins(), queryKeys.allReports()),
   });
 }
 
@@ -96,6 +115,22 @@ export function useDeleteRoutine() {
   const invalidate = useInvalidate();
   return useMutation({
     mutationFn: (id: string) => api.deleteRoutine(id),
-    onSuccess: () => invalidate(queryKeys.routines(), queryKeys.allCheckins()),
+    onSuccess: () =>
+      invalidate(queryKeys.routines(), queryKeys.allCheckins(), queryKeys.allReports()),
   });
+}
+
+export function useSaveSleep() {
+  const api = useApi();
+  const invalidate = useInvalidate();
+  return useMutation({
+    mutationFn: ({ date, hours }: { date: string; hours: number }) => api.saveSleep(date, hours),
+    onSuccess: () => invalidate(queryKeys.allReports()),
+  });
+}
+
+/** Read the waiting photos now. Each result arrives on its own, through the live connection. */
+export function useProcessBasket() {
+  const api = useApi();
+  return useMutation({ mutationFn: () => api.processBasket() });
 }

@@ -99,6 +99,12 @@ export function useCheckins(date: string) {
   return useQuery({ queryKey: queryKeys.checkins(date), queryFn: () => api.getCheckins(date) });
 }
 
+/** When this phone left or reached home and college on that day. */
+export function usePlaceEvents(date: string) {
+  const api = useApi();
+  return useQuery({ queryKey: queryKeys.places(date), queryFn: () => api.getPlaceEvents(date) });
+}
+
 export function useDailyReport(date: string) {
   const api = useApi();
   return useQuery({

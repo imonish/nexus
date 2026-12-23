@@ -8,6 +8,8 @@ it, and keep the change only if the score does not drop. What we learned with qw
   "Please confirm", without calling the tool.
 """
 
+from collections.abc import Iterable
+
 from hub.schemas import DeviceSummary
 
 RULES = """You are Nexus. You control one person's own laptops and phone, only through your tools.
@@ -37,8 +39,21 @@ Call play_music to play or resume music or a song, pause_music to pause or stop 
 find_songs to look for songs without playing them."""
 
 
+# One line for each tool that is only offered when the question is about it.
+EXTRA_RULES = {
+    "save_note": "\nCall save_note to write down a note, a diary entry or something to remember.",
+    "search_notes": "\nCall search_notes for any question about what the user wrote, noted or "
+    "planned, and answer only from the notes it gives back.",
+    "add_routine": "\nCall add_routine to add a routine or a reminder that repeats. Its title is "
+    "what the user wants to do, in their own words, without the time and the days.",
+}
+
+
 def system_prompt(
-    devices: list[DeviceSummary], scenes: list[str] | None = None, music: bool = False
+    devices: list[DeviceSummary],
+    scenes: list[str] | None = None,
+    music: bool = False,
+    extra: Iterable[str] = (),
 ) -> str:
     """The rules, plus the names of the devices, and of the scenes if the question is about
     them. No battery or CPU here on purpose: with the numbers in the prompt the model would
@@ -50,7 +65,12 @@ def system_prompt(
         apps = getattr(device.status, "apps", [])
         can_open = f", can open: {', '.join(apps)}" if apps else ""
         lines.append(f"- {device.device_id}: {device.kind}{can_open}")
-    rules = RULES + (MUSIC_RULES if music else "")
+    extra = set(extra)
+    rules = RULES.replace("notes, ", "") if extra & {"save_note", "search_notes"} else RULES
+    if "add_routine" in extra:
+        rules = rules.replace("reminders, ", "")
+    rules += MUSIC_RULES if music else ""
+    rules += "".join(rule for tool, rule in EXTRA_RULES.items() if tool in extra)
     prompt = f"{rules}\n\nDevices:\n" + ("\n".join(lines) or "- none paired yet")
     if scenes:
         prompt += (

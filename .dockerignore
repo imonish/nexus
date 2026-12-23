@@ -1,0 +1,8 @@
+# Only what is named here goes into the image, so .env, the database and photos never can.
+*
+!hub
+!mcp_servers
+!scripts
+!data/nutrition_in.csv
+!requirements*.txt
+**/__pycache__

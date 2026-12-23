@@ -27,7 +27,7 @@ logger = logging.getLogger("nexus.hub.guard")
 Network = ipaddress.IPv4Network | ipaddress.IPv6Network
 
 WINDOW_SECONDS = 60.0
-ASSISTANT_PATHS = frozenset({"/assistant/message", "/assistant/voice"})
+ASSISTANT_PATHS = frozenset({"/assistant/message", "/assistant/voice", "/notes/voice"})
 POLICY_VIOLATION = 1008
 
 

@@ -1,7 +1,7 @@
 # Nexus: full project context (for a new Claude chat)
 
-> **For Claude:** this file hands over the whole Nexus project as it stood on **2026-12-22, at
-> the end of Day 10 of 15** (Sprints 1 and 2 are done). Read all of it before you answer. It is a snapshot: before you change
+> **For Claude:** this file hands over the whole Nexus project as it stood on **2026-12-23, at
+> the end of Day 15 of 15** (version 1.0.0, all three sprints are built). Read all of it before you answer. It is a snapshot: before you change
 > anything, check the real state (`git log`, `pytest`, `docs/progress.md`).
 
 ## 0. How to work with the owner
@@ -80,7 +80,7 @@ Phone app (Expo)  ──►  HUB on the Legion  ◄──  small "agent" program
                          ├── Guard: only this laptop and Tailscale addresses, limits per address
                          ├── Speech on the CPU: faster-whisper (hear), Piper (speak)
                          ├── Brain: qwen2.5:3b in Ollama (always loaded)
-                         ├── MCP client → MCP servers: device, music; Sprint 3: notes, receipt, vision, routine
+                         ├── MCP client → MCP servers: device, music, notes, routine; at night receipt, vision
                          └── Basket queue + nightly batch (meal photos, receipts, daily summary)
 ```
 
@@ -114,7 +114,7 @@ closed on Yoga" and Piper can say it out loud.
 |---|---|---|---|---|
 | 1 | 1–5 | Device hub | Day 1 setup · Day 2 laptop agent · Day 3 hub backend (database) · Day 4 task manager and remote actions · Day 5 mobile app v1 | Done (NX-405 on the Yoga waits) |
 | 2 | 6–10 | Brain and voice | Android agent, MCP + brain, voice pipeline (wake word Day 8), scenes and security pass (Day 9), evaluation (Day 10) | Done (NX-902 waits for the owner's Spotify app) |
-| 3 | 11–15 | Life tracker | Basket and notes RAG, routines and check-ins, vision + OCR + nightly batch, reports and evaluation, launch (`docker-compose.yml` on Day 15) | Next |
+| 3 | 11–15 | Life tracker | Basket and notes RAG, routines and check-ins, vision + OCR + nightly batch, reports and evaluation, launch (`docker-compose.yml` on Day 15) | Done; to try on the phone |
 
 ---
 
@@ -158,14 +158,14 @@ everything is there). Full details: `docs/models.md`.
 | 3 | Text to speech | Piper `en_US-lessac-medium` | CPU | 60 MB | none | 0.13–0.23 s for 3 s of speech |
 | 4 | Notes search (embeddings) | `nomic-embed-text` (Ollama) | GPU | 0.3 GB | 0.4 GB | 768-number vector |
 | 5 | Receipt OCR | PaddleOCR 3.8.0, PP-OCRv6 medium, PaddlePaddle 3.3.1 CPU | CPU | 0.13 GB | none | ~3.1 s per receipt (load 1.2 s) |
-| 6 | Meal photos | `qwen2.5vl:3b` (Ollama) | GPU | 3.2 GB | **4.0 GB** | ~1 s per question, 56 tok/s (load 4.7–5.4 s) |
+| 6 | Meal photos | `qwen3-vl:4b-instruct` (Ollama), since 2026-12-23 | GPU | 3.3 GB | **4.2 GB** | 2.2 s per photo, 91 tok/s (load 3.8–5.3 s) |
 | 7 | Wake word *(optional)* | openWakeWord `hey_jarvis` (stand-in; "Hey Nexus" can be trained in Sprint 2) | CPU | 10 MB | none | – |
 | 8 | Backup brain *(optional)* | `qwen3:4b` (Ollama) | GPU | 2.5 GB | 3.1 GB | 5.5 s for two sentences after ~450 tokens of reasoning, 91 tok/s |
 | 9 | Backup vision *(optional)* | `moondream` (Ollama) | GPU | 1.7 GB | 2.2 GB | ~1 s, 221 tok/s (load 2.5 s) |
 
 **Sharing the 6 GB GPU (measured):** Windows and open apps already use 0.9–1.6 GB. With the brain
 kept loaded (`keep_alive: -1`): + `nomic-embed-text` fits (3.5 GB in use); + `moondream` fits
-(5.2 GB); + `qwen2.5vl:3b` does **not** fit: Ollama unloads the brain by itself, and the next
+(5.2 GB); + the meal model does **not** fit: Ollama unloads the brain by itself, and the next
 command waits 2.85 s for it to reload. `ollama ps` reports less than the real use; plan with
 `nvidia-smi` numbers. So: notes search can run any time; **meal photos go to the nightly batch**;
 `moondream` is the daytime fallback for photos; the backup brain replaces the brain, never runs
@@ -573,7 +573,41 @@ Activity in the app was demo data (now the real audit log).
 repeatable. Several mistakes were only found by using the real hub ("I'm Qwen, created by Alibaba
 Cloud"; a quiet Notepad reported as closed; "on battery" with the charger in); each became a new test question.
 
-## 12. Where things stand now (2026-12-22, end of Day 10)
+## 11g. Day 11 (2026-12-23): basket and notes memory (Sprint 3 starts)
+
+| Ticket | Result |
+|---|---|
+| NX-1101 Basket upload with a type tag (P0) | ✅ table `basket` + files in `data/photos/`; photos stay "pending" until Day 13 |
+| NX-1102 Notes MCP server (P0) | ✅ `save_note`, `search_notes`, offered only for questions about notes |
+| NX-1103 ChromaDB note search (P0) | ✅ right note first for 12 of 12 questions; SQLite holds the notes, ChromaDB is only an index |
+| NX-1104 Voice note (P1) | ✅ up to 2 minutes, `POST /notes/voice`; the recording is not kept |
+
+Decisions: ADR-017 (basket) and ADR-018 (notes). Branch `feat/life-tracker`. The plan for Days 12 to 14, from the
+owner's board, is at the end of the Day 10 part of `docs/progress.md`. Checked in the browser version, not on the phone yet.
+
+## 11h. Days 12 to 14 (2026-12-23): routines, photo reading, reports
+
+| Ticket | Result |
+|---|---|
+| NX-1201, NX-1203 Routines and check-ins (P0) | ✅ `hub/life/`, Life tab |
+| NX-1202 Notifications (P0), NX-1204 Geofence (P1) | ✅ built, in `mobile/lib/reminders/` and `mobile/lib/places/`; not tried on the phone yet |
+| NX-1301 Receipt server (P0) | ✅ PaddleOCR in its own process, then the brain; 77 of 80 fields right (NX-1403) |
+| NX-1302 Vision server (P0) | ✅ `qwen3-vl:4b-instruct` (ADR-022, before: `qwen2.5vl:3b`), finds about two thirds of the foods |
+| NX-1303 Calorie range (P1) | ✅ `data/nutrition_in.csv`, 101 foods, approximate values |
+| NX-1304 Nightly batch (P0), NX-1305 VRAM (P1) | ✅ `hub/nightly/`, 02:00 or "Read now"; at most 5.4 of 6 GB in use |
+| NX-1401 Daily summary (P0), NX-1402 Weekly report (P1) | ✅ `hub/reports/`: Python counts, the brain writes, the hub checks |
+| NX-1404 Evaluate 20 meal photos (P1) | ✅ 64% of foods found, calories 27% off on average (10 test photos, docs/evaluation.md) |
+
+Decisions: ADR-019 (places stay on the phone), ADR-020 (one batch, one model at a time), ADR-021 (the hub counts).
+
+## 11i. Day 15 (2026-12-23): launch, version 1.0.0
+
+No board and no ticket numbers for this day. Built: deleting a note or photo, routines by voice (`mcp_servers/routine/`,
+`hub/brain/routines.py`, `hub/brain/when.py`, ADR-023), `python -m hub` and `scripts/install_hub_task.ps1`, the Docker
+files (ADR-024, **never started**), README, `docs/demo-script.md`. 455 pytest and 81 jest tests, 162 of 162 questions.
+Everything is merged to `main`, tag `v1.0.0`, only on the Legion.
+
+## 12. Where things stand now (2026-12-23, end of Day 15)
 
 - **Location:** the project is in `OneDrive\Documents\New folder` on the Legion (a short path,
   about 45 characters, which avoids problem 1 above). All work is committed **locally**; there
@@ -584,18 +618,18 @@ Cloud"; a quiet Notepad reported as closed; "on battery" with the charger in); e
   uploads it too. Database: `data/nexus.db`.
 - Phone app: `mobile/` with its `node_modules` (Node.js v26 is installed). The OnePlus 11 now
   runs **our own release build** (`com.nexushub.app`, the "Nexus" icon; build steps in
-  `mobile/README.md`), not Expo Go. Hub address in the app: `http://100.97.141.3:8000`.
+  `mobile/README.md`), not Expo Go. Hub address in the app: `http://<legion>:8000`.
   `phone` (kind phone) is paired (re-paired with a new token on Day 6 evening); its token lives
   only on the phone. Expo Go still works for quick tests: in `mobile/`
-  `$env:REACT_NATIVE_PACKAGER_HOSTNAME="100.97.141.3"; npx expo start`, open
-  `exp://100.97.141.3:8081`. USB debugging is on for adb. The old `phone-app` and the test
+  `$env:REACT_NATIVE_PACKAGER_HOSTNAME="<legion>"; npx expo start`, open
+  `exp://<legion>:8081`. USB debugging is on for adb. The old `phone-app` and the test
   `browser` device were unpaired at the end of Day 6; paired now: `legion` (laptop) and `phone`
   (phone).
-- **Tailscale:** installed on the Legion (Tailscale name `nova`, 100.97.141.3) and the phone
-  (`oneplus-11`, 100.126.219.50), same account. Firewall rule "Nexus Hub (Tailscale only)"
+- **Tailscale:** installed on the Legion (Tailscale name `nova`) and the phone
+  (`oneplus-11`), same account. Firewall rule "Nexus Hub (Tailscale only)"
   allows TCP 8000 and 8081 from 100.64.0.0/10 on the Tailscale adapter. The Yoga is not on it yet.
-- Nothing runs at startup yet (start the hub and the agent by hand). Ollama 0.40.25 and its 4 models are
-  installed on the Legion; only `qwen2.5:3b` is loaded.
+- Nothing runs at startup until the owner runs the two install scripts (step 4). Ollama 0.40.25 and its 4 models are
+  installed on the Legion; only `qwen2.5:3b` stays loaded.
 - `.env` on the Legion has `AGENT_APPS` with vscode, chrome and spotify too, for the "I'm home" scene.
 
 **Already done by hand (2026-12-20):** Tailscale on the Legion and the phone; the firewall rule
@@ -610,10 +644,11 @@ Cloud"; a quiet Notepad reported as closed; "on battery" with the charger in); e
    tailscale.com/download/windows), sign in with the same account, then from the Yoga
    `tailscale ping nova`.
 3. **The Yoga (NX-405):** follow the checklist in `agents/windows/README.md` (repo outside
-   OneDrive, pair `yoga`, `AGENT_HUB_URL=ws://100.97.141.3:8000/ws/agent`, run
+   OneDrive, pair `yoga`, `AGENT_HUB_URL=ws://<legion>:8000/ws/agent`, run
    `install_agent_task.ps1`).
-4. **Optional on the Legion:** `.\scripts\install_agent_task.ps1` so its agent starts at logon.
-5. **Tracker:** everything up to Day 10 is Done, except NX-101, NX-104 and NX-405 (steps 1–3), NX-902
+4. **On the Legion:** stop the hub and the agent that run in windows, then `.\scripts\install_hub_task.ps1` and
+   `.\scripts\install_agent_task.ps1`, so both start at logon.
+5. **Tracker:** everything up to Day 15 is Done, except NX-101, NX-104 and NX-405 (steps 1–3), NX-902
    (step 7) and NX-805 (step 8).
 6. **Phone battery setting:** Settings → Apps → Nexus → Battery → allow background activity, so
    OnePlus does not stop the 15-minute background task.
@@ -623,23 +658,24 @@ Cloud"; a quiet Notepad reported as closed; "on battery" with the charger in); e
    `WAKE_TOKEN`, run `python -m agents.wake`, and say "Hey Jarvis".
 9. **Security (docs/security.md):** disable the two `python.exe` firewall rules; decide about moving the project
    out of OneDrive.
-10. **Models:** `qwen3:4b` was too slow and was deleted on 2026-12-22 (sections 6 and 7 describe the time
+10. **Models:** `qwen2.5vl:3b` was replaced (ADR-022) and deleted on 2026-12-23. `qwen3:4b` was too slow and was
+    deleted on 2026-12-22 (sections 6 and 7 describe the time
     before); `granite4.2:3b` is worth a try.
 
 If Windows ever shows a "blocked some features of Python" pop-up, its Cancel button makes Block
 rules that beat the Allow rule: list the Python rules, read them, remove only the pop-up ones.
 
-**Next: Sprint 3, Day 11: the basket and notes search (RAG).** Planned
-later: pairing through a one-time code shown in the phone app; token expiry or last-used checks;
-biometrics for the app; sending the process list less often; Alembic migrations when a table must
-change; the assistant remembering the question before.
+**Next: install app 1.0.0 on the phone and try Days 12 to 15 (checklist in `mobile/README.md`).** Ideas for later:
+correcting the foods of a meal by hand; one-time reminders; pairing through a one-time code shown in the phone app; token expiry or
+last-used checks; biometrics for the app; sending the process list less often; Alembic migrations when a table must
+change; the assistant remembering the question before; trying the Docker files.
 
 ## 13. Files, settings and commands
 
 ```
 CLAUDE.md, README.md, LICENSE (MIT), .gitignore, .env.example, pyproject.toml (pytest + ruff, line length 100)
 requirements-agent.txt  pydantic 2.14.4, pydantic-settings 2.16.4, python-dotenv 1.2.4, psutil 7.2.2, websockets 17.4
-requirements.txt        -r agent + fastapi 0.168.3, uvicorn[standard] 0.58.0, httpx 0.29.0, sqlmodel 0.0.51, pytest 9.2.0, ruff 0.17.8
+requirements.txt        -r agent + fastapi 0.168.3, uvicorn[standard] 0.58.0, httpx 0.29.0, sqlmodel 0.0.51, chromadb 1.5.9, pytest 9.2.0, ruff 0.17.8
 requirements-ai.txt     -r requirements + faster-whisper 1.2.1, piper-tts 1.9.2, paddleocr 3.8.0, paddlepaddle 3.3.1, openwakeword 0.6.0
 hub/      main.py (app, /health, 500 handler), config.py, protocol.py (agent report), database.py (tables),
           store.py (DB reads/writes), security.py (tokens), auth.py (who may do what), api.py (REST),
@@ -647,20 +683,21 @@ hub/      main.py (app, /health, 500 handler), config.py, protocol.py (agent rep
           commands.py (send a command, wait for the answer), actions.py (what an action may do),
           pending.py (waiting confirmations), actions_api.py (their routes), scenes.py, guard.py
           (addresses and limits), assistant.py (/assistant/...), brain/ (agent, prompt, topics, checks,
-          shortcuts, ollama, devices, music), speech/ (engine, replies), spotify/ (auth, player)
-mcp_servers/  device/ and music/ (in-memory MCP servers); Sprint 3 adds notes, receipt, vision, routine
+          shortcuts, ollama, devices, music, notes, routines, when), life/, nightly/, readers/, reports/, basket/ (api, store, notes, service, models), speech/ (engine, replies), spotify/ (auth, player)
+mcp_servers/  device/, music/, notes/, routine/, receipt/ and vision/ (in-memory MCP servers)
 agents/windows/  collector.py (psutil readings), config.py (AGENT_* settings), agent.py (connect,
           send, answer commands, reconnect, --log-file), actions.py (list/kill/open), __main__.py
 agents/wake/     wake word listener (optional): listener.py, config.py (WAKE_* settings), __main__.py
-scripts/  run_hub.ps1 (-BindHost, -Port, -Reload), run_agent.ps1, install_agent_task.ps1, pair_device.py, show_devices.py,
+scripts/  run_hub.ps1 (-BindHost, -Port, -Reload), run_agent.ps1, install_agent_task.ps1, install_hub_task.ps1, pair_device.py, show_devices.py,
           check_ollama.py, download_models.py, check_models.py, model_checks.py,
           eval_assistant.py (score the brain), measure_voice.py (latency), spotify_login.py
-docs/     architecture.md, decisions.md (ADR-001 to 016), evaluation.md, models.md, progress.md,
-          security.md, setup-tailscale.md, project-context.md (this file), demo/
-tests/    conftest.py, helpers.py + 27 test files (284 tests)
+docs/     architecture.md, decisions.md (ADR-001 to 024), evaluation.md, models.md, progress.md,
+          security.md, setup-tailscale.md, project-context.md (this file), demo-script.md, demo/, images/
+Dockerfile, docker-compose.yml, .dockerignore  optional, never started (ADR-024)
+tests/    conftest.py, helpers.py + 36 test files (455 tests)
 mobile/   Expo app: app/ (screens), components/, lib/ (api, hub, agent, assistant, store, security),
-          __tests__/ (63 jest tests)
-data/     eval/assistant.json (126 questions); models/ README only so far
+          __tests__/ (81 jest tests)
+data/     eval/assistant.json (162 questions); photos/ and chroma/ (not in git); models/ README only so far
 ```
 
 **`.env` keys:** HUB_HOST, HUB_PORT, OLLAMA_URL, BRAIN_MODEL, EMBED_MODEL, VISION_MODEL,
@@ -672,7 +709,7 @@ AGENT_HUB_URL, AGENT_DEVICE_ID, AGENT_TOKEN, AGENT_INTERVAL_SECONDS (5), AGENT_T
 (`name=program;...`). Since Days 7 to 9: BRAIN_PRELOAD, BRAIN_TIMEOUT_SECONDS (60), SPEECH_PRELOAD,
 ALLOWED_NETWORKS (this laptop and Tailscale), RATE_LIMIT_PER_MINUTE (300), ASSISTANT_LIMIT_PER_MINUTE
 (30), WRONG_TOKENS_PER_MINUTE (20), SCENES (`home=vscode,chrome,music`), SPOTIFY_CLIENT_ID,
-SPOTIFY_REDIRECT_URI, SPOTIFY_TOKEN_FILE; for the wake word WAKE_HUB_URL, WAKE_DEVICE_ID, WAKE_TOKEN,
+SPOTIFY_REDIRECT_URI, SPOTIFY_TOKEN_FILE; since Day 11 PHOTOS_FOLDER, NOTES_INDEX; for the wake word WAKE_HUB_URL, WAKE_DEVICE_ID, WAKE_TOKEN,
 WAKE_WORD, WAKE_THRESHOLD.
 
 **Commands** (PowerShell, from the project folder):
@@ -680,8 +717,8 @@ WAKE_WORD, WAKE_THRESHOLD.
 ```powershell
 python -m venv .venv                                              # once
 .\.venv\Scripts\python.exe -m pip install -r requirements-ai.txt  # hub + AI (requirements.txt: hub only)
-.\.venv\Scripts\python.exe -m pytest                              # 284 tests
-.\.venv\Scripts\python.exe scripts\eval_assistant.py              # score the brain, 126 questions
+.\.venv\Scripts\python.exe -m pytest                              # 455 tests
+.\.venv\Scripts\python.exe scripts\eval_assistant.py              # score the brain, 162 questions
 .\.venv\Scripts\python.exe scripts\measure_voice.py               # time a spoken question (hub running)
 cd mobile; npm test; npm run typecheck; npx expo start              # phone app (see mobile/README.md)
 .\scripts\run_hub.ps1 -BindHost 127.0.0.1                         # hub, this laptop only
@@ -734,6 +771,7 @@ cd mobile; npm test; npm run typecheck; npx expo start              # phone app 
             docs: NX-604 done with our own android build (NX-604)
             feat(mobile): owner's new UI on the real hub, OpenStreetMap map (NX-601 to NX-604)
 2026-12-22  Day 6 wrap-up, then Days 7 to 10 on branch `feat/brain`: see `git log`
+2026-12-23  Days 11 to 15 on branch `feat/life-tracker`: see `git log`
 ```
 
 ## 15. Small known issues
@@ -746,7 +784,8 @@ cd mobile; npm test; npm run typecheck; npx expo start              # phone app 
 - The ring sound uses the media volume; at zero only the vibration works.
 - The map was white in the first release app; it draws in the new UI (checked on the phone).
   OpenStreetMap's embed page needs WebGL.
-- Background reports have no location (by design: no "all the time" location permission).
+- Background reports have a location only if location sharing is on. The home and college log needs "Allow all the
+  time" (ADR-019).
 - Gradle's SDK downloader hangs on this network; download SDK zips by hand (mobile/README.md).
 
 ## 16. Session log: 2026-12-20, Days 3 to 5 (one Claude Code session)
@@ -768,12 +807,12 @@ is written to an audit log.
 expo-doctor (20/20) are clean; ADR-005 to ADR-008 written; no secret in git or in any log.
 
 **Done on the real devices (with the owner):**
-1. Tailscale installed on the Legion (name `nova`, 100.97.141.3); the phone `oneplus-11`
-   (100.126.219.50) was already on the same account.
+1. Tailscale installed on the Legion (name `nova`); the phone `oneplus-11`
+   (its own Tailscale address) was already on the same account.
 2. Firewall rule added in an **Administrator** PowerShell (in a normal window it says "Access is
    denied"): TCP 8000 (hub) and 8081 (app server), from Tailscale addresses only.
 3. `phone-app` paired by the owner himself, so only he saw the token.
-4. App loaded in Expo Go from `exp://100.97.141.3:8081`; hub address `http://100.97.141.3:8000`.
+4. App loaded in Expo Go from `exp://<legion>:8081`; hub address `http://<legion>:8000`.
 5. From the phone: Calculator and Notepad opened on the Legion; the hub log shows the requests
    coming from the phone's Tailscale address. Clip saved as `docs/demo/sprint1.mp4`.
 

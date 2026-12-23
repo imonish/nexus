@@ -34,6 +34,7 @@ import {
   type MealResult,
   type NoteSearchHit,
   type Page,
+  type PlaceEvent,
   type PairRequest,
   type PairResponse,
   type PhoneStatusUpdate,
@@ -694,6 +695,11 @@ class MockHub implements ApiClient {
     return copy(item);
   }
 
+  async addVoiceNote(_audio: UploadFile): Promise<BasketItem> {
+    await latency(1_200, 2_000);
+    return this.addBasketNote('Demo voice note: your hub would write down what you said here.');
+  }
+
   async updateBasketItem(id: string, patch: BasketPatch): Promise<BasketItem> {
     await latency();
     const item = this.state.basket.find((entry) => entry.id === id);
@@ -775,6 +781,14 @@ class MockHub implements ApiClient {
     }
   }
 
+  async deleteBasketItem(id: string): Promise<void> {
+    await latency();
+    if (!this.state.basket.some((item) => item.id === id)) {
+      throw new ApiError('not_found', 'That item is not in the basket.', 404);
+    }
+    this.state.basket = this.state.basket.filter((item) => item.id !== id);
+  }
+
   async deleteRoutine(id: string): Promise<void> {
     await latency();
     const before = this.state.routines.length;
@@ -802,7 +816,30 @@ class MockHub implements ApiClient {
     return copy(checkin);
   }
 
+  async getPlaceEvents(date: string): Promise<PlaceEvent[]> {
+    await latency();
+    if (date !== toISODate(new Date())) return [];
+    const at = (hour: number, minute: number) =>
+      new Date(fromISODate(date).setHours(hour, minute)).toISOString();
+    const day: PlaceEvent[] = [
+      { place: 'home', event: 'left', at: at(8, 10) },
+      { place: 'college', event: 'reached', at: at(8, 52) },
+    ];
+    return day.filter((event) => event.at <= new Date().toISOString());
+  }
+
   // --- Reports & audit -------------------------------------------------------------
+
+  async saveSleep(date: string, hours: number): Promise<void> {
+    await latency();
+    if (date === toISODate(new Date())) this.state.sleepLastNight = hours;
+  }
+
+  async processBasket(): Promise<number> {
+    await latency();
+    // The demo hub reads every photo by itself a few seconds after it arrives.
+    return this.state.basket.filter((item) => item.status === 'pending').length;
+  }
 
   private todayReport(): DailyReport {
     const items = this.todaysItems();
@@ -866,6 +903,13 @@ class MockHub implements ApiClient {
       week_start: weekStart,
       summary: `About ${formatNumber(avgKcal)} kcal a day, ${formatINR(spent)} spent and ${done} of ${total} check-ins done.`,
       days,
+      habits: this.state.routines
+        .filter((routine) => routine.ask_checkin)
+        .map(({ title, days: on }) => ({
+          title,
+          done: Math.max(0, on.length - 1),
+          total: on.length,
+        })),
     });
   }
 

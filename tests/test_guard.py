@@ -31,12 +31,22 @@ def all_routes(routes: list[BaseRoute]) -> Iterator[BaseRoute]:
             yield from all_routes(router.routes)
 
 
-def test_every_route_wants_a_token(client: TestClient) -> None:
+@pytest.fixture
+def patient(tmp_path: Path) -> Iterator[TestClient]:
+    """There are more routes than wrong tokens allowed per minute (that limit has its own test)."""
+    settings = hub_settings(tmp_path, wrong_tokens_per_minute=1_000)
+    with hub_client(create_app(settings)) as test_client:
+        yield test_client
+
+
+def test_every_route_wants_a_token(patient: TestClient) -> None:
     """Walks through all routes, so a new one without a check fails here."""
-    checked = 0
+    client, checked = patient, 0
     for route in all_routes(client.app.routes):
         path = getattr(route, "path", "").replace("{device_id}", "yoga")
         path = path.replace("{action_id}", "abc").replace("{reply_id}", "abc")
+        path = path.replace("{item_id}", "0" * 32).replace("{routine_id}", "0" * 32)
+        path = path.replace("{day}", "2026-12-23")
         if isinstance(route, APIRoute) and path not in OPEN_TO_ALL:
             for method in route.methods:
                 answer = client.request(method, path, json=example_body(path, method))
@@ -46,17 +56,24 @@ def test_every_route_wants_a_token(client: TestClient) -> None:
             with pytest.raises(WebSocketDisconnect), client.websocket_connect(path):
                 pass
             checked += 1
-    assert checked >= 17
+    assert checked >= 37
 
 
 def example_body(path: str, method: str) -> dict | None:
     """A valid body, or FastAPI would complain about that first."""
+    routine = {"title": "Gym", "time": "18:30", "days": [1]}
+    if method == "PUT":
+        return {"hours": 7.5} if path.startswith("/sleep") else routine
     if method != "POST":
         return None
     return {
+        "/routines": routine,
+        f"/checkins/{'0' * 32}_2026-12-23": {"answer": "yes"},
+        "/places/events": {"place": "home", "event": "left", "at": "2026-12-23T08:00:00Z"},
         "/devices": {"device_id": "x"},
         "/devices/yoga/actions": {"action": "open_app", "app": "notepad"},
         "/assistant/message": {"text": "hello"},
+        "/notes": {"text": "hello"},
         "/agent/report": {"type": "phone_status", "collected_at": "2026-12-22T10:00:00Z"},
     }.get(path)
 
@@ -64,7 +81,7 @@ def example_body(path: str, method: str) -> dict | None:
 # ---- only this laptop and Tailscale ----------------------------------------------------
 
 
-@pytest.mark.parametrize("address", ["127.0.0.1", "100.126.219.50", "fd7a:115c:a1e0::1", "::1"])
+@pytest.mark.parametrize("address", ["127.0.0.1", "100.101.102.103", "fd7a:115c:a1e0::1", "::1"])
 def test_this_laptop_and_tailscale_get_in(tmp_path: Path, address: str) -> None:
     app = create_app(hub_settings(tmp_path))
     with TestClient(app, client=(address, 5000)) as client:

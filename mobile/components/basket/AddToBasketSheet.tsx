@@ -20,9 +20,13 @@ import {
 } from '@/components/ui';
 import { colors, radii, spacing, toneColors, withAlpha, type Tone } from '@/constants/theme';
 import { toUserMessage } from '@/lib/api/errors';
+import type { UploadFile } from '@/lib/api/types';
+import { NOTE_MAX } from '@/lib/basket/limits';
 import { pickPhoto, type PhotoSource } from '@/lib/basket/pickPhoto';
 import { errorHaptic, successHaptic } from '@/lib/haptics';
-import { useAddBasketNote, useAddBasketPhoto } from '@/lib/hooks/mutations';
+import { useAddBasketNote, useAddBasketPhoto, useAddVoiceNote } from '@/lib/hooks/mutations';
+
+import { VoiceNoteButton } from './VoiceNoteButton';
 
 type Kind = 'meal' | 'receipt' | 'note';
 type Step = 'choose' | Kind;
@@ -45,23 +49,23 @@ const KINDS: { kind: Kind; title: string; detail: string; icon: LucideIcon; tone
   {
     kind: 'note',
     title: 'Note',
-    detail: 'A thought to find later',
+    detail: 'Type or speak, find it later',
     icon: StickyNote,
     tone: 'success',
   },
 ];
-
-const NOTE_MAX = 2_000;
 
 /** Add to the basket in two taps: pick what it is, then take a photo or type. */
 export function AddToBasketSheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
   const toast = useToast();
   const [step, setStep] = useState<Step>('choose');
   const [note, setNote] = useState('');
+  const [recording, setRecording] = useState(false);
   const [picking, setPicking] = useState<PhotoSource | null>(null);
   const addPhoto = useAddBasketPhoto();
   const addNote = useAddBasketNote();
-  const busy = addPhoto.isPending || addNote.isPending || picking !== null;
+  const addVoice = useAddVoiceNote();
+  const busy = addPhoto.isPending || addNote.isPending || addVoice.isPending || picking !== null;
 
   const close = () => {
     if (busy) return;
@@ -101,10 +105,7 @@ export function AddToBasketSheet({ visible, onClose }: { visible: boolean; onClo
           successHaptic();
           toast.show({
             tone: 'success',
-            message:
-              kind === 'meal'
-                ? 'Added. The hub is estimating calories…'
-                : 'Added. The hub is reading the receipt…',
+            message: kind === 'meal' ? 'Meal added to the queue.' : 'Receipt added to the queue.',
           });
           close();
         },
@@ -118,6 +119,19 @@ export function AddToBasketSheet({ visible, onClose }: { visible: boolean; onClo
       onSuccess: () => {
         successHaptic();
         toast.show({ tone: 'success', message: 'Note saved.' });
+        close();
+      },
+      onError: fail,
+    });
+
+  const saveVoice = (audio: UploadFile) =>
+    addVoice.mutate(audio, {
+      onSuccess: (item) => {
+        successHaptic();
+        // What the hub heard, so a mistake is noticed at once. Tap the note to correct it.
+        const text = item.text ?? '';
+        const heard = text.length > 80 ? `${text.slice(0, 80)}…` : text;
+        toast.show({ tone: 'success', message: `Saved: “${heard}”` });
         close();
       },
       onError: fail,
@@ -175,18 +189,23 @@ export function AddToBasketSheet({ visible, onClose }: { visible: boolean; onClo
             onChangeText={setNote}
             placeholder="e.g. Service the bike on Friday"
             multiline
-            autoFocus
             maxLength={NOTE_MAX}
             helper="Search finds notes by meaning, not just exact words."
-            editable={!addNote.isPending}
+            editable={!busy}
           />
           <GlassButton
             label="Save note"
             variant="primary"
             fullWidth
             loading={addNote.isPending}
-            disabled={note.trim().length === 0}
+            disabled={busy || recording || note.trim().length === 0}
             onPress={saveNote}
+          />
+          <VoiceNoteButton
+            saving={addVoice.isPending}
+            disabled={busy}
+            onRecorded={saveVoice}
+            onRecording={setRecording}
           />
         </View>
       ) : (

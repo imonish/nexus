@@ -15,6 +15,9 @@ mcp==2.4.0
 # Database: SQLite through SQLModel (Pydantic + SQLAlchemy)
 sqlmodel==0.0.51
 
+# Note search (Day 11): a local vector database
+chromadb==1.5.9
+
 # Dev tools
 pytest==9.2.0
 ruff==0.17.8

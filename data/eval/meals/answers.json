@@ -1,0 +1,22 @@
+[
+  {"photo": "meal_01.jpg", "foods": [{"name": "Masala dosa", "quantity": 1}, {"name": "Sambar", "quantity": 1}, {"name": "Coconut chutney", "quantity": 1}]},
+  {"photo": "meal_02.jpg", "foods": [{"name": "Masala dosa", "quantity": 1}, {"name": "Tomato chutney", "quantity": 1}, {"name": "Sambar", "quantity": 1}]},
+  {"photo": "meal_03.jpg", "foods": [{"name": "Masala dosa", "quantity": 1}, {"name": "Sambar", "quantity": 1}, {"name": "Coconut chutney", "quantity": 1}]},
+  {"photo": "meal_04.jpg", "foods": [{"name": "Plain dosa", "quantity": 1}, {"name": "Tomato chutney", "quantity": 1}]},
+  {"photo": "meal_05.jpg", "foods": [{"name": "Plain dosa", "quantity": 2}, {"name": "Potato curry", "quantity": 1}, {"name": "Medu vada", "quantity": 1}, {"name": "Coconut chutney", "quantity": 1}]},
+  {"photo": "meal_06.jpg", "foods": [{"name": "Plain dosa", "quantity": 1}, {"name": "Sambar", "quantity": 1}, {"name": "Coconut chutney", "quantity": 1}]},
+  {"photo": "meal_07.jpg", "foods": [{"name": "Medu vada", "quantity": 2}, {"name": "Bonda", "quantity": 3}, {"name": "Pongal", "quantity": 1}, {"name": "Sweet pongal", "quantity": 0.5}]},
+  {"photo": "meal_08.jpg", "foods": [{"name": "Pongal", "quantity": 1}, {"name": "Sambar", "quantity": 1}, {"name": "Coconut chutney", "quantity": 1}]},
+  {"photo": "meal_09.jpg", "foods": [{"name": "Poha", "quantity": 1}]},
+  {"photo": "meal_10.jpg", "foods": [{"name": "Poha", "quantity": 1}, {"name": "Jalebi", "quantity": 2}, {"name": "Salad", "quantity": 1}]},
+  {"photo": "meal_11.jpg", "foods": [{"name": "Upma", "quantity": 1}, {"name": "Coconut chutney", "quantity": 1}]},
+  {"photo": "meal_12.jpg", "foods": [{"name": "Upma", "quantity": 1}, {"name": "Sambar", "quantity": 1}, {"name": "Rice", "quantity": 0.5}]},
+  {"photo": "meal_13.jpg", "foods": [{"name": "Poori", "quantity": 2}, {"name": "Potato curry", "quantity": 1}]},
+  {"photo": "meal_14.jpg", "foods": [{"name": "Poori", "quantity": 2}, {"name": "Potato curry", "quantity": 1}, {"name": "Coconut chutney", "quantity": 1}]},
+  {"photo": "meal_15.jpg", "foods": [{"name": "Bhatura", "quantity": 2}, {"name": "Chole", "quantity": 1}, {"name": "Salad", "quantity": 1}, {"name": "Pickle", "quantity": 1}]},
+  {"photo": "meal_16.jpg", "foods": [{"name": "Bhatura", "quantity": 2}, {"name": "Chole", "quantity": 1}, {"name": "Salad", "quantity": 1}]},
+  {"photo": "meal_17.jpg", "foods": [{"name": "Filter coffee", "quantity": 4}, {"name": "Poori", "quantity": 2}, {"name": "Potato curry", "quantity": 1}, {"name": "Paniyaram", "quantity": 6}, {"name": "Coconut chutney", "quantity": 1}]},
+  {"photo": "meal_18.jpg", "foods": [{"name": "Curd rice", "quantity": 1}]},
+  {"photo": "meal_19.jpg", "foods": [{"name": "Samosa", "quantity": 1}, {"name": "Sweet chutney", "quantity": 1}]},
+  {"photo": "meal_20.jpg", "foods": [{"name": "Samosa", "quantity": 1}]}
+]

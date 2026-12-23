@@ -47,6 +47,8 @@ class ChatModel(Protocol):
 
     async def preload(self) -> None: ...
 
+    async def unload(self) -> None: ...
+
     async def close(self) -> None: ...
 
 
@@ -70,10 +72,22 @@ def read_answer(message: dict[str, Any]) -> ModelAnswer:
     return ModelAnswer(text=text.strip(), tools=tools)
 
 
+def ollama_client(
+    url: str, timeout: float, transport: httpx.AsyncBaseTransport | None = None
+) -> httpx.AsyncClient:
+    """Loading the certificates for https takes 0.3 s, and plain http:// never uses them."""
+    return httpx.AsyncClient(
+        base_url=url,
+        timeout=httpx.Timeout(timeout, connect=3),
+        verify=url.startswith("https"),
+        transport=transport,
+    )
+
+
 class OllamaChat:
     def __init__(self, url: str, model: str, timeout: float) -> None:
         self.model = model
-        self._client = httpx.AsyncClient(base_url=url, timeout=httpx.Timeout(timeout, connect=3))
+        self._client = ollama_client(url, timeout)
 
     async def chat(self, messages: list[Message], tools: list[dict[str, Any]]) -> ModelAnswer:
         body = {
@@ -108,7 +122,7 @@ class OllamaChat:
             logger.warning("Brain not loaded: %s", exc)
 
     async def unload(self) -> None:
-        """Free the VRAM. For comparing models; the hub itself keeps its brain loaded."""
+        """Free the VRAM: for the vision model at night (hub/nightly), and to compare models."""
         with contextlib.suppress(httpx.HTTPError):
             body = {"model": self.model, "messages": [], "keep_alive": 0}
             await self._client.post("/api/chat", json=body)

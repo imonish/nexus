@@ -12,6 +12,8 @@ piper-tts==1.9.2
 
 # Receipt and screenshot OCR (CPU build of PaddlePaddle)
 paddleocr==3.8.0
+# Only ChromaDB needs it. Newer versions want a PyYAML that PaddleOCR does not accept.
+kubernetes<37
 paddlepaddle==3.3.1
 
 # Wake word (optional, Day 8)

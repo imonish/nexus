@@ -1,6 +1,6 @@
 [project]
 name = "nexus"
-version = "0.1.0"
+version = "1.0.0"
 description = "Personal, local-first AI agent hub"
 requires-python = ">=3.11"
 license = "MIT"

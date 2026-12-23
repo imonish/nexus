@@ -49,13 +49,29 @@ async def send_message(
 
 
 async def read_upload(request: Request) -> bytes:
-    """The recording: the request's body is the sound file itself. A body parameter would make
+    """The recording or photo: the request's body is the file itself. A body parameter would make
     FastAPI read the whole upload before it checks the token; reading it here, after the check,
     means a stranger's upload is never read."""
     recording = await request.body()
     if not recording:
-        raise HTTPException(status.HTTP_400_BAD_REQUEST, "The recording is empty")
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "The upload is empty")
     return recording
+
+
+async def hear(request: Request) -> str:
+    """The words in the uploaded recording."""
+    recording = await read_upload(request)
+    try:
+        heard = await asyncio.to_thread(request.app.state.speech.transcribe, recording)
+    except UnreadableAudio as exc:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, str(exc)) from None
+    except SpeechError as exc:
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, str(exc)) from None
+    if not heard:
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT, "I didn't hear any words. Please try again"
+        )
+    return heard
 
 
 @router.post(
@@ -71,18 +87,8 @@ async def send_voice(
     """Ask with a recording. The answer has what the hub heard (`transcript`) and a spoken
     answer to fetch from `audio_url`. The recording is not kept."""
     speech = request.app.state.speech
-    recording = await read_upload(request)
     started = time.perf_counter()
-    try:
-        heard = await asyncio.to_thread(speech.transcribe, recording)
-    except UnreadableAudio as exc:
-        raise HTTPException(status.HTTP_400_BAD_REQUEST, str(exc)) from None
-    except SpeechError as exc:
-        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, str(exc)) from None
-    if not heard:
-        raise HTTPException(
-            status.HTTP_422_UNPROCESSABLE_CONTENT, "I didn't hear any words. Please try again"
-        )
+    heard = await hear(request)
     hearing_ms = round((time.perf_counter() - started) * 1000)
 
     reply = await ask_brain(request, caller, heard[:MAX_QUESTION])

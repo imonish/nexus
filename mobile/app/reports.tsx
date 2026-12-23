@@ -5,6 +5,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { QueryView } from '@/components/QueryView';
 import { DayBars, type DayValue } from '@/components/reports/DayBars';
+import { HabitList } from '@/components/reports/HabitList';
 import { Screen } from '@/components/Screen';
 import { AppText, EmptyState, GlassCard, RoundGlassButton, SkeletonCard } from '@/components/ui';
 import { spacing } from '@/constants/theme';
@@ -50,7 +51,6 @@ export default function ReportsScreen() {
 
   return (
     <Screen
-      demoFeature="reports"
       title="Weekly report"
       eyebrow={offset === 0 ? 'This week' : offset === 1 ? 'Last week' : `${offset} weeks ago`}
       onBack={() => router.back()}
@@ -105,8 +105,10 @@ function WeekView({ week, today }: { week: WeeklyReport; today: string }) {
   const days = week.days;
   const sum = (pick: (day: DailyReport) => number) =>
     days.reduce((total, day) => total + pick(day), 0);
+  // A day without meal photos was not a day without food, so it does not count.
+  const mealDays = days.filter((day) => day.kcal_max > 0);
   const avgKcal = Math.round(
-    sum((day) => (day.kcal_min + day.kcal_max) / 2) / Math.max(1, days.length),
+    sum((day) => (day.kcal_min + day.kcal_max) / 2) / Math.max(1, mealDays.length),
   );
   const sleepDays = days.filter((day) => day.sleep_hours !== null);
   const avgSleep =
@@ -123,7 +125,9 @@ function WeekView({ week, today }: { week: WeeklyReport; today: string }) {
       <GlassCard>
         <DayBars
           title="Calories"
-          total={`About ${formatNumber(avgKcal)} kcal a day`}
+          total={
+            mealDays.length ? `About ${formatNumber(avgKcal)} kcal a day` : 'No meal photos yet'
+          }
           days={series(week, today, (day) => Math.round((day.kcal_min + day.kcal_max) / 2))}
           format={(value) => `${formatNumber(value)} kcal`}
         />
@@ -156,6 +160,7 @@ function WeekView({ week, today }: { week: WeeklyReport; today: string }) {
           format={(value) => `${value} done`}
         />
       </GlassCard>
+      {week.habits.length > 0 ? <HabitList habits={week.habits} /> : null}
       <AppText variant="caption" tone="tertiary" align="center">
         Tap a bar to see that day. Calories are the middle of each day’s estimate.
       </AppText>

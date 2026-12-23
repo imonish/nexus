@@ -1,5 +1,5 @@
 import { Receipt, StickyNote, Utensils, type LucideIcon } from 'lucide-react-native';
-import { Image, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { AppText, GlassCard, GlassPill } from '@/components/ui';
 import { spacing, toneColors, withAlpha, type Tone } from '@/constants/theme';
@@ -11,6 +11,8 @@ import {
   type BasketStatus,
 } from '@/lib/api/types';
 import { formatClock, formatINR, formatKcalRange } from '@/lib/format';
+
+import { BasketPhoto } from './BasketPhoto';
 
 const KIND: Record<BasketKind, { icon: LucideIcon; tone: Tone; photoLabel: string }> = {
   meal: { icon: Utensils, tone: 'warning', photoLabel: 'Meal photo' },
@@ -34,7 +36,7 @@ function describe(item: BasketItem): { title: string; detail: string; amount?: s
   if (item.status === 'pending' || !item.result) {
     return {
       title: KIND[item.kind].photoLabel,
-      detail: `${time} · ${item.kind === 'meal' ? 'Estimating calories…' : 'Reading the receipt…'}`,
+      detail: `${time} · Your hub reads it tonight`,
     };
   }
   if (isMealResult(item.result)) {
@@ -81,11 +83,7 @@ export function BasketItemRow({
       accessibilityLabel={`${title}, ${detail}${amount ? `, ${amount}` : ''}, ${status.label}`}>
       <View style={styles.row}>
         {item.image_url ? (
-          <Image
-            source={{ uri: item.image_url }}
-            style={styles.thumb}
-            accessibilityIgnoresInvertColors
-          />
+          <BasketPhoto url={item.image_url} style={styles.thumb} />
         ) : (
           <View
             style={[styles.thumb, styles.iconThumb, { backgroundColor: withAlpha(color, 0.16) }]}>

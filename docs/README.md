@@ -3,7 +3,7 @@
 Start here:
 
 - `architecture.md`: system diagram and what each component does.
-- `decisions.md`: why we chose things (short decision records, ADR-001 to ADR-016).
+- `decisions.md`: why we chose things (short decision records, ADR-001 to ADR-024).
 - `progress.md`: daily log of tickets done and blockers.
 
 The AI and the checks:
@@ -16,5 +16,6 @@ Guides:
 
 - `setup-tailscale.md`: checklist for the private network.
 - `project-context.md`: the whole project in one file, to give a new Claude chat full context.
+- `demo-script.md`: what to show in three minutes, and likely questions.
 - `demo/`: short clips: `sprint1.mp4` from the real phone, `sprint2.mp4` from the browser version of the app
   with the real hub.

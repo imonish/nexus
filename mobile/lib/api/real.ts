@@ -1,3 +1,4 @@
+import { addDays, fromISODate, startOfDay, startOfWeek } from '@/lib/dates';
 import { toAuditPage } from '@/lib/hub/activity';
 import { HubClient, HubError } from '@/lib/hub/client';
 import {
@@ -5,17 +6,19 @@ import {
   toActionResult,
   toApps,
   toAssistantReply,
+  toBasketItem,
+  toCheckIn,
   toDevices,
   toHubAction,
   toLocation,
   toProcess,
+  toRoutineInput,
   unsupportedMessage,
 } from '@/lib/hub/adapter';
 import { subscribeToHub } from '@/lib/hub/live';
 
 import type { ApiClient } from './client';
 import { ApiError } from './errors';
-import { createMockClient } from './mock';
 
 type RealClientOptions = {
   hubUrl: string | null;
@@ -70,20 +73,13 @@ async function callAssistant<T>(work: () => Promise<T>): Promise<T> {
   }
 }
 
-/** A recording's bytes. Expo's fetch reads file:// (phone) and blob: (browser) addresses. */
+/** A recording's or photo's bytes. Expo's fetch reads file:// (phone) and blob: (browser) addresses. */
 async function readFile(uri: string): Promise<Uint8Array<ArrayBuffer>> {
   return new Uint8Array(await (await fetch(uri)).arrayBuffer());
 }
 
-/**
- * The real Nexus hub. Today the hub does devices, the task manager, actions (close app, open
- * app, ring, scenes), phone reports, the assistant and the activity log; those go to it. Basket,
- * notes, routines and reports come in later sprint days, so until then they answer from the demo
- * hub (lib/api/mock.ts), and those screens say so (see `isLiveFeature`).
- */
+/** The real Nexus hub. Since Day 14 every screen talks to it; only demo mode uses lib/api/mock.ts. */
 export function createRealClient({ hubUrl, deviceId, getToken }: RealClientOptions): ApiClient {
-  const demo = createMockClient();
-
   async function hub(): Promise<HubClient> {
     const token = await getToken();
     if (!hubUrl || !deviceId || !token) throw new ApiError('not_paired', NOT_PAIRED, 401);
@@ -153,19 +149,51 @@ export function createRealClient({ hubUrl, deviceId, getToken }: RealClientOptio
         const recording = { bytes: await readFile(audio.uri), type: audio.type };
         return toAssistantReply(await (await hub()).askAloud(recording));
       }),
-    getBasket: (query) => demo.getBasket(query),
-    addBasketImage: (input) => demo.addBasketImage(input),
-    addBasketNote: (text) => demo.addBasketNote(text),
-    updateBasketItem: (id, patch) => demo.updateBasketItem(id, patch),
-    searchNotes: (query) => demo.searchNotes(query),
-    getRoutines: () => demo.getRoutines(),
-    createRoutine: (input) => demo.createRoutine(input),
-    updateRoutine: (id, input) => demo.updateRoutine(id, input),
-    deleteRoutine: (id) => demo.deleteRoutine(id),
-    getCheckins: (date) => demo.getCheckins(date),
-    answerCheckin: (id, answer) => demo.answerCheckin(id, answer),
-    getDailyReport: (date) => demo.getDailyReport(date),
-    getWeeklyReport: (weekStart) => demo.getWeeklyReport(weekStart),
+    getBasket: ({ date, range }) =>
+      call(async () => {
+        // Only the phone knows its time zone, so it says when its day starts and ends.
+        const day = fromISODate(date);
+        const start = range === 'day' ? startOfDay(day) : startOfWeek(day);
+        const end = addDays(start, range === 'day' ? 1 : 7);
+        return (await (await hub()).basket(start, end)).map(toBasketItem);
+      }),
+    addBasketImage: ({ kind, image }) =>
+      call(async () => {
+        const photo = { bytes: await readFile(image.uri), type: image.type };
+        return toBasketItem(await (await hub()).addPhoto(kind, photo));
+      }),
+    addBasketNote: (text) => call(async () => toBasketItem(await (await hub()).addNote(text))),
+    addVoiceNote: (audio) =>
+      callAssistant(async () => {
+        const recording = { bytes: await readFile(audio.uri), type: audio.type };
+        return toBasketItem(await (await hub()).addVoiceNote(recording));
+      }),
+    updateBasketItem: (id, patch) =>
+      call(async () => toBasketItem(await (await hub()).changeItem(id, patch))),
+
+    deleteBasketItem: (id) => call(async () => (await hub()).deleteItem(id)),
+    searchNotes: (query) =>
+      call(async () => {
+        const hits = await (await hub()).searchNotes(query.trim());
+        return hits.map(({ item, score }) => ({ item: toBasketItem(item), score }));
+      }),
+    getRoutines: () => call(async () => (await hub()).routines()),
+    createRoutine: (input) => call(async () => (await hub()).addRoutine(toRoutineInput(input))),
+    updateRoutine: (id, input) =>
+      call(async () => (await hub()).changeRoutine(id, toRoutineInput(input))),
+    deleteRoutine: (id) => call(async () => (await hub()).deleteRoutine(id)),
+    getCheckins: (date) => call(async () => (await (await hub()).checkins(date)).map(toCheckIn)),
+    answerCheckin: (id, answer) =>
+      call(async () => toCheckIn(await (await hub()).answerCheckin(id, answer))),
+    getPlaceEvents: (date) =>
+      call(async () => {
+        const start = startOfDay(fromISODate(date));
+        return (await hub()).placeEvents(start, addDays(start, 1));
+      }),
+    saveSleep: (date, hours) => call(async () => (await hub()).saveSleep(date, hours)),
+    processBasket: () => call(async () => (await (await hub()).processBasket()).waiting),
+    getDailyReport: (date) => call(async () => (await hub()).dailyReport(date)),
+    getWeeklyReport: (weekStart) => call(async () => (await hub()).weeklyReport(weekStart)),
     getAuditLog: ({ limit = 50, cursor } = {}) =>
       call(async () => {
         const before = cursor ? Number(cursor) : undefined;

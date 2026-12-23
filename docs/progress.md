@@ -609,3 +609,123 @@ model was never needed.
 - From before: GitHub (NX-101), Tailscale on the Yoga (NX-104), the agent on the Yoga (NX-405).
 
 **Next:** Sprint 3, Day 11: the basket and notes search.
+
+## Sprint 3 plan (from the owner's board, 2026-12-22)
+
+| Day | Tickets |
+|-----|---------|
+| 11 Basket and notes memory | NX-1101 basket upload with a type tag (P0) · NX-1102 notes MCP server: save_note, search_notes (P0) · NX-1103 ChromaDB note search, RAG (P0) · NX-1104 voice note saved as text (P1) |
+| 12 Routines and check-ins | NX-1201 routine screen: add, edit, delete with times (P0) · NX-1202 local notifications for each routine (P0) · NX-1203 yes/no check-ins saved to the hub (P0) · NX-1204 geofence: log leaving home and reaching college (P1) |
+| 13 Vision, OCR and nightly batch | NX-1301 receipt server: PaddleOCR, then the LLM to JSON (amount, merchant, date) (P0) · NX-1302 vision server: meal photo to foods and portions (P0) · NX-1303 calorie range from an Indian nutrition table (P1) · NX-1304 nightly batch: load each model once, process the basket, unload (P0) · NX-1305 record peak VRAM and load times (P1) |
+| 14 Reports and final evaluation | NX-1401 daily summary by the brain (P0) · NX-1402 weekly report: sleep, meals, gym, spending (P1) · NX-1403 evaluate 20 receipts: % of fields right (P0) · NX-1404 evaluate 20 meal photos: calorie error (P1) |
+
+## Day 11 (2026-12-23): Basket and notes memory (branch `feat/life-tracker`)
+
+| Ticket | Title | Status | Notes |
+|--------|-------|--------|-------|
+| NX-1101 | Basket: upload a photo or receipt to a queue with a type tag | ✅ Done | `POST /basket/photo?kind=meal` or `receipt`. Photos wait as "pending"; Day 13 reads them. |
+| NX-1102 | Notes MCP server: `save_note`, `search_notes` | ✅ Done | The assistant offers them only when the question is about notes. |
+| NX-1103 | ChromaDB embeddings for note search (RAG) | ✅ Done | Right note first for **12 of 12** questions; about 0.3 s per search ([evaluation.md](evaluation.md)). |
+| NX-1104 | Voice note: speak a diary entry, saved as text | ✅ Done | Tap, talk (up to 2 minutes), tap. Five seconds of speech take 2.5 s. |
+
+### Verified
+
+- `pytest`: 332 passed. App: 69 jest tests. `ruff`, `tsc` and ESLint are clean. Assistant: 142 of 142.
+- With the real models on a second hub with throwaway data: photo, notes, voice note, search, and questions like
+  "Did I write down who paid for lunch?" (0.6 s). Brain and note search together use 3.4 of 6 GB on the GPU.
+- In the browser version of the app: upload a receipt, see its photo, speak a note, search for it.
+- **Not yet on the phone:** it is not connected. The new build is ready to install.
+
+### Bugs found and fixed
+
+- **A question could write a note.** "Which gift did I write down for mom?" saved a made-up note. A question never
+  gets the `save_note` tool now.
+- **"Remember my locker is number 12"** got "cannot do that yet". When the sentence already says what to
+  write, the hub saves it itself, word for word, without the model.
+- ChromaDB brought a newer PyYAML than PaddleOCR accepts. Both fit with an older `kubernetes` package (ChromaDB
+  needs it, we do not); it is fixed in `requirements-ai.txt`.
+
+### Known limits
+
+- Names are hard to hear: "Ravi" became "Revy". Tap the note to correct it.
+- A note or photo can be corrected, not deleted yet. *(Day 15: it can.)*
+- Notes and photos are in the project folder, which OneDrive copies to Microsoft's cloud ([security.md](security.md)).
+
+**Next:** Day 12, routines and check-ins.
+
+## Day 12 (2026-12-23): Routines and check-ins
+
+| Ticket | Title | Status | Notes |
+|--------|-------|--------|-------|
+| NX-1201 | Routine screen: add, edit, delete with times | ✅ Done | Life tab. Saved on the hub, so the reports can use them. |
+| NX-1202 | Local notification for each routine | ✅ Built | The phone rings by itself, without the hub, with Done and Skip. **To try on the phone.** |
+| NX-1203 | Yes/no check-ins saved to the hub | ✅ Done | One answer per routine and day; it can be changed. |
+| NX-1204 | Geofence: log leaving home and reaching college | ✅ Built | Off until you turn it on in Life. The places stay on the phone. **To try on the phone.** |
+
+- **Bug found on review:** Android forgets the two circles after a phone restart, and the code that starts them
+  again was never called. Fixed and tested. Unpairing now stops the watching too.
+
+## Day 13 (2026-12-23): Vision, OCR and nightly batch
+
+| Ticket | Title | Status | Notes |
+|--------|-------|--------|-------|
+| NX-1301 | Receipt server: PaddleOCR, then the LLM to JSON | ✅ Done | Amount, date, shop and category. |
+| NX-1302 | Vision server: meal photo to foods and portions | ✅ Done | Finds about two thirds of the foods on real photos (see NX-1404). 2 s for each photo. |
+| NX-1303 | Calorie range from an Indian nutrition table | ✅ Done | 101 foods. The values are approximate ([data/README.md](../data/README.md)). |
+| NX-1304 | Nightly batch: load each model once, process, unload | ✅ Done | At 02:00, or **Read now** in the Basket tab. |
+| NX-1305 | Record peak VRAM and load times | ✅ Done | In the table `batch_runs`; numbers in [evaluation.md](evaluation.md). |
+
+## Day 14 (2026-12-23): Reports and final evaluation
+
+| Ticket | Title | Status | Notes |
+|--------|-------|--------|-------|
+| NX-1401 | Daily summary by the brain | ✅ Done | The hub counts, the brain only writes the sentence, and the hub checks it. |
+| NX-1402 | Weekly report: sleep, meals, gym, spending | ✅ Done | Sleep is typed in (Life → Sleep last night). |
+| NX-1403 | Evaluate 20 receipts: % of fields right | ✅ Done | **77 of 80 fields (96%)**, on receipts we made ourselves. |
+| NX-1404 | Evaluate 20 meal photos: calorie error | ✅ Done | On the 10 test photos: **64% of foods found, calories 27% off on average**, 20% in the middle ([evaluation.md](evaluation.md#meals-nx-1404-the-weakest-part)). |
+
+### Verified (Days 12 to 14)
+
+- `pytest`: 420 passed. App: 80 jest tests. `ruff`, `tsc` and ESLint are clean.
+- In the browser version, on a test hub: add a routine, answer a check-in, type in sleep, read the weekly report,
+  and "Read now" turned a receipt photo into "Paradise Family Restaurant, ₹881".
+- The whole test suite takes 26 s instead of 139 s: every test loaded the https certificates (0.3 s each time) for
+  a connection to the own computer that never uses https.
+- The "Demo data" labels are gone: every screen shows real data now.
+- **Bug found by the meal photos:** eight slices of tomato were counted as eight servings, about 1,900 kcal. Fixed and
+  tested.
+- **Better meal model:** `qwen3-vl:4b-instruct` instead of `qwen2.5vl:3b`, which is deleted (ADR-022). The batch now reaches 5.4 of 6 GB.
+- **Not yet on the phone:** reminders, the home and college log, and photos from the camera.
+
+**Next:** try it on the phone, then Day 15 (launch).
+
+## Day 15 (2026-12-23): Launch, version 1.0.0
+
+There was no board for this day, so there are no ticket numbers.
+
+| What | Status | Notes |
+|------|--------|-------|
+| Delete a note or photo | ✅ Done | In the app, with "Are you sure?". The file and the search entry go too. |
+| Add and ask about routines by voice | ✅ Done | New `routine` MCP server (ADR-023). |
+| Start the hub at sign-in | ✅ Script ready | `scripts/install_hub_task.ps1`. Only the dry run was tried; **the owner installs it**. |
+| Docker files | 🟡 Written, not tried | Docker is not installed here (ADR-024). |
+| README, demo script, picture of the app | ✅ Done | [demo-script.md](demo-script.md) |
+| Android app 1.0.0 | ✅ Built | **Not on the phone yet**: it was not connected. |
+
+### Verified (Day 15)
+
+- `pytest`: 455 passed. App: 81 jest tests. `ruff`, `tsc` and ESLint are clean.
+- The assistant: 162 of 162 questions.
+- In the browser version, on a test hub: add a routine by typing it, ask about it, read a receipt, delete it. The photo's
+  file and its row in the database were gone.
+- The hub without a window starts, answers and writes its log.
+
+### Bugs found by using the app
+
+- **"Did I drink water today?" got "cannot do that yet".** The model took it for food. The hub answers these itself now.
+- **A routine called "Gym" would have hidden the music tools** for "Play some gym music". Fixed and tested.
+- "Keep it" and "Delete" were half below the edge of the sheet. The sheet scrolls to them now.
+
+### Left for the owner
+
+The list is in [project-context.md](project-context.md), section 12.

@@ -1,10 +1,9 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { ChevronLeft } from 'lucide-react-native';
-import { useRef, type ComponentProps, type ComponentRef, type ReactNode } from 'react';
+import { useRef, type ComponentRef, type ReactNode } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { DemoDataNote } from '@/components/DemoDataNote';
 import { AppText, RoundGlassButton } from '@/components/ui';
 import { CONTENT_MAX_WIDTH, SCREEN_PADDING } from '@/constants/layout';
 import { colors, spacing, withAlpha } from '@/constants/theme';
@@ -29,8 +28,6 @@ export type ScreenProps = {
   onBack?: () => void;
   /** False for screens without the floating tab bar, which need less room at the bottom. */
   withTabBar?: boolean;
-  /** A feature the real hub doesn't have yet: shows a "Demo data" note under the title. */
-  demoFeature?: ComponentProps<typeof DemoDataNote>['feature'];
 };
 
 /**
@@ -50,7 +47,6 @@ export function Screen({
   extraBottomSpace = 0,
   onBack,
   withTabBar = true,
-  demoFeature,
 }: ScreenProps) {
   const insets = useSafeAreaInsets();
   const tabBarSpace = useTabBarSpace();
@@ -110,7 +106,6 @@ export function Screen({
                   {subtitle}
                 </AppText>
               ) : null}
-              {demoFeature ? <DemoDataNote feature={demoFeature} /> : null}
             </View>
             {headerRight ? <View style={styles.headerRight}>{headerRight}</View> : null}
           </View>

@@ -3,23 +3,25 @@
 **A personal, local-first AI agent hub: one phone app to monitor and control my laptops and
 phone, talk to a local LLM by voice, and track daily life, with all AI running on my own GPU.**
 
-> **Status: Day 10 of 15. Sprints 1 and 2 are done.**
-> I hold the mic in the phone app and say "Is my laptop charging?" or "I'm home". The Legion
-> hears it, a 3B model picks the right tool, and Nexus answers aloud in about 3 seconds, without
-> any cloud AI. The app shows live cards of my devices, closes programs after a PIN, runs scenes,
-> finds and rings my phone, and lists everything that was done.
-> Basket, Life and Reports still show labelled demo data: they are Sprint 3.
+> **Status: version 1.0.0, all 15 days built.**
+> I hold the mic in the phone app and say "Is my laptop charging?" or "I'm home". The Legion hears it, a 3B
+> model picks the right tool, and Nexus answers aloud in about 3 seconds, without any cloud AI. I photograph a
+> receipt or a meal, and the hub reads it at night. Waiting: the second laptop, and a last check of the newest parts on the phone.
 > Daily log: [docs/progress.md](docs/progress.md).
+
+![The app: assistant, routines, basket and weekly report, with sample data](docs/images/app.jpg)
 
 **In numbers** (measured, see [docs/evaluation.md](docs/evaluation.md)):
 
 | | |
 |---|---|
-| Right tool and right answer on 24 questions it had never seen | **22 of 24** on the first try; all 126 test questions after the fixes |
+| Right tool and right answer on 24 questions it had never seen | **22 of 24** on the first try; all 162 test questions after the fixes |
 | Thinking time per question | **0.30 s** (`qwen2.5:3b` on the GPU) |
 | Spoken question to spoken answer | **3.3 s** |
-| GPU memory of the brain | **2.2 GB** of 6 GB |
-| Automated tests | **284** for the hub and agent, **63** for the app |
+| Receipts: fields read correctly | **77 of 80**, on receipts I made myself |
+| Meal photos: foods found | **64%**, calories 27% off on average: a hint, not a measurement |
+| GPU memory | **2.2 GB** all day, at most 5.4 of 6 GB in the nightly batch |
+| Automated tests | **455** for the hub and agent, **81** for the app |
 
 ## What it does
 
@@ -30,9 +32,11 @@ phone, talk to a local LLM by voice, and track daily life, with all AI running o
 - **Voice commands to a local LLM:** speech is transcribed locally, and a small model decides
   which tool to call through the Model Context Protocol (MCP).
 - **Scenes:** "I'm home" opens my work apps and starts the music, by voice or with one tap.
-- **Life tracker** (Sprint 3): log meals from a photo (vision model + nutrition table) and receipts (OCR),
-  with routines, reminders and daily check-ins.
-- **Searchable notes** (Sprint 3): ask questions about my own notes with local retrieval (RAG).
+- **Life tracker:** receipts (OCR) and meals (vision model and nutrition table) are read from photos at night, one
+  model at a time. Routines with reminders and check-ins, by hand or by voice ("Remind me to drink water every day
+  at 8"), and a daily and weekly report.
+- **Searchable notes:** type or speak a note, find it by meaning, and ask the assistant about it, with local
+  retrieval (RAG).
 - **Private by design:** no paid APIs, no cloud AI, data stays on my devices, and devices talk
   only over a private Tailscale network.
 
@@ -57,7 +61,9 @@ flowchart TB
         subgraph servers["MCP servers"]
             device["device"]
             music["music<br/>Spotify, optional"]
-            later["Sprint 3: notes, receipt,<br/>vision, routine<br/>models load on demand"]
+            notes["notes<br/>ChromaDB search"]
+            routine["routine"]
+            readers["receipt, vision<br/>only in the nightly batch"]
         end
     end
 
@@ -99,14 +105,10 @@ and an end-to-end request walkthrough: [docs/architecture.md](docs/architecture.
 | Phone app | Expo / React Native (TypeScript) | One codebase, fast Android iteration |
 | Device agents | Python, psutil, websockets | System stats over one live connection to the hub |
 | Network | Tailscale | Private encrypted network, no open router ports |
-| Quality | pytest, ruff | Tests and linting |
+| Quality | pytest, ruff, jest | Tests and linting |
+| Packaging | Task Scheduler scripts, Docker Compose (optional) | Starts by itself; can move to another computer |
 
 ## Getting started
-
-What works today: the hub (REST API with Swagger docs at `/docs`, live updates over WebSockets,
-SQLite storage), the assistant (typed and spoken), scenes, the Windows laptop agent (with a startup
-task), the phone app in [mobile/](mobile/README.md), and scripts that install and smoke-test every
-AI model.
 
 **Prerequisites:** Windows, Python 3.11+, Git, [Ollama](https://ollama.com/download).
 Node.js (for the phone app, see [mobile/README.md](mobile/README.md)).
@@ -163,7 +165,7 @@ VRAM use are in [docs/models.md](docs/models.md)). Ollama must be running:
 Restart the hub, and ask it something:
 
 ```powershell
-# 10. How good is the assistant? 126 questions on made-up devices, about half a minute
+# 10. How good is the assistant? 162 questions on made-up devices, about a minute
 .\.venv\Scripts\python.exe scripts\eval_assistant.py
 
 # 11. How long does a spoken question take? Needs the running hub, about a minute
@@ -177,6 +179,17 @@ To reach the hub from the phone over Tailscale, follow
 [docs/setup-tailscale.md](docs/setup-tailscale.md). The hub answers only this laptop and Tailscale
 addresses, so nothing works over plain home Wi-Fi; that is on purpose ([docs/security.md](docs/security.md)).
 
+**Start by itself.** To run the hub and the agent at every sign-in, without a window (`-Uninstall` undoes it):
+
+```powershell
+.\scripts\install_hub_task.ps1
+.\scripts\install_agent_task.ps1
+```
+
+**In containers (optional).** `docker-compose.yml` starts the hub and Ollama on a computer with Docker and an NVIDIA
+GPU; the steps are at the top of the file. Its settings are tested and every package exists for Linux, but the image
+has **not been built yet**: my laptop has no Docker ([ADR-024](docs/decisions.md)).
+
 ## Project layout
 
 ```
@@ -186,7 +199,7 @@ agents/windows/   Python laptop agent
 agents/wake/      wake word listener for the Legion (optional)
 mobile/           Expo React Native app (+ Android agent)
 models/           model configs only, never weights
-data/             evaluation test sets
+data/             nutrition table, evaluation test sets
 tests/            pytest tests
 docs/             architecture, decisions, evaluation, security, progress, setup guides
 scripts/          setup and helper scripts
@@ -200,7 +213,13 @@ A 15-day build in three sprints.
 |--------|------|-------|-------|--------|
 | 1 | 1–5 | **Device hub** | Setup, laptop agent, hub backend, task manager and remote actions, mobile app v1 | Done |
 | 2 | 6–10 | **Brain and voice** | Android agent, MCP + brain, voice pipeline, scenes and security pass, evaluation | Done |
-| 3 | 11–15 | **Life tracker** | Basket and notes RAG, routines and check-ins, vision + OCR + nightly batch, reports and evaluation, launch | Next |
+| 3 | 11–15 | **Life tracker** | Basket and notes RAG, routines and check-ins, vision + OCR + nightly batch, reports and evaluation, launch | Done |
+
+Clips: [Sprint 1](docs/demo/sprint1.mp4) on the phone, [Sprint 2](docs/demo/sprint2.mp4) in the browser version. What to
+show in three minutes: [docs/demo-script.md](docs/demo-script.md).
+
+**What I would do next:** correct the foods of a meal by hand, pair a phone with a one-time code, tokens that expire,
+an assistant that remembers the question before.
 
 Progress is logged daily in [docs/progress.md](docs/progress.md); design choices are recorded
 in [docs/decisions.md](docs/decisions.md).

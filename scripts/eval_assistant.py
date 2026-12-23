@@ -33,6 +33,7 @@ from hub.protocol import (
     SystemStatus,
 )
 from hub.schemas import ActionRequest, ActionResponse, AssistantReply, DeviceSummary
+from mcp_servers.routine import RoutineLine
 
 CASES = REPO_ROOT / "data" / "eval" / "assistant.json"
 # Wrong in every answer: the model talking about itself instead of about Nexus.
@@ -138,6 +139,37 @@ class PretendMusic:
         return ["Blinding Lights by The Weeknd", "Starboy by The Weeknd"]
 
 
+class PretendNotes:
+    """Two notes, each with the words that lead to it (the real search is by meaning)."""
+
+    NOTES = {
+        r"bike|motor|service|brake": "Service the bike on Friday, ask for new brake pads",
+        r"mom|mother|gift|present|birthday": "Mom's birthday gift: the blue scarf from the market",
+    }
+
+    async def save(self, text: str) -> None: ...
+
+    async def search(self, words: str) -> list[tuple[str, str]]:
+        found = [note for key, note in self.NOTES.items() if re.search(key, words.lower())]
+        return [("18 December 2026", note) for note in found]
+
+
+class PretendRoutines:
+    """Three routines on a Wednesday: done, not done, and not answered yet."""
+
+    async def add(self, title: str, time: str, days: list[int]) -> None: ...
+
+    async def routines(self) -> list[RoutineLine]:
+        return [
+            RoutineLine(title="Drink water", time="08:00", days=list(range(7)), today="no"),
+            RoutineLine(title="Take medicine", time="09:00", days=list(range(7)), today="yes"),
+            RoutineLine(title="Gym", time="18:30", days=[1, 3, 5], today="open"),
+        ]
+
+    async def today(self) -> int:
+        return 3
+
+
 def problems(case: Case, reply: AssistantReply) -> list[str]:
     """Everything wrong with an answer. Empty: the case passes."""
     found = []
@@ -171,7 +203,13 @@ async def run(model: str, show_all: bool) -> int:
     for case in cases:
         started = time.perf_counter()
         try:
-            reply = await brain.answer(PretendHub(case.swapped), PretendMusic(), case.ask)
+            reply = await brain.answer(
+                PretendHub(case.swapped),
+                PretendMusic(),
+                PretendNotes(),
+                PretendRoutines(),
+                case.ask,
+            )
         except BrainUnavailable as exc:
             print(f"Stopped: {exc}")
             return 2
