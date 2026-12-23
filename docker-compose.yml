@@ -1,0 +1,79 @@
+# The hub and Ollama in containers. Optional: on Windows, scripts\run_hub.ps1 is simpler.
+#
+#   docker compose up -d --build
+#   docker compose exec hub python scripts/download_models.py --core    (once, about 9 GB)
+#   docker compose restart hub
+#
+# Needs Docker with NVIDIA GPU support, and a .env with a long random PAIRING_SECRET.
+name: nexus
+
+services:
+  ollama:
+    image: ollama/ollama:0.40.25
+    restart: unless-stopped
+    volumes:
+      - ollama:/root/.ollama
+    # No ports: only the hub talks to it.
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    networks: [nexus]
+
+  hub:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      ollama:
+        condition: service_healthy
+    # Only what the hub needs, not the whole .env: it also holds this laptop's agent token.
+    environment:
+      PAIRING_SECRET: ${PAIRING_SECRET:?put a long random PAIRING_SECRET in .env}
+      OLLAMA_URL: http://ollama:11434
+      DATABASE_URL: sqlite:////data/nexus.db
+      PHOTOS_FOLDER: /data/photos
+      NOTES_INDEX: /data/chroma
+      NIGHTLY_AT: ${NIGHTLY_AT-02:00}
+      SCENES: ${SCENES:-home=vscode,chrome,music}
+      TZ: ${TZ:-Asia/Kolkata}
+      # Docker forwards every caller from an address of its own network, so the hub cannot see who
+      # is really calling. NEXUS_BIND below decides that instead.
+      ALLOWED_NETWORKS: 127.0.0.0/8,172.30.0.0/24
+    # This computer only. For the phone, put NEXUS_BIND=<this laptop's Tailscale address> in .env.
+    # Never 0.0.0.0: then the whole Wi-Fi could knock.
+    ports:
+      - "${NEXUS_BIND:-127.0.0.1}:8000:8000"
+    volumes:
+      - data:/data
+      - models:/home/nexus
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - import urllib.request as r; r.urlopen("http://127.0.0.1:8000/health", timeout=3)
+      interval: 30s
+      timeout: 5s
+      start_period: 60s
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    networks: [nexus]
+
+networks:
+  nexus:
+    ipam:
+      config:
+        - subnet: 172.30.0.0/24
+
+volumes:
+  ollama:
+  data:
+  models:
