@@ -8,4 +8,4 @@ def test_health_returns_ok() -> None:
     response = client.get("/health")
 
     assert response.status_code == 200
-    assert response.json() == {"status": "ok", "service": "nexus-hub", "version": "0.1.0"}
+    assert response.json() == {"status": "ok", "service": "nexus-hub", "version": "1.0.0"}

@@ -81,7 +81,7 @@ def example_body(path: str, method: str) -> dict | None:
 # ---- only this laptop and Tailscale ----------------------------------------------------
 
 
-@pytest.mark.parametrize("address", ["127.0.0.1", "100.126.219.50", "fd7a:115c:a1e0::1", "::1"])
+@pytest.mark.parametrize("address", ["127.0.0.1", "100.101.102.103", "fd7a:115c:a1e0::1", "::1"])
 def test_this_laptop_and_tailscale_get_in(tmp_path: Path, address: str) -> None:
     app = create_app(hub_settings(tmp_path))
     with TestClient(app, client=(address, 5000)) as client:

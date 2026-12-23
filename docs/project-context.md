@@ -611,15 +611,15 @@ Decisions: ADR-019 (places stay on the phone), ADR-020 (one batch, one model at 
   uploads it too. Database: `data/nexus.db`.
 - Phone app: `mobile/` with its `node_modules` (Node.js v26 is installed). The OnePlus 11 now
   runs **our own release build** (`com.nexushub.app`, the "Nexus" icon; build steps in
-  `mobile/README.md`), not Expo Go. Hub address in the app: `http://100.97.141.3:8000`.
+  `mobile/README.md`), not Expo Go. Hub address in the app: `http://<legion>:8000`.
   `phone` (kind phone) is paired (re-paired with a new token on Day 6 evening); its token lives
   only on the phone. Expo Go still works for quick tests: in `mobile/`
-  `$env:REACT_NATIVE_PACKAGER_HOSTNAME="100.97.141.3"; npx expo start`, open
-  `exp://100.97.141.3:8081`. USB debugging is on for adb. The old `phone-app` and the test
+  `$env:REACT_NATIVE_PACKAGER_HOSTNAME="<legion>"; npx expo start`, open
+  `exp://<legion>:8081`. USB debugging is on for adb. The old `phone-app` and the test
   `browser` device were unpaired at the end of Day 6; paired now: `legion` (laptop) and `phone`
   (phone).
-- **Tailscale:** installed on the Legion (Tailscale name `nova`, 100.97.141.3) and the phone
-  (`oneplus-11`, 100.126.219.50), same account. Firewall rule "Nexus Hub (Tailscale only)"
+- **Tailscale:** installed on the Legion (Tailscale name `nova`) and the phone
+  (`oneplus-11`), same account. Firewall rule "Nexus Hub (Tailscale only)"
   allows TCP 8000 and 8081 from 100.64.0.0/10 on the Tailscale adapter. The Yoga is not on it yet.
 - Nothing runs at startup yet (start the hub and the agent by hand). Ollama 0.40.25 and its 4 models are
   installed on the Legion; only `qwen2.5:3b` is loaded.
@@ -637,7 +637,7 @@ Decisions: ADR-019 (places stay on the phone), ADR-020 (one batch, one model at 
    tailscale.com/download/windows), sign in with the same account, then from the Yoga
    `tailscale ping nova`.
 3. **The Yoga (NX-405):** follow the checklist in `agents/windows/README.md` (repo outside
-   OneDrive, pair `yoga`, `AGENT_HUB_URL=ws://100.97.141.3:8000/ws/agent`, run
+   OneDrive, pair `yoga`, `AGENT_HUB_URL=ws://<legion>:8000/ws/agent`, run
    `install_agent_task.ps1`).
 4. **Optional on the Legion:** `.\scripts\install_agent_task.ps1` so its agent starts at logon.
 5. **Tracker:** everything up to Day 14 is Done, except NX-101, NX-104 and NX-405 (steps 1–3), NX-902
@@ -797,12 +797,12 @@ is written to an audit log.
 expo-doctor (20/20) are clean; ADR-005 to ADR-008 written; no secret in git or in any log.
 
 **Done on the real devices (with the owner):**
-1. Tailscale installed on the Legion (name `nova`, 100.97.141.3); the phone `oneplus-11`
-   (100.126.219.50) was already on the same account.
+1. Tailscale installed on the Legion (name `nova`); the phone `oneplus-11`
+   (its own Tailscale address) was already on the same account.
 2. Firewall rule added in an **Administrator** PowerShell (in a normal window it says "Access is
    denied"): TCP 8000 (hub) and 8081 (app server), from Tailscale addresses only.
 3. `phone-app` paired by the owner himself, so only he saw the token.
-4. App loaded in Expo Go from `exp://100.97.141.3:8081`; hub address `http://100.97.141.3:8000`.
+4. App loaded in Expo Go from `exp://<legion>:8081`; hub address `http://<legion>:8000`.
 5. From the phone: Calculator and Notepad opened on the Legion; the hub log shows the requests
    coming from the phone's Tailscale address. Clip saved as `docs/demo/sprint1.mp4`.
 

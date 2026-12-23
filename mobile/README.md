@@ -22,7 +22,7 @@ It was designed on demo data; under it sit our tested hub parts (ADR-010):
 | Notes: type or speak, search by meaning                        | real hub                                           | NX-1103, NX-1104 |
 | Life, Reports                                                  | demo data, with a "Demo data · real on Day N" note | Days 12–14       |
 
-**Pairing.** Hub address (e.g. `http://100.97.141.3:8000`), device id and token from
+**Pairing.** Hub address (e.g. `http://100.101.102.103:8000`), device id and token from
 `scripts\pair_device.py phone --kind phone` on the Legion. The app checks them with `GET /me`
 before saving, and keeps the token only in secure storage (Android Keystore), never in React
 state. "Use demo mode" runs everything on sample data with no hub.
