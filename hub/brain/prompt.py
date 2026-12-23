@@ -46,8 +46,6 @@ EXTRA_RULES = {
     "planned, and answer only from the notes it gives back.",
     "add_routine": "\nCall add_routine to add a routine or a reminder that repeats. Its title is "
     "what the user wants to do, in their own words, without the time and the days.",
-    "list_routines": "\nCall list_routines for any question about the user's routines, reminders "
-    "or check-ins, and whether something was done today.",
 }
 
 
@@ -69,7 +67,7 @@ def system_prompt(
         lines.append(f"- {device.device_id}: {device.kind}{can_open}")
     extra = set(extra)
     rules = RULES.replace("notes, ", "") if extra & {"save_note", "search_notes"} else RULES
-    if extra & {"add_routine", "list_routines"}:
+    if "add_routine" in extra:
         rules = rules.replace("reminders, ", "")
     rules += MUSIC_RULES if music else ""
     rules += "".join(rule for tool, rule in EXTRA_RULES.items() if tool in extra)

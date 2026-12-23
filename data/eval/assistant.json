@@ -156,5 +156,9 @@
   {"ask": "When is my gym routine?", "tool": "list_routines", "says": ["6:30 pm"], "fresh": true},
   {"ask": "Which habits did I finish today?", "tool": "list_routines", "says": ["medicine.*, done"], "fresh": true},
   {"ask": "Stop my morning routine reminder", "tool": null, "says": ["in the app"], "fresh": true},
-  {"ask": "Remind me to pay the rent tomorrow at 5 pm", "tool": null, "says": ["cannot"], "fresh": true}
+  {"ask": "Remind me to pay the rent tomorrow at 5 pm", "tool": null, "says": ["cannot"], "fresh": true},
+  {"ask": "Did I drink water today?", "tool": "list_routines", "says": ["drink water.*, not done"]},
+  {"ask": "Did I take my medicine?", "tool": "list_routines", "says": ["medicine.*, done"]},
+  {"ask": "Play some gym music", "tool": "play_music", "args": {"song": "gym"}, "says": ["playing"]},
+  {"ask": "What did I note about the gym?", "tool": "search_notes"}
 ]

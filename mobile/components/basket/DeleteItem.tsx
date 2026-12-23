@@ -2,7 +2,7 @@ import { Trash2 } from 'lucide-react-native';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { AppText, GlassButton, useToast } from '@/components/ui';
+import { AppText, GlassButton, useScrollSheetToEnd, useToast } from '@/components/ui';
 import { spacing } from '@/constants/theme';
 import { toUserMessage } from '@/lib/api/errors';
 import type { BasketItem } from '@/lib/api/types';
@@ -14,6 +14,7 @@ export function DeleteItem({ item, onDeleted }: { item: BasketItem; onDeleted: (
   const toast = useToast();
   const remove = useDeleteBasketItem();
   const [asking, setAsking] = useState(false);
+  const scrollToEnd = useScrollSheetToEnd();
   const what = item.kind === 'note' ? 'note' : 'photo';
 
   const deleteItem = () =>
@@ -39,7 +40,7 @@ export function DeleteItem({ item, onDeleted }: { item: BasketItem; onDeleted: (
     );
   }
   return (
-    <View style={styles.ask}>
+    <View style={styles.ask} onLayout={scrollToEnd}>
       <AppText variant="footnote" tone="secondary">
         {item.kind === 'note'
           ? 'This removes the note from your hub for good.'

@@ -197,8 +197,7 @@ class Brain:
             try:
                 clients = [devices]
                 if about_routines:
-                    # Nothing else to choose from when it can only be a new routine.
-                    clients = [planner] if "add_routine" in about_routines else [devices, planner]
+                    clients = [planner]
                 elif is_about_notes(text):
                     clients.append(diary)
                 elif is_about_music(text):
@@ -219,7 +218,7 @@ class Brain:
             for tool in (await client.list_tools()).tools:
                 if tool.name == "run_scene" and not scenes:
                     continue
-                if tool.name in EXTRA_RULES and tool.name not in allowed:
+                if tool.name in {*EXTRA_RULES, *ROUTINE_TOOLS} - allowed:
                     continue
                 tools.append(tool_schema(tool))
                 toolbox[tool.name] = client
@@ -243,6 +242,9 @@ class Brain:
                 # "Save a note: buy milk" says it all. The model would only reword it.
                 note = ToolRequest(name="save_note", arguments={"text": words})
                 answer = ModelAnswer(tools=[note])
+            elif "list_routines" in toolbox:
+                # The model could only get this wrong: it took "Did I drink water?" for food.
+                answer = ModelAnswer(tools=[ToolRequest(name="list_routines")])
             else:
                 answer = await self.model.chat(messages, tools)
             if not answer.tools and not answer.text and not last_result:

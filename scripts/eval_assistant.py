@@ -155,12 +155,13 @@ class PretendNotes:
 
 
 class PretendRoutines:
-    """Two routines on a Wednesday: one is done, one is not answered yet."""
+    """Three routines on a Wednesday: done, not done, and not answered yet."""
 
     async def add(self, title: str, time: str, days: list[int]) -> None: ...
 
     async def routines(self) -> list[RoutineLine]:
         return [
+            RoutineLine(title="Drink water", time="08:00", days=list(range(7)), today="no"),
             RoutineLine(title="Take medicine", time="09:00", days=list(range(7)), today="yes"),
             RoutineLine(title="Gym", time="18:30", days=[1, 3, 5], today="open"),
         ]

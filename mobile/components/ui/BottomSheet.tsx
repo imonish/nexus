@@ -1,5 +1,13 @@
 import { X } from 'lucide-react-native';
-import { useEffect, useState, type ReactNode } from 'react';
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type ComponentRef,
+  type ReactNode,
+} from 'react';
 import {
   KeyboardAvoidingView,
   Modal,
@@ -28,6 +36,11 @@ export type BottomSheetProps = {
   children: ReactNode;
 };
 
+const ScrollToEnd = createContext<() => void>(() => {});
+
+/** For a part that opens at the bottom of a sheet ("Are you sure?"): brings it into view. */
+export const useScrollSheetToEnd = () => useContext(ScrollToEnd);
+
 /**
  * Floating glass sheet that slides up from the bottom over a dimmed backdrop.
  * It uses a Modal, which is a separate window on Android, so the sheet uses
@@ -44,6 +57,8 @@ export function BottomSheet({
   const { height } = useWindowDimensions();
   const [mounted, setMounted] = useState(visible);
   const progress = useSharedValue(0);
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  const [scrollToEnd] = useState(() => () => scroll.current?.scrollToEnd({ animated: true }));
 
   // Mount as soon as `visible` turns true; unmount only after the exit animation.
   if (visible && !mounted) setMounted(true);
@@ -118,11 +133,12 @@ export function BottomSheet({
             ) : null}
             {/* Tall content (forms) scrolls inside the sheet instead of running off-screen. */}
             <ScrollView
+              ref={scroll}
               bounces={false}
               keyboardShouldPersistTaps="handled"
               showsVerticalScrollIndicator={false}
               style={styles.scroll}>
-              {children}
+              <ScrollToEnd.Provider value={scrollToEnd}>{children}</ScrollToEnd.Provider>
             </ScrollView>
           </GlassSurface>
         </Animated.View>

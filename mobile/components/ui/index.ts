@@ -1,6 +1,6 @@
 export { AppText, type AppTextProps, type TextTone } from './AppText';
 export { BatteryIndicator, batteryColor, type BatteryIndicatorProps } from './BatteryIndicator';
-export { BottomSheet, type BottomSheetProps } from './BottomSheet';
+export { BottomSheet, useScrollSheetToEnd, type BottomSheetProps } from './BottomSheet';
 export { CodeInput, type CodeInputProps } from './CodeInput';
 export { EmptyState, type EmptyStateProps } from './EmptyState';
 export { ErrorState, type ErrorStateProps } from './ErrorState';

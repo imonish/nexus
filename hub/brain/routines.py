@@ -13,6 +13,7 @@ from typing import Any
 from starlette.datastructures import State
 
 from hub.auth import Caller
+from hub.brain.topics import is_about_music, is_about_notes
 from hub.brain.when import said_days, said_time
 from hub.life.models import LiveLife, RoutineInput
 from hub.life.store import sunday_first
@@ -23,6 +24,11 @@ ROUTINES = re.compile(
     r"every (?:single )?(?:morning|afternoon|evening|night|sunday|monday|tuesday|wednesday|"
     r"thursday|friday|saturday|week ?end))\b",
     re.IGNORECASE,
+)
+# "Daily" alone can be a playlist, so only these words make a question one about routines.
+ABOUT = re.compile(r"\b(?:routines?|habits?|check-?ins?|reminders?)\b", re.IGNORECASE)
+ASKS = re.compile(
+    r"\b(?:did|have|do|should|must) i\b|^\s*(?:when|what time|at what time)\b", re.IGNORECASE
 )
 POLITE = (
     r"^\s*(?:hey nexus,?\s+)?(?:please |can you |could you |will you |i want to |i want you to )*"
@@ -54,23 +60,33 @@ ONLY_ONCE = (
 
 
 def named_routine(question: str, titles: Iterable[str]) -> str:
-    """The routine that the question names, or "". The longest wins: "Gym" and "Gym bag"."""
-    said = question.lower()
-    named = [t for t in titles if re.search(rf"\b{re.escape(t.lower())}\b", said)]
+    """The routine whose words are all in the question, or "": "Did I take my medicine?" names
+    "Take medicine". The longest wins: "Gym" and "Gym bag"."""
+    said = set(re.findall(r"\w+", question.lower()))
+    named = [title for title in titles if (words := key_words(title)) and words <= said]
     return max(named, key=len, default="")
 
 
+def key_words(title: str) -> set[str]:
+    return set(re.findall(r"\w+", title.lower())) - SMALL_WORDS
+
+
 def routine_tools(question: str, titles: Iterable[str]) -> set[str]:
-    """Which routine tools fit, if any. "Did I go to the gym?" counts when "Gym" is a routine."""
-    if ROUTINES.search(question):
-        return {"add_routine"} if NEW.search(question) else {"list_routines"}
-    return {"list_routines"} if named_routine(question, titles) else set()
+    """Which routine tool fits, if any. The name of a routine is not enough: with a routine "Gym",
+    "Did I go to the gym?" is about it, and "Play gym music" is not."""
+    if ROUTINES.search(question) and NEW.search(question):
+        return {"add_routine"}
+    if is_about_music(question) or is_about_notes(question):
+        return set()
+    if ABOUT.search(question) or (ASKS.search(question) and named_routine(question, titles)):
+        return {"list_routines"}
+    return set()
 
 
 def is_own_title(question: str, title: str) -> bool:
     """Most of the title's words must be the owner's: "Drink coffee" is not "drink water"."""
     said = question.lower()
-    words = [w for w in re.findall(r"\w+", title.lower()) if w not in SMALL_WORDS]
+    words = key_words(title)
     known = [w for w in words if re.search(rf"\b{re.escape(w)}", said)]
     return len(known) * 2 > len(words)
 

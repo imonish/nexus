@@ -106,15 +106,15 @@ def test_what_it_cannot_do_needs_no_model(client: TestClient, words: str, answer
 
 
 def test_it_says_what_is_done_today(client: TestClient) -> None:
-    script(client, wants("list_routines"))
+    model = script(client)
     assert "no routines yet" in ask(client, "What are my routines?")["reply"]
 
     body = {"title": "Drink water", "time": "08:00", "days": EVERY_DAY}
     client.post("/routines", json=body, headers=OWNER)
     client.post("/routines", json=body | {"title": "Gym", "time": "18:30"}, headers=OWNER)
-    script(client, wants("list_routines"))
-    reply = ask(client, "Did I drink water today?")["reply"]
+    reply = ask(client, "Did I drink my water today?")["reply"]
     assert reply == "Today: Drink water at 8:00 AM, not answered yet."
+    assert model.seen == []  # the hub knows this without the model
 
 
 def test_the_tools_are_offered_only_for_routines() -> None:
@@ -122,3 +122,10 @@ def test_the_tools_are_offered_only_for_routines() -> None:
     assert routine_tools("Did I go to the gym?", ["Gym"]) == {"list_routines"}
     assert routine_tools("Set a routine for 8 am", []) == {"add_routine"}
     assert routine_tools("Remind me what I wrote about mom", []) == set()
+
+
+def test_a_routines_name_does_not_take_music_and_notes_away() -> None:
+    for words in ("Play some gym music", "Play my daily mix", "What did I note about the gym?"):
+        assert routine_tools(words, ["Gym"]) == set(), words
+    assert routine_tools("Is Chrome running?", ["Run"]) == set()
+    assert routine_tools("Add a routine: listen to music daily at 8 pm", []) == {"add_routine"}
