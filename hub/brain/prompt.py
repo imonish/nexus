@@ -39,10 +39,15 @@ Call play_music to play or resume music or a song, pause_music to pause or stop 
 find_songs to look for songs without playing them."""
 
 
-NOTE_RULES = {
+# One line for each tool that is only offered when the question is about it.
+EXTRA_RULES = {
     "save_note": "\nCall save_note to write down a note, a diary entry or something to remember.",
     "search_notes": "\nCall search_notes for any question about what the user wrote, noted or "
     "planned, and answer only from the notes it gives back.",
+    "add_routine": "\nCall add_routine to add a routine or a reminder that repeats. Its title is "
+    "what the user wants to do, in their own words, without the time and the days.",
+    "list_routines": "\nCall list_routines for any question about the user's routines, reminders "
+    "or check-ins, and whether something was done today.",
 }
 
 
@@ -50,7 +55,7 @@ def system_prompt(
     devices: list[DeviceSummary],
     scenes: list[str] | None = None,
     music: bool = False,
-    notes: Iterable[str] = (),
+    extra: Iterable[str] = (),
 ) -> str:
     """The rules, plus the names of the devices, and of the scenes if the question is about
     them. No battery or CPU here on purpose: with the numbers in the prompt the model would
@@ -62,8 +67,12 @@ def system_prompt(
         apps = getattr(device.status, "apps", [])
         can_open = f", can open: {', '.join(apps)}" if apps else ""
         lines.append(f"- {device.device_id}: {device.kind}{can_open}")
-    rules = RULES.replace("money, notes, ", "money, ") if notes else RULES
-    rules += (MUSIC_RULES if music else "") + "".join(NOTE_RULES[tool] for tool in notes)
+    extra = set(extra)
+    rules = RULES.replace("notes, ", "") if extra & {"save_note", "search_notes"} else RULES
+    if extra & {"add_routine", "list_routines"}:
+        rules = rules.replace("reminders, ", "")
+    rules += MUSIC_RULES if music else ""
+    rules += "".join(rule for tool, rule in EXTRA_RULES.items() if tool in extra)
     prompt = f"{rules}\n\nDevices:\n" + ("\n".join(lines) or "- none paired yet")
     if scenes:
         prompt += (

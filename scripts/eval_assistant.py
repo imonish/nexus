@@ -33,6 +33,7 @@ from hub.protocol import (
     SystemStatus,
 )
 from hub.schemas import ActionRequest, ActionResponse, AssistantReply, DeviceSummary
+from mcp_servers.routine import RoutineLine
 
 CASES = REPO_ROOT / "data" / "eval" / "assistant.json"
 # Wrong in every answer: the model talking about itself instead of about Nexus.
@@ -153,6 +154,21 @@ class PretendNotes:
         return [("18 December 2026", note) for note in found]
 
 
+class PretendRoutines:
+    """Two routines on a Wednesday: one is done, one is not answered yet."""
+
+    async def add(self, title: str, time: str, days: list[int]) -> None: ...
+
+    async def routines(self) -> list[RoutineLine]:
+        return [
+            RoutineLine(title="Take medicine", time="09:00", days=list(range(7)), today="yes"),
+            RoutineLine(title="Gym", time="18:30", days=[1, 3, 5], today="open"),
+        ]
+
+    async def today(self) -> int:
+        return 3
+
+
 def problems(case: Case, reply: AssistantReply) -> list[str]:
     """Everything wrong with an answer. Empty: the case passes."""
     found = []
@@ -187,7 +203,11 @@ async def run(model: str, show_all: bool) -> int:
         started = time.perf_counter()
         try:
             reply = await brain.answer(
-                PretendHub(case.swapped), PretendMusic(), PretendNotes(), case.ask
+                PretendHub(case.swapped),
+                PretendMusic(),
+                PretendNotes(),
+                PretendRoutines(),
+                case.ask,
             )
         except BrainUnavailable as exc:
             print(f"Stopped: {exc}")

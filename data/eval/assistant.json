@@ -140,5 +140,21 @@
   {"ask": "Did I note which day the bike goes to service?", "tool": "search_notes", "says": ["friday"], "fresh": true},
   {"ask": "Look in my diary for mom's present", "tool": "search_notes", "says": ["scarf"], "fresh": true},
   {"ask": "Please remember the spare key is with Ravi", "tool": "save_note", "args": {"text": "spare key is with ravi"}, "says": ["saved"], "fresh": true},
-  {"ask": "Take a note that the fridge is making a noise", "tool": "save_note", "args": {"text": "fridge is making a noise"}, "says": ["saved"], "fresh": true}
+  {"ask": "Take a note that the fridge is making a noise", "tool": "save_note", "args": {"text": "fridge is making a noise"}, "says": ["saved"], "fresh": true},
+  {"ask": "Add a routine: drink water every day at 8 AM", "tool": "add_routine", "args": {"title": "water", "time": "08:00", "days": "[0, 1, 2, 3, 4, 5, 6]"}, "says": ["added", "every day at 8:00 am"]},
+  {"ask": "Remind me to take my vitamins every morning at 7", "tool": "add_routine", "args": {"title": "vitamins", "time": "07:00", "days": "[0, 1, 2, 3, 4, 5, 6]"}, "says": ["added", "7:00 am"]},
+  {"ask": "Remind me to study on weekdays at half past six in the evening", "tool": "add_routine", "args": {"title": "study", "time": "18:30", "days": "[1, 2, 3, 4, 5]"}, "says": ["added", "on weekdays at 6:30 pm"]},
+  {"ask": "What are my routines?", "tool": "list_routines", "says": ["medicine", "gym"]},
+  {"ask": "Did I take medicine today?", "tool": "list_routines", "says": ["medicine.*, done"]},
+  {"ask": "What is planned for today in my routines?", "tool": "list_routines", "says": ["gym"]},
+  {"ask": "Delete the gym routine", "tool": null, "says": ["in the app"]},
+  {"ask": "Create a routine for meditation", "tool": null, "says": ["at what time"]},
+  {"ask": "Can you set up a routine to walk the dog every evening at 9?", "tool": "add_routine", "args": {"title": "walk", "time": "21:00", "days": "[0, 1, 2, 3, 4, 5, 6]"}, "says": ["added", "9:00 pm"], "fresh": true},
+  {"ask": "New routine: read a book at 10:15 pm on Saturday and Sunday", "tool": "add_routine", "args": {"title": "read", "time": "22:15", "days": "[0, 6]"}, "says": ["added", "at the weekend"], "fresh": true},
+  {"ask": "Every Monday at 9 am remind me to water the plants", "tool": "add_routine", "args": {"title": "plants", "time": "09:00", "days": "[1]"}, "says": ["added", "on monday"], "fresh": true},
+  {"ask": "Did I go to the gym today?", "tool": "list_routines", "says": ["gym.*not answered"], "fresh": true},
+  {"ask": "When is my gym routine?", "tool": "list_routines", "says": ["6:30 pm"], "fresh": true},
+  {"ask": "Which habits did I finish today?", "tool": "list_routines", "says": ["medicine.*, done"], "fresh": true},
+  {"ask": "Stop my morning routine reminder", "tool": null, "says": ["in the app"], "fresh": true},
+  {"ask": "Remind me to pay the rent tomorrow at 5 pm", "tool": null, "says": ["cannot"], "fresh": true}
 ]
