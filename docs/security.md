@@ -70,7 +70,11 @@ of them walks through *all* routes and fails if a new one answers without a toke
 - **The project folder is inside OneDrive**, so `.env` (the owner key) and the database (the
   phone's places, and since Day 11 the notes) and the basket's photos are copied to Microsoft's cloud. That is against our own "data stays on the
   owner's devices". The fix is to move the folder, for example to `C:\dev\nexus`. *(Owner decides.)*
-- **Notes and photos can be corrected, but not deleted** through the app yet.
+- **Deleting a note or photo in the app removes it from the hub**, with the file and its place in the search. While the
+  project is in OneDrive, a deleted photo stays in OneDrive's recycle bin for up to 30 days.
+- **In Docker the hub cannot see who is calling**: every caller seems to come from Docker's own network, so the address
+  check and the limits for each address do not help. That is why the compose file opens the port on this
+  computer only ([ADR-024](decisions.md)). Without Docker, nothing changes.
 - **The home and college log needs "Allow all the time" location.** It is off until you turn it on. The two places
   are stored only on the phone; the hub gets "left home, 08:40" and deletes it after 90 days.
 - **The Windows rules from finding 1 still exist.** The hub is safe without this, but closing the

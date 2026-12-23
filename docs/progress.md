@@ -648,7 +648,7 @@ model was never needed.
 ### Known limits
 
 - Names are hard to hear: "Ravi" became "Revy". Tap the note to correct it.
-- A note or photo can be corrected, not deleted yet.
+- A note or photo can be corrected, not deleted yet. *(Day 15: it can.)*
 - Notes and photos are in the project folder, which OneDrive copies to Microsoft's cloud ([security.md](security.md)).
 
 **Next:** Day 12, routines and check-ins.
@@ -698,3 +698,34 @@ model was never needed.
 - **Not yet on the phone:** reminders, the home and college log, and photos from the camera.
 
 **Next:** try it on the phone, then Day 15 (launch).
+
+## Day 15 (2026-12-23): Launch, version 1.0.0
+
+There was no board for this day, so there are no ticket numbers.
+
+| What | Status | Notes |
+|------|--------|-------|
+| Delete a note or photo | ✅ Done | In the app, with "Are you sure?". The file and the search entry go too. |
+| Add and ask about routines by voice | ✅ Done | New `routine` MCP server (ADR-023). |
+| Start the hub at sign-in | ✅ Script ready | `scripts/install_hub_task.ps1`. Only the dry run was tried; **the owner installs it**. |
+| Docker files | 🟡 Written, not tried | Docker is not installed here (ADR-024). |
+| README, demo script, picture of the app | ✅ Done | [demo-script.md](demo-script.md) |
+| Android app 1.0.0 | ✅ Built | **Not on the phone yet**: it was not connected. |
+
+### Verified (Day 15)
+
+- `pytest`: 455 passed. App: 81 jest tests. `ruff`, `tsc` and ESLint are clean.
+- The assistant: 162 of 162 questions.
+- In the browser version, on a test hub: add a routine by typing it, ask about it, read a receipt, delete it. The photo's
+  file and its row in the database were gone.
+- The hub without a window starts, answers and writes its log.
+
+### Bugs found by using the app
+
+- **"Did I drink water today?" got "cannot do that yet".** The model took it for food. The hub answers these itself now.
+- **A routine called "Gym" would have hidden the music tools** for "Play some gym music". Fixed and tested.
+- "Keep it" and "Delete" were half below the edge of the sheet. The sheet scrolls to them now.
+
+### Left for the owner
+
+The list is in [project-context.md](project-context.md), section 12.

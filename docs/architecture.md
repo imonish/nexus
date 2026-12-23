@@ -26,6 +26,7 @@ flowchart TB
             device["device"]
             music["music<br/>Spotify, optional"]
             notes["notes"]
+            routine["routine"]
             readers["receipt, vision<br/>only in the nightly batch"]
         end
     end
@@ -94,14 +95,14 @@ natural language ("is the Yoga charging?") into tool calls and short answers. It
 fit the 6 GB budget with room for one specialist model; see
 [ADR-001](decisions.md#adr-001-a-3b-model-as-the-always-loaded-brain). Small rules in code stand around
 it: they choose which tools it sees, and compare what it wants to do with what the owner said
-([ADR-012](decisions.md)). It gets 142 of 142 test questions right ([evaluation.md](evaluation.md)).
+([ADR-012](decisions.md)). It gets 162 of 162 test questions right ([evaluation.md](evaluation.md)).
 
 **MCP client and MCP servers (`mcp_servers/`).** The brain does not touch devices or files
 directly. It calls **tools** exposed by MCP servers, using the Model Context Protocol, a standard
 way for LLMs to discover and call tools. Each server does one job: `device` (status, apps and scenes
-through the agents), `music` (Spotify, optional) and `notes` (ChromaDB search for RAG); later in Sprint 3
-`receipt` (PaddleOCR), `vision` (a small vision-language model for meals) and `routine`
-(reminders and check-ins). They run inside the hub, in memory, and act with the rights of the person
+through the agents), `music` (Spotify, optional), `notes` (ChromaDB search for RAG) and `routine` (add and list
+routines; the time comes from the owner's own words, [ADR-023](decisions.md)). `receipt` (PaddleOCR) and `vision` (a
+small vision-language model for meals) work only in the nightly batch. They run inside the hub, in memory, and act with the rights of the person
 who asked, so the assistant can never do more than the app's buttons
 ([ADR-011](decisions.md)). Servers that need a model load it on demand and unload it after use.
 
@@ -126,6 +127,9 @@ during the day and never needs two large models in VRAM together. Since Day 11 t
 
 **Routines and check-ins (`hub/life/`).** The hub stores routines, yes/no answers, hours of sleep, and "left home" or
 "reached college". The phone rings and watches the places by itself ([ADR-019](decisions.md)).
+
+**Starting it.** `scripts/run_hub.ps1` in a window, a logon task without one (`python -m hub --log-file`), or
+containers ([ADR-024](decisions.md)).
 
 **Reports (`hub/reports/`).** Python counts the day and the week; the brain only turns the numbers into a sentence,
 which the hub checks ([ADR-021](decisions.md)).

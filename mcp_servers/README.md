@@ -9,7 +9,7 @@ Tool servers the brain can call through the Model Context Protocol (MCP). One fo
 | `notes` | `save_note`, `search_notes` (by meaning, ChromaDB) | 3 |
 | `receipt` | `read_receipt` (PaddleOCR, then the brain); only for the nightly batch | 3 |
 | `vision` | `describe_meal` (small vision model); only for the nightly batch | 3 |
-| `routine` | Not built: routines work in the app, the assistant cannot change them yet | later |
+| `routine` | `add_routine`, `list_routines`; changing and deleting stay in the app | 3 |
 
 How they work ([ADR-011](../docs/decisions.md)):
 
@@ -22,5 +22,5 @@ How they work ([ADR-011](../docs/decisions.md)):
 Speech was planned as a server too. It is a module of the hub now (`hub/speech/`), because the model
 never decides to listen or speak ([ADR-013](../docs/decisions.md)).
 
-Rule for Sprint 3: any server that needs a model loads it on demand and unloads it after use, because
+The rule for heavy models: any server that needs a model loads it on demand and unloads it after use, because
 only the brain model may stay in the 6 GB of VRAM.

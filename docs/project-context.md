@@ -1,7 +1,7 @@
 # Nexus: full project context (for a new Claude chat)
 
-> **For Claude:** this file hands over the whole Nexus project as it stood on **2026-12-22, at
-> the end of Day 10 of 15** (Sprints 1 and 2 are done). Read all of it before you answer. It is a snapshot: before you change
+> **For Claude:** this file hands over the whole Nexus project as it stood on **2026-12-23, at
+> the end of Day 15 of 15** (version 1.0.0, all three sprints are built). Read all of it before you answer. It is a snapshot: before you change
 > anything, check the real state (`git log`, `pytest`, `docs/progress.md`).
 
 ## 0. How to work with the owner
@@ -80,7 +80,7 @@ Phone app (Expo)  ──►  HUB on the Legion  ◄──  small "agent" program
                          ├── Guard: only this laptop and Tailscale addresses, limits per address
                          ├── Speech on the CPU: faster-whisper (hear), Piper (speak)
                          ├── Brain: qwen2.5:3b in Ollama (always loaded)
-                         ├── MCP client → MCP servers: device, music; Sprint 3: notes, receipt, vision, routine
+                         ├── MCP client → MCP servers: device, music, notes, routine; at night receipt, vision
                          └── Basket queue + nightly batch (meal photos, receipts, daily summary)
 ```
 
@@ -114,7 +114,7 @@ closed on Yoga" and Piper can say it out loud.
 |---|---|---|---|---|
 | 1 | 1–5 | Device hub | Day 1 setup · Day 2 laptop agent · Day 3 hub backend (database) · Day 4 task manager and remote actions · Day 5 mobile app v1 | Done (NX-405 on the Yoga waits) |
 | 2 | 6–10 | Brain and voice | Android agent, MCP + brain, voice pipeline (wake word Day 8), scenes and security pass (Day 9), evaluation (Day 10) | Done (NX-902 waits for the owner's Spotify app) |
-| 3 | 11–15 | Life tracker | Basket and notes RAG, routines and check-ins, vision + OCR + nightly batch, reports and evaluation, launch (`docker-compose.yml` on Day 15) | Next |
+| 3 | 11–15 | Life tracker | Basket and notes RAG, routines and check-ins, vision + OCR + nightly batch, reports and evaluation, launch (`docker-compose.yml` on Day 15) | Done; to try on the phone |
 
 ---
 
@@ -600,7 +600,14 @@ owner's board, is at the end of the Day 10 part of `docs/progress.md`. Checked i
 
 Decisions: ADR-019 (places stay on the phone), ADR-020 (one batch, one model at a time), ADR-021 (the hub counts).
 
-## 12. Where things stand now (2026-12-23, end of Day 14)
+## 11i. Day 15 (2026-12-23): launch, version 1.0.0
+
+No board and no ticket numbers for this day. Built: deleting a note or photo, routines by voice (`mcp_servers/routine/`,
+`hub/brain/routines.py`, `hub/brain/when.py`, ADR-023), `python -m hub` and `scripts/install_hub_task.ps1`, the Docker
+files (ADR-024, **never started**), README, `docs/demo-script.md`. 455 pytest and 81 jest tests, 162 of 162 questions.
+Everything is merged to `main`, tag `v1.0.0`, only on the Legion.
+
+## 12. Where things stand now (2026-12-23, end of Day 15)
 
 - **Location:** the project is in `OneDrive\Documents\New folder` on the Legion (a short path,
   about 45 characters, which avoids problem 1 above). All work is committed **locally**; there
@@ -621,8 +628,8 @@ Decisions: ADR-019 (places stay on the phone), ADR-020 (one batch, one model at 
 - **Tailscale:** installed on the Legion (Tailscale name `nova`) and the phone
   (`oneplus-11`), same account. Firewall rule "Nexus Hub (Tailscale only)"
   allows TCP 8000 and 8081 from 100.64.0.0/10 on the Tailscale adapter. The Yoga is not on it yet.
-- Nothing runs at startup yet (start the hub and the agent by hand). Ollama 0.40.25 and its 4 models are
-  installed on the Legion; only `qwen2.5:3b` is loaded.
+- Nothing runs at startup until the owner runs the two install scripts (step 4). Ollama 0.40.25 and its 4 models are
+  installed on the Legion; only `qwen2.5:3b` stays loaded.
 - `.env` on the Legion has `AGENT_APPS` with vscode, chrome and spotify too, for the "I'm home" scene.
 
 **Already done by hand (2026-12-20):** Tailscale on the Legion and the phone; the firewall rule
@@ -639,8 +646,9 @@ Decisions: ADR-019 (places stay on the phone), ADR-020 (one batch, one model at 
 3. **The Yoga (NX-405):** follow the checklist in `agents/windows/README.md` (repo outside
    OneDrive, pair `yoga`, `AGENT_HUB_URL=ws://<legion>:8000/ws/agent`, run
    `install_agent_task.ps1`).
-4. **Optional on the Legion:** `.\scripts\install_agent_task.ps1` so its agent starts at logon.
-5. **Tracker:** everything up to Day 14 is Done, except NX-101, NX-104 and NX-405 (steps 1–3), NX-902
+4. **On the Legion:** stop the hub and the agent that run in windows, then `.\scripts\install_hub_task.ps1` and
+   `.\scripts\install_agent_task.ps1`, so both start at logon.
+5. **Tracker:** everything up to Day 15 is Done, except NX-101, NX-104 and NX-405 (steps 1–3), NX-902
    (step 7) and NX-805 (step 8).
 6. **Phone battery setting:** Settings → Apps → Nexus → Battery → allow background activity, so
    OnePlus does not stop the 15-minute background task.
@@ -657,10 +665,10 @@ Decisions: ADR-019 (places stay on the phone), ADR-020 (one batch, one model at 
 If Windows ever shows a "blocked some features of Python" pop-up, its Cancel button makes Block
 rules that beat the Allow rule: list the Python rules, read them, remove only the pop-up ones.
 
-**Next: try Days 12 to 14 on the phone (checklist in `mobile/README.md`), then Day 15 (launch).** Planned
-later: a `routine` MCP server, so the assistant can add routines; deleting a note or photo; pairing through a one-time code shown in the phone app; token expiry or last-used checks;
-biometrics for the app; sending the process list less often; Alembic migrations when a table must
-change; the assistant remembering the question before.
+**Next: install app 1.0.0 on the phone and try Days 12 to 15 (checklist in `mobile/README.md`).** Ideas for later:
+correcting the foods of a meal by hand; one-time reminders; pairing through a one-time code shown in the phone app; token expiry or
+last-used checks; biometrics for the app; sending the process list less often; Alembic migrations when a table must
+change; the assistant remembering the question before; trying the Docker files.
 
 ## 13. Files, settings and commands
 
@@ -675,20 +683,21 @@ hub/      main.py (app, /health, 500 handler), config.py, protocol.py (agent rep
           commands.py (send a command, wait for the answer), actions.py (what an action may do),
           pending.py (waiting confirmations), actions_api.py (their routes), scenes.py, guard.py
           (addresses and limits), assistant.py (/assistant/...), brain/ (agent, prompt, topics, checks,
-          shortcuts, ollama, devices, music, notes), basket/ (api, store, notes, service, models), speech/ (engine, replies), spotify/ (auth, player)
-mcp_servers/  device/, music/ and notes/ (in-memory MCP servers); Sprint 3 adds receipt, vision, routine
+          shortcuts, ollama, devices, music, notes, routines, when), life/, nightly/, readers/, reports/, basket/ (api, store, notes, service, models), speech/ (engine, replies), spotify/ (auth, player)
+mcp_servers/  device/, music/, notes/, routine/, receipt/ and vision/ (in-memory MCP servers)
 agents/windows/  collector.py (psutil readings), config.py (AGENT_* settings), agent.py (connect,
           send, answer commands, reconnect, --log-file), actions.py (list/kill/open), __main__.py
 agents/wake/     wake word listener (optional): listener.py, config.py (WAKE_* settings), __main__.py
-scripts/  run_hub.ps1 (-BindHost, -Port, -Reload), run_agent.ps1, install_agent_task.ps1, pair_device.py, show_devices.py,
+scripts/  run_hub.ps1 (-BindHost, -Port, -Reload), run_agent.ps1, install_agent_task.ps1, install_hub_task.ps1, pair_device.py, show_devices.py,
           check_ollama.py, download_models.py, check_models.py, model_checks.py,
           eval_assistant.py (score the brain), measure_voice.py (latency), spotify_login.py
-docs/     architecture.md, decisions.md (ADR-001 to 018), evaluation.md, models.md, progress.md,
-          security.md, setup-tailscale.md, project-context.md (this file), demo/
-tests/    conftest.py, helpers.py + 29 test files (332 tests)
+docs/     architecture.md, decisions.md (ADR-001 to 024), evaluation.md, models.md, progress.md,
+          security.md, setup-tailscale.md, project-context.md (this file), demo-script.md, demo/, images/
+Dockerfile, docker-compose.yml, .dockerignore  optional, never started (ADR-024)
+tests/    conftest.py, helpers.py + 36 test files (455 tests)
 mobile/   Expo app: app/ (screens), components/, lib/ (api, hub, agent, assistant, store, security),
-          __tests__/ (69 jest tests)
-data/     eval/assistant.json (142 questions); photos/ and chroma/ (not in git); models/ README only so far
+          __tests__/ (81 jest tests)
+data/     eval/assistant.json (162 questions); photos/ and chroma/ (not in git); models/ README only so far
 ```
 
 **`.env` keys:** HUB_HOST, HUB_PORT, OLLAMA_URL, BRAIN_MODEL, EMBED_MODEL, VISION_MODEL,
@@ -708,8 +717,8 @@ WAKE_WORD, WAKE_THRESHOLD.
 ```powershell
 python -m venv .venv                                              # once
 .\.venv\Scripts\python.exe -m pip install -r requirements-ai.txt  # hub + AI (requirements.txt: hub only)
-.\.venv\Scripts\python.exe -m pytest                              # 332 tests
-.\.venv\Scripts\python.exe scripts\eval_assistant.py              # score the brain, 142 questions
+.\.venv\Scripts\python.exe -m pytest                              # 455 tests
+.\.venv\Scripts\python.exe scripts\eval_assistant.py              # score the brain, 162 questions
 .\.venv\Scripts\python.exe scripts\measure_voice.py               # time a spoken question (hub running)
 cd mobile; npm test; npm run typecheck; npx expo start              # phone app (see mobile/README.md)
 .\scripts\run_hub.ps1 -BindHost 127.0.0.1                         # hub, this laptop only
@@ -762,6 +771,7 @@ cd mobile; npm test; npm run typecheck; npx expo start              # phone app 
             docs: NX-604 done with our own android build (NX-604)
             feat(mobile): owner's new UI on the real hub, OpenStreetMap map (NX-601 to NX-604)
 2026-12-22  Day 6 wrap-up, then Days 7 to 10 on branch `feat/brain`: see `git log`
+2026-12-23  Days 11 to 15 on branch `feat/life-tracker`: see `git log`
 ```
 
 ## 15. Small known issues

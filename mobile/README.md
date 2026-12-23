@@ -20,7 +20,7 @@ It was designed on demo data; under it sit our tested hub parts (ADR-010):
 | Lock, Shut down                                                | not in the hub yet: the app says so                | later            |
 | Basket: photos and receipts to the hub's queue                 | real hub (read by the models from Day 13)          | NX-1101          |
 | Notes: type or speak, search by meaning                        | real hub                                           | NX-1103, NX-1104 |
-| Life, Reports                                                  | demo data, with a "Demo data · real on Day N" note | Days 12–14       |
+| Life, Reports: routines, check-ins, sleep, daily and weekly     | real hub                                           | Days 12–14       |
 
 **Pairing.** Hub address (e.g. `http://100.101.102.103:8000`), device id and token from
 `scripts\pair_device.py phone --kind phone` on the Legion. The app checks them with `GET /me`
@@ -64,7 +64,7 @@ __tests__/                 jest tests, one file per part
 ```powershell
 cd mobile
 npm install          # once
-npm test             # 63 jest tests
+npm test             # 81 jest tests
 npm run typecheck    # TypeScript check
 npm run lint         # ESLint + Prettier
 ```
@@ -157,7 +157,7 @@ The hub and the agent run on the Legion, Tailscale is on, and the media volume i
 3. Search for it with _other_ words, for example "motorcycle" for a note about your bike.
 4. **Assistant:** "Save a note: ...", then "What did I note about ...?"
 
-## Try Days 12 to 14 on the phone (checklist)
+## Try Days 12 to 15 on the phone (checklist)
 
 1. **Life → +:** add a routine two minutes from now, close the app and lock the phone. It should ring; tap **Done** on
    the notification and look in Life whether it is ticked.
@@ -166,6 +166,9 @@ The hub and the agent run on the Legion, Tailscale is on, and the media volume i
    opens its settings: choose **Allow all the time**. At college, do the same for College. The next time you leave home, "Left home" appears.
 4. **Basket → + → Receipt**, then a meal photo, then **Read now**. After about a minute both show what was read.
 5. **Life → Weekly report.**
+6. **Delete:** tap the receipt, **Delete photo**, **Delete**. It is gone from the list and from today's spending.
+7. **Assistant:** say "Remind me to drink water every day at 8 PM", then "What are my routines?". The new one is in Life,
+   and the phone rings at 8.
 
 ## First setup on the phone (owner checklist, NX-503)
 

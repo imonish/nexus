@@ -1,11 +1,11 @@
 # Evaluation: how good is the assistant?
 
 Measured on 2026-12-22 and 23 on the Legion (RTX 3060 Laptop, 6 GB) with `qwen2.5:3b` (NX-804, NX-1001 to
-NX-1003, NX-1103, NX-1305, NX-1401, NX-1403, NX-1404).
+NX-1003, NX-1103, NX-1305, NX-1401, NX-1403, NX-1404, and Day 15).
 
 | Question | Answer |
 |---|---|
-| Does it pick the right tool and say the right thing? | **142 of 142** test questions, after the fixes below |
+| Does it pick the right tool and say the right thing? | **162 of 162** test questions, after the fixes below |
 | And on questions it had never seen? | **22 of 24** on the first try (92%). *This is the honest number* |
 | How fast does it think? | **0.30 s** in the middle, 1.2 s at worst |
 | How long does a spoken question take? | **3.3 s** in the middle, 4.4 s at worst, from sound to spoken answer |
@@ -16,7 +16,7 @@ NX-1003, NX-1103, NX-1305, NX-1401, NX-1403, NX-1404).
 
 ## How we test the brain
 
-[data/eval/assistant.json](../data/eval/assistant.json) has 142 things the owner might say. Each has the
+[data/eval/assistant.json](../data/eval/assistant.json) has 162 things the owner might say. Each has the
 tool that should be called, with which arguments, and words that must or must not be in the answer:
 
 ```json
@@ -37,15 +37,16 @@ It takes about half a minute. `--all` shows every answer, `--model <name>` tries
 |---|---|---|
 | How a device is doing | 45 | "Do I need to plug in my phone?" |
 | What Nexus cannot do, and questions about itself | 18 | "Turn off the Legion", "Who are you?" |
-| Notes: write one, or ask about them (Day 11) | 17 | "Did I write anything about Japan?" |
+| Routines: add one, or ask about them (Day 15) | 18 | "Remind me to take my vitamins every morning at 7" |
+| Notes: write one, or ask about them (Day 11) | 18 | "Did I write anything about Japan?" |
 | What runs on the laptop | 15 | "What's eating all the RAM?" |
 | Close an app (waits for the PIN) | 13 | "shut VS Code" |
-| Music | 12 | "put on some jazz" |
+| Music | 13 | "put on some jazz" |
 | Open an app | 9 | "launch the calculator please" |
 | Small talk | 7 | "Thanks!" |
 | Scenes | 6 | "I'm home" |
 
-31 of them are marked *fresh*: written after the rules were finished, and asked once before anything
+39 of them are marked *fresh*: written after the rules were finished, and asked once before anything
 was changed. Fixing the rules until the old questions pass proves little; the fresh ones show what
 happens on a normal day. (Day 7 had 24 fresh ones as well: 20 of 24. They are normal questions now.)
 
@@ -66,6 +67,12 @@ happens on a normal day. (Day 7 had 24 fresh ones as well: 20 of 24. They are no
 | 16 more about charging | 126 of 126 | Found while rehearsing the demo (see below) |
 | Notes added (Day 11), 10 fresh questions, first try | **6 of 10** | One of the four misses was the test's fault: its pretend search did not know "mom" |
 | Notes, fixed | **142 of 142** | A question can no longer write a note; "Save a note: ..." does not need the model |
+| Routines added (Day 15), 8 fresh questions, first try | **8 of 8** | The time and days come from rules, not from the model |
+| Real use in the app | 1 of 2 wrong | "Did I drink water today?" got "cannot do that yet": the model took it for food |
+| Routines, fixed | **162 of 162** | The hub answers questions about routines without the model |
+
+The routine questions show why a test set is not enough: all 16 were right, and the second question in the real app
+was wrong.
 
 22 of 24 is a small sample. The true rate could be anywhere from 74% to 98% (95% interval), so it means
 "good, sometimes wrong", not "92% exactly".
@@ -227,7 +234,7 @@ Another model: `eval_meals.py --part test --model <name>`.
 
 | Model | Size on the GPU | Result |
 |---|---|---|
-| **`qwen2.5:3b`** | 2.2 GB | 142 of 142, 0.29 s per answer |
+| **`qwen2.5:3b`** | 2.2 GB | 162 of 162, 0.32 s per answer |
 | `qwen3:4b` | 3.1 GB | Always thinks first: not finished after three minutes, so no score |
 
 Worth trying next: `granite4.2:3b` and `qwen3.5:2b-q4_K_M`, both small and newer (sources in

@@ -894,3 +894,52 @@ one big model fits on the GPU.
 - It takes 4.2 GB of the GPU, and the batch reaches 5.4 of 6 GB. A bigger model would not fit.
 - It misses about one food in three, or calls it by another name. Changing the foods by hand in the app
   would help, and is not built.
+
+## ADR-023: Routines by voice: rules find the time, the model finds the name
+
+**Date:** 2026-12-23 (Day 15)
+**Status:** Accepted
+
+### Decision
+
+- A `routine` MCP server with two tools: `add_routine` and `list_routines`.
+- **The time and the days are read from the owner's own words by plain rules** (`hub/brain/when.py`). Whatever time the
+  model writes is thrown away. Without a time, Nexus asks for one instead of guessing.
+- The title must be made of the owner's words, or the call is refused.
+- **Questions about routines do not use the model at all.** The hub knows the answer.
+- Changing and deleting stay in the app, where you see what you touch.
+
+### Why
+
+1. A small model turns "7 PM" into 07:00 now and then. A reminder at the wrong time is worse than none.
+2. In the real app the model took "Did I drink water today?" for a question about food, and refused.
+
+### Trade-offs we accept
+
+- Only things that repeat. "Remind me to call mom at 6" gets a clear "not yet".
+- "Did I drink any water?" works, "Have I drunk enough?" does not: the words of the routine must be in the question.
+
+## ADR-024: Start at sign-in on Windows; containers are optional
+
+**Date:** 2026-12-23 (Day 15)
+**Status:** Accepted. The container files are **not tried yet**
+
+### Decision
+
+- On the Legion the hub starts with a logon task (`scripts/install_hub_task.ps1`), like the agent.
+- `docker-compose.yml` runs the hub and Ollama on another computer. The agents stay outside, because they must see
+  the real windows and programs.
+- The container's port is open on that computer only. For the phone, `NEXUS_BIND` is set to its Tailscale address.
+- The image gets named files only (`.dockerignore` starts with "nothing"), and only the settings it needs. `.env`, the
+  database and the agent's token cannot end up in it. It does not run as root.
+
+### Why
+
+1. Docker on Windows needs WSL and more memory, and the GPU has only 6 GB. A logon task needs nothing.
+2. The compose file shows how the project moves to a small Linux server later.
+
+### Trade-offs we accept
+
+- **Docker hides who is calling**, so the hub's address check cannot help there ([security.md](security.md)).
+- Docker is not installed on the Legion. A test checks the settings, and pip confirmed that all 135 packages exist for
+  Linux, but nobody has built the image yet.
