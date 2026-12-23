@@ -650,7 +650,8 @@ Decisions: ADR-019 (places stay on the phone), ADR-020 (one batch, one model at 
    `WAKE_TOKEN`, run `python -m agents.wake`, and say "Hey Jarvis".
 9. **Security (docs/security.md):** disable the two `python.exe` firewall rules; decide about moving the project
    out of OneDrive.
-10. **Models:** `qwen3:4b` was too slow and was deleted on 2026-12-22 (sections 6 and 7 describe the time
+10. **Models:** `qwen2.5vl:3b` was replaced (ADR-022) and deleted on 2026-12-23. `qwen3:4b` was too slow and was
+    deleted on 2026-12-22 (sections 6 and 7 describe the time
     before); `granite4.2:3b` is worth a try.
 
 If Windows ever shows a "blocked some features of Python" pop-up, its Cancel button makes Block

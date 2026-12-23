@@ -22,7 +22,7 @@ wake word (7). The others wait for Sprint 3 or are backups.
 | 8 | Backup brain *(deleted 2026-12-22)* | `qwen3:4b` (Ollama) | GPU | 2.5 GB | 3.1 GB | Worked, but far too slow for commands |
 | 9 | Backup vision *(optional)* | `moondream` (Ollama) | GPU | 1.7 GB | 2.2 GB | PASS: described the red circle |
 
-About 7.5 GB of model files in total, 7.1 GB of it Ollama models.
+About 7.8 GB of model files in total, 7.2 GB of it Ollama models (1.9 + 3.3 + 1.7 + 0.3).
 
 **GPU memory** is what `nvidia-smi` shows the model really taking. `ollama ps` reports less
 (2.0, 0.3, 2.6, 3.0 and 1.2 GB) because it counts only the model and its cache, not each
@@ -35,7 +35,7 @@ model process's own CUDA overhead or a vision model's image encoder. Plan with t
 |-------|------|--------|------------|
 | `qwen2.5:3b` | 3.7 s | 0.23 s for one sentence (0.03 s for one word) | 128 tokens/s |
 | `qwen3-vl:4b-instruct` | 3.8–5.3 s | 2.2 s for all foods in a photo | 91 tokens/s |
-| `qwen2.5vl:3b` *(before)* | 4.7–5.4 s | about 1 s for a question about a photo | 56 tokens/s |
+| `qwen2.5vl:3b` *(deleted 2026-12-23)* | 4.7–5.4 s | about 1 s for a question about a photo | 56 tokens/s |
 | `qwen3:4b` | 3.7 s | 5.5 s for two sentences, after ~450 tokens of reasoning | 91 tokens/s |
 | `moondream` | 2.5 s | about 1 s for a short description | 221 tokens/s |
 | faster-whisper small (CPU) | 2.7 s | about 2.0 s for a 3-second sentence | |

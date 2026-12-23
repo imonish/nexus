@@ -694,7 +694,7 @@ model was never needed.
 - The "Demo data" labels are gone: every screen shows real data now.
 - **Bug found by the meal photos:** eight slices of tomato were counted as eight servings, about 1,900 kcal. Fixed and
   tested.
-- **Better meal model:** `qwen3-vl:4b-instruct` instead of `qwen2.5vl:3b` (ADR-022). The batch now reaches 5.4 of 6 GB.
+- **Better meal model:** `qwen3-vl:4b-instruct` instead of `qwen2.5vl:3b`, which is deleted (ADR-022). The batch now reaches 5.4 of 6 GB.
 - **Not yet on the phone:** reminders, the home and college log, and photos from the camera.
 
 **Next:** try it on the phone, then Day 15 (launch).
