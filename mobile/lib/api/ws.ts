@@ -17,6 +17,7 @@ const SERVER_EVENTS: ReadonlySet<string> = new Set([
   'device_removed',
   'action_update',
   'basket_update',
+  'basket_gone',
   'checkin_due',
   'command',
 ]);

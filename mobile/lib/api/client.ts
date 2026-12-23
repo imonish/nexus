@@ -61,6 +61,8 @@ export interface ApiClient {
   /** A spoken note: the hub writes it down. */
   addVoiceNote(audio: UploadFile): Promise<BasketItem>;
   updateBasketItem(id: string, patch: BasketPatch): Promise<BasketItem>;
+  /** For good: also the photo's file. */
+  deleteBasketItem(id: string): Promise<void>;
   searchNotes(query: string): Promise<NoteSearchHit[]>;
 
   getRoutines(): Promise<Routine[]>;

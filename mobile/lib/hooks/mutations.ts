@@ -61,6 +61,15 @@ export function useUpdateBasketItem() {
   });
 }
 
+export function useDeleteBasketItem() {
+  const api = useApi();
+  const invalidate = useInvalidate();
+  return useMutation({
+    mutationFn: (id: string) => api.deleteBasketItem(id),
+    onSuccess: () => invalidate(queryKeys.allBasket(), queryKeys.allReports(), ['notes']),
+  });
+}
+
 /**
  * Answers a check-in. The answer shows at once (optimistic update) and is
  * rolled back if the hub says no.

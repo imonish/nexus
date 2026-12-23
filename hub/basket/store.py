@@ -120,6 +120,19 @@ class BasketStore:
             session.commit()
             return record
 
+    def delete(self, item_id: str) -> BasketRecord | None:
+        """Remove an item for good, the photo first: if that fails (OSError, a model has the
+        file open), the item stays and the owner can try again. None if it is not there."""
+        with self._session() as session:
+            record = session.get(BasketRecord, item_id)
+            if record is None:
+                return None
+            if record.photo:
+                (self.photos / record.photo).unlink(missing_ok=True)
+            session.delete(record)
+            session.commit()
+            return record
+
     def photo_path(self, record: BasketRecord) -> Path | None:
         path = self.photos / record.photo if record.photo else None
         return path if path and path.is_file() else None

@@ -781,6 +781,14 @@ class MockHub implements ApiClient {
     }
   }
 
+  async deleteBasketItem(id: string): Promise<void> {
+    await latency();
+    if (!this.state.basket.some((item) => item.id === id)) {
+      throw new ApiError('not_found', 'That item is not in the basket.', 404);
+    }
+    this.state.basket = this.state.basket.filter((item) => item.id !== id);
+  }
+
   async deleteRoutine(id: string): Promise<void> {
     await latency();
     const before = this.state.routines.length;

@@ -251,6 +251,7 @@ export type WsServerEvent =
   | { type: 'device_removed'; data: { id: string } }
   | { type: 'action_update'; data: ActionResult }
   | { type: 'basket_update'; data: BasketItem }
+  | { type: 'basket_gone'; data: { id: string } }
   | { type: 'life_update' }
   | { type: 'checkin_due'; data: CheckIn }
   | { type: 'command'; data: { type: 'ring' } };

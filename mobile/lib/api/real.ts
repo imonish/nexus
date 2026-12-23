@@ -170,6 +170,8 @@ export function createRealClient({ hubUrl, deviceId, getToken }: RealClientOptio
       }),
     updateBasketItem: (id, patch) =>
       call(async () => toBasketItem(await (await hub()).changeItem(id, patch))),
+
+    deleteBasketItem: (id) => call(async () => (await hub()).deleteItem(id)),
     searchNotes: (query) =>
       call(async () => {
         const hits = await (await hub()).searchNotes(query.trim());

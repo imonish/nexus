@@ -41,6 +41,16 @@ describe('the basket on the real hub', () => {
     globalThis.fetch = original;
   });
 
+  it('deletes an item, and hears when another phone did', async () => {
+    fetcher.mockResolvedValueOnce(new Response(null, { status: 204 }));
+    await client().deleteBasketItem('n1');
+    const [url, init] = fetcher.mock.calls[0];
+    expect([url, init.method]).toEqual([`${HUB}/basket/n1`, 'DELETE']);
+    expect(eventsFor([], { type: 'basket_gone', id: 'n1' })).toEqual([
+      { type: 'basket_gone', data: { id: 'n1' } },
+    ]);
+  });
+
   it('asks for this phone’s own day or week', async () => {
     fetcher.mockImplementation(async () => answer([note]));
     const items = await client().getBasket({ date: '2026-12-22', range: 'day' });

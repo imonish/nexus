@@ -79,3 +79,10 @@ class LiveBasket(BaseModel):
 
     type: Literal["basket"] = "basket"
     item: BasketItem
+
+
+class LiveBasketGone(BaseModel):
+    """The owner deleted an item: the open apps take it off the screen."""
+
+    type: Literal["basket_gone"] = "basket_gone"
+    id: str

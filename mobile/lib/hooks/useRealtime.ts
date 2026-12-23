@@ -71,6 +71,12 @@ function applyEvent(queryClient: QueryClient, toast: ToastApi, event: WsServerEv
       return;
     }
 
+    case 'basket_gone':
+      void queryClient.invalidateQueries({ queryKey: queryKeys.allBasket() });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.allReports() });
+      void queryClient.invalidateQueries({ queryKey: ['notes'] });
+      return;
+
     case 'basket_update': {
       const item = event.data;
       let found = false;

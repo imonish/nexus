@@ -24,10 +24,11 @@ import { useUpdateBasketItem } from '@/lib/hooks/mutations';
 
 import { BasketPhoto } from './BasketPhoto';
 import { STATUS } from './BasketItemRow';
+import { DeleteItem } from './DeleteItem';
 
 const TITLE = { meal: 'Meal', receipt: 'Receipt', note: 'Note' } as const;
 
-/** Details of one basket item. Notes and receipts can be corrected here. */
+/** Details of one basket item. Notes and receipts can be corrected, and everything deleted. */
 export function BasketItemSheet({
   item,
   onClose,
@@ -100,6 +101,7 @@ function Details({ item, onClose }: { item: BasketItem; onClose: () => void }) {
       ) : isReceiptResult(item.result) ? (
         <ReceiptEditor item={item} receipt={item.result} onClose={onClose} />
       ) : null}
+      <DeleteItem item={item} onDeleted={onClose} />
     </View>
   );
 }

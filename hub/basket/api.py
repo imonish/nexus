@@ -16,6 +16,7 @@ from fastapi import (
     Path,
     Query,
     Request,
+    Response,
     status,
 )
 from fastapi.responses import FileResponse
@@ -23,7 +24,15 @@ from fastapi.responses import FileResponse
 from hub.api import errors
 from hub.assistant import MAX_VOICE_BYTES, VOICE_BODY, hear, read_upload
 from hub.auth import Caller, require_controller
-from hub.basket.models import MAX_NOTE, BasketItem, BasketPatch, LiveBasket, NoteHit, NoteRequest
+from hub.basket.models import (
+    MAX_NOTE,
+    BasketItem,
+    BasketPatch,
+    LiveBasket,
+    LiveBasketGone,
+    NoteHit,
+    NoteRequest,
+)
 from hub.basket.notes import NotesUnavailable
 from hub.basket.store import photo_type
 
@@ -177,6 +186,34 @@ async def change_item(
     return await announce(
         request, BasketItem.from_record(changed), caller, f"Corrected a {record.kind}"
     )
+
+
+@router.delete(
+    "/basket/{item_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    response_class=Response,
+    responses=errors(401, 403, 404, 409, 429),
+)
+async def delete_item(
+    item_id: ItemId, request: Request, caller: Controller, later: BackgroundTasks
+) -> Response:
+    """Delete a note or a photo, with its file and its place in the search. For good."""
+    state = request.app.state
+    try:
+        record = await asyncio.to_thread(state.basket.store.delete, item_id)
+    except OSError:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT, "The hub is reading this photo now. Try again in a minute"
+        ) from None
+    if record is None:
+        raise no_such_item()
+    if record.kind == "note":
+        later.add_task(state.basket.refresh_index)
+    state.feed.publish(LiveBasketGone(id=item_id))
+    await asyncio.to_thread(
+        state.store.log, caller.name, "basket.changed", detail=f"Deleted a {record.kind}"
+    )
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.get(

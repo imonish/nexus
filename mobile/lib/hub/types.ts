@@ -169,6 +169,7 @@ export type LiveMessage =
   | { type: 'device_added'; device: DeviceSummary }
   | { type: 'device_removed'; device_id: string }
   | { type: 'basket'; item: HubBasketItem }
+  | { type: 'basket_gone'; id: string }
   | { type: 'life' }
   | ({ type: 'action'; by: string } & ActionResponse);
 

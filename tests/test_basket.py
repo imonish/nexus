@@ -163,6 +163,30 @@ def test_a_misread_receipt_can_be_corrected(client: TestClient) -> None:
     )
 
 
+def test_deleting_removes_the_photo_the_note_and_its_index(
+    client: TestClient, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    photo, note = add_photo(client).json(), add_note(client, "Service the bike")
+    laptop = pair(client, "yoga")
+    path = f"/basket/{photo['id']}"
+    assert client.delete(path, headers=laptop).status_code == 403
+    with monkeypatch.context() as patch:  # a model has the file open
+        patch.setattr(Path, "unlink", lambda *_a, **_k: (_ for _ in ()).throw(PermissionError()))
+        assert client.delete(path, headers=OWNER).status_code == 409
+    assert len(basket(client)) == 2
+
+    with client.websocket_connect("/ws/live", headers=OWNER) as live:
+        live.receive_json()
+        assert client.delete(path, headers=OWNER).status_code == 204
+        assert live.receive_json() == {"type": "basket_gone", "id": photo["id"]}
+    assert list((tmp_path / "photos").iterdir()) == []
+    assert client.delete(path, headers=OWNER).status_code == 404
+
+    assert client.delete(f"/basket/{note['id']}", headers=OWNER).status_code == 204
+    assert basket(client) == [] and search(client, "repair") == []
+    assert client.app.state.basket.index._open().count() == 0
+
+
 def test_apps_hear_about_new_items(client: TestClient) -> None:
     with client.websocket_connect("/ws/live", headers=OWNER) as live:
         assert live.receive_json()["type"] == "snapshot"

@@ -198,6 +198,10 @@ export class HubClient {
     return this.request('PATCH', `/basket/${encodeURIComponent(id)}`, patch);
   }
 
+  deleteItem(id: string): Promise<void> {
+    return this.request('DELETE', `/basket/${encodeURIComponent(id)}`);
+  }
+
   searchNotes(query: string): Promise<HubNoteHit[]> {
     return this.request('GET', `/notes/search?q=${encodeURIComponent(query)}`, undefined, {
       timeoutMs: ASSISTANT_TIMEOUT_MS, // the first search loads the embedding model
