@@ -55,3 +55,8 @@ npm-debug.log*
 .idea/
 Thumbs.db
 .DS_Store
+
+# The built app is a download on the releases page, never part of the code
+*.apk
+*.apk.idsig
+*.keystore
