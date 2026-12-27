@@ -11,7 +11,9 @@ One phone app for my laptops, my phone, my meals and my notes. No cloud AI. No m
 
 <a href="docs/demo/nexus-demo.mp4"><img src="docs/images/hero.webp" width="840" alt="Moving preview of the film: the app answers a question, closes an app, reads a receipt and finds a note"></a>
 
-🔊 **[The full film, with sound](docs/demo/nexus-demo.mp4)** (2 minutes 21). GitHub only downloads it, so open the file to watch.
+🔊 **Press play for the full film, with sound** (2 minutes 21)
+
+https://github.com/user-attachments/assets/1699899c-67e8-45c1-9568-5836f1036828
 
 </div>
 
