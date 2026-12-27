@@ -763,10 +763,15 @@ Also done, without a ticket:
   not move: the next one, for 18:50, rang at 18:50:01. The price is a small alarm icon in the phone's top bar.
 - **Bug found on the phone: the keyboard hid "Save note" and "Add routine".** Android 15 and later draw the keyboard over the app, so the sheet
   has to make room itself. It gets shorter now, stays above the keyboard and below the clock, and its content scrolls.
+- **The hub and the laptop agent start by themselves** on the Legion at every sign-in, without a window (both install scripts were run).
+- **Bug found by crashing the hub on purpose:** Windows did not bring it back. Task Scheduler's "restart if the task fails" only helps when a
+  program cannot be started. A second trigger looks every minute now: hub and agent were back after 57 and 59 s.
+- **Bug found by the same test:** if Nexus was opened while the hub was away, the phone asked once and then did not report its battery, or
+  ring, until the app was opened again. It keeps asking now, after 1, 2, 4 ... up to 30 s. On the phone: back 9 s after the hub started.
 
 ### Verified
 
-- `pytest`: 463 passed. App: 104 jest tests. `ruff`, `tsc` and ESLint are clean.
+- `pytest`: 465 passed. App: 107 jest tests. `ruff`, `tsc` and ESLint are clean.
 - The QR picture is read back by OpenCV before it is shown, and again from a picture of the page.
 - **On the phone (OnePlus 11R):** the app opens without a crash, the lion draws well, and the scanner's camera opens by itself. The
   phone is paired and Home shows the real laptop, live: it reaches the hub over Tailscale and swapped a one-time code for its own token (`device.repaired` in the log).

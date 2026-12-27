@@ -84,11 +84,12 @@ itself: the owner sees the address and taps Connect ([ADR-026](decisions.md)).
   computer only ([ADR-024](decisions.md)). Without Docker, nothing changes.
 - **The home and college log needs "Allow all the time" location.** It is off until you turn it on. The two places
   are stored only on the phone; the hub gets "left home, 08:40" and deletes it after 90 days.
-- **The Windows rules from finding 1 still exist.** The hub is safe without this, but closing the
+- **The Windows rules from finding 1 still exist**, and Windows made two more for `pythonw.exe` when the hub
+  first started by itself (2026-12-27). The hub is safe without this, but closing the
   door earlier is better. *(Owner, in an administrator PowerShell:)*
 
   ```powershell
-  Get-NetFirewallRule -DisplayName "python.exe" -Direction Inbound | Disable-NetFirewallRule
+  Get-NetFirewallRule -DisplayName "python.exe", "pythonw.exe" -Direction Inbound | Disable-NetFirewallRule
   ```
 
 - **The hub cannot see that the PIN was typed.** It knows that the same phone confirmed. Someone

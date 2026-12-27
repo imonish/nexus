@@ -612,7 +612,7 @@ Everything is merged to `main`, tag `v1.0.0`, only on the Legion.
 Branch `feat/lion-ui`. The owner gave a 3D lion (`lion.sog.zip`) and a preview app to use as the look: it is behind the whole app,
 with three home screens to choose from (ADR-025). Phones pair by scanning a QR code inside the app (`Pair a phone.cmd`, `hub/joining.py`,
 ADR-026). The hub no longer asks huggingface.co at the start. Resume lines, a LinkedIn post and a college slide are in `docs/launch/`,
-the retrospective in `docs/retrospective.md`. Tests: 463 hub, 104 app.
+the retrospective in `docs/retrospective.md`. Tests: 465 hub, 107 app.
 
 ## 12. Where things stand now (2026-12-27)
 
@@ -635,7 +635,7 @@ the retrospective in `docs/retrospective.md`. Tests: 463 hub, 104 app.
 - **Tailscale:** installed on the Legion (Tailscale name `nova`) and the phone
   (`oneplus-11`), same account. Firewall rule "Nexus Hub (Tailscale only)"
   allows TCP 8000 and 8081 from 100.64.0.0/10 on the Tailscale adapter. The Yoga is not on it yet.
-- Nothing runs at startup until the owner runs the two install scripts (step 4). Ollama 0.40.25 and its 4 models are
+- The hub and the agent start by themselves at sign-in (tasks "Nexus Hub" and "Nexus Agent", since 2026-12-27; logs in `logs/`). Ollama 0.40.25 and its 4 models are
   installed on the Legion; only `qwen2.5:3b` stays loaded.
 - `.env` on the Legion has `AGENT_APPS` with vscode, chrome and spotify too, for the "I'm home" scene.
 
@@ -653,8 +653,7 @@ the retrospective in `docs/retrospective.md`. Tests: 463 hub, 104 app.
 3. **The Yoga (NX-405):** follow the checklist in `agents/windows/README.md` (repo outside
    OneDrive, pair `yoga`, `AGENT_HUB_URL=ws://<legion>:8000/ws/agent`, run
    `install_agent_task.ps1`).
-4. **On the Legion:** stop the hub and the agent that run in windows, then `.\scripts\install_hub_task.ps1` and
-   `.\scripts\install_agent_task.ps1`, so both start at logon.
+4. **On the Legion:** done on 2026-12-27, hub and agent start at logon. `-Uninstall` on both scripts undoes it.
 5. **Tracker:** everything is Done, except NX-101, NX-104 and NX-405 (steps 1–3), NX-902
    (step 7), NX-805 (step 8) and NX-1501 (Docker files written, never built).
 6. **Phone battery setting:** Settings → Apps → Nexus → Battery → allow background activity, so
@@ -663,7 +662,7 @@ the retrospective in `docs/retrospective.md`. Tests: 463 hub, 104 app.
    make a free app on developer.spotify.com, put its Client ID in `.env`, restart the hub, run it again.
 8. **Wake word (NX-805), optional:** pair it (`pair_device.py wake --kind app`), put the token in `.env` as
    `WAKE_TOKEN`, run `python -m agents.wake`, and say "Hey Jarvis".
-9. **Security (docs/security.md):** disable the two `python.exe` firewall rules; decide about moving the project
+9. **Security (docs/security.md):** disable the `python.exe` and `pythonw.exe` firewall rules; decide about moving the project
    out of OneDrive.
 10. **Models:** `qwen2.5vl:3b` was replaced (ADR-022) and deleted on 2026-12-23. `qwen3:4b` was too slow and was
     deleted on 2026-12-22 (sections 6 and 7 describe the time
