@@ -3,6 +3,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { queryKeys } from '@/lib/api/queryKeys';
 import type { BasketItem, BasketPatch, CheckIn, RoutineInput, UploadFile } from '@/lib/api/types';
 
+import { refresh } from './refresh';
 import { useApi } from './useApi';
 
 /**
@@ -12,8 +13,7 @@ import { useApi } from './useApi';
 
 function useInvalidate() {
   const queryClient = useQueryClient();
-  return (...keys: (readonly unknown[])[]) =>
-    Promise.all(keys.map((queryKey) => queryClient.invalidateQueries({ queryKey })));
+  return (...keys: (readonly unknown[])[]) => refresh(queryClient, keys);
 }
 
 export function useAddBasketPhoto() {
@@ -122,10 +122,11 @@ export function useDeleteRoutine() {
 
 export function useSaveSleep() {
   const api = useApi();
-  const invalidate = useInvalidate();
+  const queryClient = useQueryClient();
   return useMutation({
     mutationFn: ({ date, hours }: { date: string; hours: number }) => api.saveSleep(date, hours),
-    onSuccess: () => invalidate(queryKeys.allReports()),
+    // Here the report is what shows the new hours, so the sheet does wait for it.
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.allReports() }),
   });
 }
 
