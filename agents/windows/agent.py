@@ -176,7 +176,7 @@ def main(argv: list[str] | None = None) -> int:
     if not settings.token.get_secret_value():
         logger.error(
             "AGENT_TOKEN is not set. On the hub, run: "
-            ".\\.venv\\Scripts\\python.exe scripts\\pair_device.py %s",
+            ".\\.venv\\Scripts\\python.exe scripts\\devices\\pair_device.py %s",
             settings.device_id,
         )
         return 2

@@ -1,6 +1,6 @@
 """Score receipt reading on the 20 test receipts (NX-1403): % of fields that are right.
 
-    .\\.venv\\Scripts\\python.exe scripts\\eval_receipts.py
+    .\\.venv\\Scripts\\python.exe scripts\\evaluate\\eval_receipts.py
 
 It uses the real OCR and the real brain. Two receipts are read at a time, so it takes two minutes
 instead of four. Your own receipts work too: put the photos and an answers.json in a folder that

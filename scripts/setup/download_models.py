@@ -10,8 +10,8 @@ Where the weights go (never into the repo):
 Safe to re-run: anything already downloaded is skipped.
 
 Usage (from the repo root, with Ollama running):
-    .\\.venv\\Scripts\\python.exe scripts\\download_models.py
-    .\\.venv\\Scripts\\python.exe scripts\\download_models.py --core   # skip backups and wake word
+    .\\.venv\\Scripts\\python.exe scripts\\setup\\download_models.py
+    .\\.venv\\Scripts\\python.exe scripts\\setup\\download_models.py --core   # no backups
 """
 
 import argparse

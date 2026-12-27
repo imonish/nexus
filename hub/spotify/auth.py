@@ -26,7 +26,7 @@ logger = logging.getLogger("nexus.hub.spotify")
 AUTHORIZE_URL = "https://accounts.spotify.com/authorize"
 TOKEN_URL = "https://accounts.spotify.com/api/token"
 SCOPES = "user-read-playback-state user-modify-playback-state"
-SIGN_IN_AGAIN = "Spotify signed Nexus out. Run scripts\\spotify_login.py on the hub again"
+SIGN_IN_AGAIN = "Spotify signed Nexus out. Run scripts\\setup\\spotify_login.py on the hub again"
 
 
 class SpotifyError(Exception):

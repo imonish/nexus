@@ -5,9 +5,9 @@ much VRAM it used and unloads it again. The checks themselves live in
 scripts/setup/model_checks.py; this file picks them, runs them and prints the table.
 
 Usage (from the repo root):
-    .\\.venv\\Scripts\\python.exe scripts\\check_models.py
-    .\\.venv\\Scripts\\python.exe scripts\\check_models.py --core
-    .\\.venv\\Scripts\\python.exe scripts\\check_models.py --only brain vision
+    .\\.venv\\Scripts\\python.exe scripts\\setup\\check_models.py
+    .\\.venv\\Scripts\\python.exe scripts\\setup\\check_models.py --core
+    .\\.venv\\Scripts\\python.exe scripts\\setup\\check_models.py --only brain vision
 
 Exit code 0 = every selected check passed, 1 = at least one failed.
 """

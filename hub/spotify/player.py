@@ -26,7 +26,9 @@ logger = logging.getLogger("nexus.hub.spotify")
 API = "https://api.spotify.com/v1"
 TIMEOUT_SECONDS = 10
 MAX_SEARCH = 250  # characters, Spotify's own limit
-NOT_CONNECTED = "Spotify is not connected to Nexus yet. Run scripts\\spotify_login.py on the hub"
+NOT_CONNECTED = (
+    "Spotify is not connected to Nexus yet. Run scripts\\setup\\spotify_login.py on the hub"
+)
 NO_DEVICE = "Spotify is not open anywhere. Open it on your laptop or phone, then ask again"
 
 

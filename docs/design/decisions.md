@@ -1026,3 +1026,27 @@ one big model fits on the GPU.
 ### Trade-offs we accept
 
 - Older commits and notes name the old places. `git log --follow <file>` still shows a file's whole history.
+
+## ADR-028: One setup for people and for AI helpers
+
+**Date:** 2026-12-27
+**Status:** Accepted
+
+### Decision
+
+- One script does the setup: `scripts/setup/setup.ps1` (or a double click on `Set up Nexus.cmd`). It checks the computer, installs the
+  packages, makes `.env` and downloads the models. It can be run again at any time.
+- `AGENTS.md` tells an AI helper the same steps in order, what belongs to the person, and what it must never show. Codex reads this file by
+  itself; `CLAUDE.md` points to it for Claude Code.
+- A graphics card is optional. `scripts/evaluate/benchmark.py` measures Nexus with it and without it.
+
+### Why
+
+1. A friend or a recruiter should get from "clone" to "it works" without reading ten pages.
+2. **Secrets never pass the screen.** Before, `pair_device.py` printed a token to copy into `.env`. An AI helper would have read it, and it
+   would have stayed in the chat. `make_env.py` writes the secret and the token straight into the file.
+3. The script installs no programs. It names what is missing and where to get it, and the person decides.
+
+### What it costs
+
+The packages need Python 3.11 to 3.13, and the setup is for Windows only, like the laptop agent.

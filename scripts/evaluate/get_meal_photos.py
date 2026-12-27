@@ -1,6 +1,6 @@
 """Download the 20 test meals listed in data/eval/meals/sources.json (NX-1404), about 6 MB.
 
-    .\\.venv\\Scripts\\python.exe scripts\\get_meal_photos.py --contact you@example.com
+    .\\.venv\\Scripts\\python.exe scripts\\evaluate\\get_meal_photos.py --contact you@example.com
 
 They come from Wikimedia Commons, where people share photos under free licences. sources.json
 names each page and licence, because most of the licences ask for that.

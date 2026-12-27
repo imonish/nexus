@@ -3,10 +3,10 @@
 Run it on the hub laptop (the hub may be running or not), then copy the two lines it
 prints into the .env file of that device:
 
-    .\\.venv\\Scripts\\python.exe scripts\\pair_device.py yoga                # a laptop
-    .\\.venv\\Scripts\\python.exe scripts\\pair_device.py phone --kind phone
-    .\\.venv\\Scripts\\python.exe scripts\\pair_device.py phone-app --kind app
-    .\\.venv\\Scripts\\python.exe scripts\\pair_device.py yoga --replace      # new token
+    .\\.venv\\Scripts\\python.exe scripts\\devices\\pair_device.py yoga                # a laptop
+    .\\.venv\\Scripts\\python.exe scripts\\devices\\pair_device.py phone --kind phone
+    .\\.venv\\Scripts\\python.exe scripts\\devices\\pair_device.py phone-app --kind app
+    .\\.venv\\Scripts\\python.exe scripts\\devices\\pair_device.py yoga --replace      # new token
 
 The token is shown only once: the hub keeps just its hash. It works like a password for
 that device, so keep it out of git, screenshots and chats.

@@ -1,5 +1,8 @@
 # Nexus: project context for Claude Code
 
+**Setting Nexus up on a new computer, or just want to run it? Follow [AGENTS.md](AGENTS.md).** The rest of this
+file is for working on Nexus together with its owner.
+
 ## What we are building
 
 Nexus is a personal, local-first AI agent hub. One phone app lets the owner, from anywhere,

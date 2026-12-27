@@ -2,8 +2,8 @@
 
 Double-click "Pair a phone.cmd" in the project folder, or run:
 
-    .\\.venv\\Scripts\\python.exe scripts\\pair_phone.py              # the owner's phone
-    .\\.venv\\Scripts\\python.exe scripts\\pair_phone.py anna-phone   # one more phone, its own name
+    .\\.venv\\Scripts\\python.exe scripts\\devices\\pair_phone.py              # the owner's phone
+    .\\.venv\\Scripts\\python.exe scripts\\devices\\pair_phone.py anna-phone   # one more phone
 
 The hub must be running, and Tailscale must be on, here and on the phone. The code works once, for
 ten minutes. Pairing a name again gives that phone a new token, and the old one stops working.

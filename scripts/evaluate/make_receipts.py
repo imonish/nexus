@@ -1,6 +1,6 @@
 """Draw the 20 test receipts in data/eval/receipts, with their right answers (NX-1403).
 
-    .\\.venv\\Scripts\\python.exe scripts\\make_receipts.py
+    .\\.venv\\Scripts\\python.exe scripts\\evaluate\\make_receipts.py
 
 The shops, numbers and dates are made up, so no real person's shopping is in git and the right
 answers are known for certain. They look like phone photos: a slant, a table around the paper,

@@ -1,6 +1,6 @@
 """Connect Nexus to your own Spotify (NX-902). Optional; needs Spotify Premium.
 
-    .\\.venv\\Scripts\\python.exe scripts\\spotify_login.py
+    .\\.venv\\Scripts\\python.exe scripts\\setup\\spotify_login.py
 
 Run it on the hub laptop, once, and again when Spotify signs Nexus out (after 180 days). It
 opens Spotify's own page in your browser, where you sign in and say yes. Nexus never sees

@@ -3,8 +3,8 @@
 A quick look at laptops and, since Day 6, phones. Run it on the hub laptop while the hub is
 running. It signs in as the owner, with PAIRING_SECRET from .env:
 
-    .\\.venv\\Scripts\\python.exe scripts\\show_devices.py           # once
-    .\\.venv\\Scripts\\python.exe scripts\\show_devices.py --watch   # every 5 s, until Ctrl+C
+    .\\.venv\\Scripts\\python.exe scripts\\devices\\show_devices.py           # once
+    .\\.venv\\Scripts\\python.exe scripts\\devices\\show_devices.py --watch   # every 5 s
 """
 
 import argparse
@@ -105,7 +105,7 @@ def render(client: httpx.Client, headers: dict[str, str]) -> tuple[bool, str]:
             "Was it started with the PAIRING_SECRET in this .env?"
         )
     if not devices:
-        return True, "No devices yet. Pair one with: scripts\\pair_device.py <name>"
+        return True, "No devices yet. Pair one with: scripts\\devices\\pair_device.py <name>"
     now = datetime.now(UTC)
     return True, "\n\n".join(describe(device, now) for device in devices)
 

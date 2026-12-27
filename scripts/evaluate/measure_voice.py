@@ -1,6 +1,6 @@
 """Measure how long a spoken command takes, step by step (NX-804).
 
-    .\\.venv\\Scripts\\python.exe scripts\\measure_voice.py
+    .\\.venv\\Scripts\\python.exe scripts\\evaluate\\measure_voice.py
 
 Needs the running hub. Piper speaks each test sentence, the hub hears it, answers and speaks
 back, exactly like a question from the phone (only the phone's upload over Wi-Fi or 4G is

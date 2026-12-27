@@ -7,6 +7,8 @@ Run them from the project folder. The two you need every day are right here:
 
 ## setup/: once, on a new computer
 
+- `setup.ps1`: all of it in one go (the same as `Set up Nexus.cmd` in the project folder). `-Check` only looks, `-NoModels` leaves the AI out.
+- `make_env.py`: make `.env` with a new secret and pair this computer. It never shows the secret.
 - `download_models.py`: download every AI model (see `docs/guides/models.md`). Safe to run again.
 - `check_models.py`: try every model with a tiny task; reports time and GPU memory. (`model_checks.py` holds the single checks.)
 - `check_ollama.py`: send a test question to the brain model and time the reply.
@@ -31,4 +33,5 @@ Run them from the project folder. The two you need every day are right here:
 - `eval_meals.py`: score meal reading: foods found, and how far off the calories are.
 - `get_meal_photos.py`: download the 20 free meal photos for it (about 6 MB, from Wikimedia Commons, which wants a `--contact`:
   your e-mail or web page).
+- `benchmark.py`: how fast is Nexus on this computer, with the graphics card and without (`--no-gpu`)? Results: `docs/guides/computer.md`.
 - `measure_voice.py`: time a spoken question step by step on the running hub (about a minute).

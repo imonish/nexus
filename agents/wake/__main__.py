@@ -35,7 +35,9 @@ def main() -> int:
     settings = WakeSettings()
     token = settings.token.get_secret_value()
     if not token:
-        logger.error("WAKE_TOKEN is empty. Pair first: scripts\\pair_device.py wake --kind app")
+        logger.error(
+            "WAKE_TOKEN is empty. Pair first: scripts\\devices\\pair_device.py wake --kind app"
+        )
         return 1
     try:
         import sounddevice

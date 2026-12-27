@@ -1,6 +1,6 @@
 """Score meal reading on test photos (NX-1404): the right foods, and the calorie error.
 
-    .\\.venv\\Scripts\\python.exe scripts\\eval_meals.py
+    .\\.venv\\Scripts\\python.exe scripts\\evaluate\\eval_meals.py
 
 The folder needs the photos and an answers.json: a list of
 {"photo": "idli.jpg", "foods": [{"name": "Idli", "quantity": 2}]}, written by a person who looked at

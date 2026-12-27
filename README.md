@@ -58,8 +58,40 @@ Think of a smart assistant, but **the brain is in your own room** and not in som
 
 ## 🚀 Run it on your own computer
 
-**You need:** a Windows computer (an NVIDIA card with 6 GB is enough), an Android phone, and a free
-[Tailscale](https://tailscale.com) account for the private network.
+**You need:** a Windows computer with 16 GB of memory, an Android phone, and a free [Tailscale](https://tailscale.com) account
+for the private network. **A graphics card is nice, but not needed:**
+
+| Measured on my laptop | With an NVIDIA card (6 GB) | Without a graphics card |
+|---|---|---|
+| A spoken question, all together | **2.3 s** | **5.3 s** |
+| Reading a meal photo | 2 s | 47 s |
+| Right answers | 24 of 24 | 24 of 24 |
+
+More numbers, and a test for your own computer: [docs/guides/computer.md](docs/guides/computer.md).
+
+### 🤖 The easy way: let an AI helper do it
+
+Do you use **Codex**, **Claude Code** or another coding agent? Give it this one sentence. The steps are waiting in
+[AGENTS.md](AGENTS.md):
+
+```text
+Set up Nexus on this computer: https://github.com/imonish/nexus. Read AGENTS.md first and follow it step by step. Tell me in simple words when I have to do something myself.
+```
+
+### 🖱️ The double-click way
+
+1. Install [Python 3.11, 3.12 or 3.13](https://www.python.org/downloads/), [Git](https://git-scm.com/downloads) and
+   [Ollama](https://ollama.com/download), then get the code: `git clone https://github.com/imonish/nexus.git C:\dev\nexus`
+2. Double-click **`Set up Nexus.cmd`**. It checks your computer, installs the packages, makes your settings with a fresh
+   secret key, and downloads the AI models (about 6 GB, from Ollama, Hugging Face and Paddle).
+3. Double-click **`Start Nexus.cmd`**.
+4. Put the app on the phone ([how](#-the-phone-app)), switch Tailscale on, double-click **`Pair a phone.cmd`** and scan the
+   code. Done! 🎉
+
+<details>
+<summary><b>Every step by hand</b></summary>
+
+<br>
 
 **1. Get the code and start the hub.** Install [Python 3.11+](https://www.python.org/downloads/), Git and
 [Ollama](https://ollama.com/download), then in PowerShell:
@@ -87,6 +119,8 @@ Open `.env`, put a long random text behind `PAIRING_SECRET=`, and start the hub:
 
 **3. Connect the phone.** Put the app on it ([how to build it](#-the-phone-app)), switch Tailscale on, double-click
 **`Pair a phone.cmd`** and scan the code. Done! 🎉
+
+</details>
 
 <details>
 <summary><b>Add the AI models</b> (about 10 GB: hearing, thinking, speaking, seeing)</summary>
