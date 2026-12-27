@@ -87,7 +87,7 @@ __tests__/                 jest tests, one file per part
 ```powershell
 cd mobile
 npm install          # once
-npm test             # 81 jest tests
+npm test             # 108 jest tests
 npm run typecheck    # TypeScript check
 npm run lint         # ESLint + Prettier
 ```
@@ -136,10 +136,20 @@ Then write `C:\nx\mobile\android\local.properties` with two lines, `sdk.dir=` (t
 $env:JAVA_HOME = "C:\Program Files\Eclipse Adoptium\jdk-17.0.21.10002-hotspot"; $env:ANDROID_HOME = "$env:LOCALAPPDATA\Android\Sdk"; cd C:\nx\mobile\android; .\gradlew.bat assembleRelease
 ```
 
+**For other people** (the download on GitHub): sign it with your own key and leave nothing private inside. The script does both, and
+builds only for real phones, so the file is half as big:
+
+```powershell
+cd C:\nx\mobile; .\scripts\release-apk.ps1 -OutFile C:\nx\release\nexus.apk
+```
+
+The key and its password are in `%USERPROFILE%\.nexus\android`, never in the project. Keep a second copy of that folder. Raise
+`version` and `android.versionCode` in `app.json` before each new release.
+
 - `android/` is generated from `app.json` and is not in git. Change native settings in
   `app.json` (expo-build-properties), never in `android/` by hand.
-- The APK is `android\app\build\outputs\apk\release\app-release.apk` (about 96 MB), signed with
-  the template's debug key: fine for our own phone, not for the Play Store.
+- The APK is `android\app\build\outputs\apk\release\app-release.apk` (about 130 MB), signed with
+  the public test key of React Native: fine for a quick try, never for other people.
 - `usesCleartextTraffic` is on because the hub speaks plain `http://`; Tailscale encrypts it.
 - **R8 keep rules:** release builds shrink the code. R8 removed WorkManager's database class and
   the app crashed at start (`NoSuchMethodException: WorkDatabase_Impl.<init>`). The keep rules in

@@ -1,4 +1,4 @@
-"""constraints.txt must agree with what the requirements files ask for, or no new computer can install."""
+"""constraints.txt and the requirements files must agree, or no new computer can install Nexus."""
 
 import re
 

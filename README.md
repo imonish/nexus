@@ -9,11 +9,9 @@ One phone app for my laptops, my phone, my meals and my notes. No cloud AI. No m
 
 [See it](#-see-it-work) · [Say this](#-things-you-can-say) · [Run it yourself](#-run-it-on-your-own-computer) · [Phone app](#-the-phone-app) · [How it works](#-how-it-works) · [Folders](#-where-is-what) · [Results](#-is-it-any-good)
 
-<a href="docs/demo/nexus-demo.mp4"><img src="docs/images/hero.webp" width="840" alt="Moving preview of the film: the app answers a question, closes an app, reads a receipt and finds a note"></a>
+🔊 **Press play for the full film, with sound** (2 minutes 32)
 
-🔊 **Press play for the full film, with sound** (2 minutes 21)
-
-https://github.com/user-attachments/assets/1699899c-67e8-45c1-9568-5836f1036828
+https://github.com/user-attachments/assets/eb25192d-e722-47fa-b2b2-57d711bcf45b
 
 </div>
 
@@ -289,7 +287,7 @@ Every part explained, and one request from start to end: [docs/design/architectu
 | 🔧 [`mcp_servers/`](mcp_servers) | **The tools the AI may use,** one folder per tool |
 | 💻 [`agents/`](agents) | **The small program on each laptop** that reports its status and opens apps |
 | 🚀 [`scripts/`](scripts) | **Start here to run it:** [`setup`](scripts/setup), [`devices`](scripts/devices) (pairing), [`evaluate`](scripts/evaluate) |
-| ✅ [`tests/`](tests) | **465 tests,** sorted like the hub |
+| ✅ [`tests/`](tests) | **480 tests,** sorted like the hub |
 | 📊 [`data/`](data) | **Food table and test questions** (never personal data) |
 | 📚 [`docs/`](docs) | **To read more:** [`design`](docs/design), [`guides`](docs/guides), [`results`](docs/results), [`launch`](docs/launch) |
 
@@ -307,7 +305,7 @@ I measured it, the good and the bad ([how](docs/results/evaluation.md)):
 | Receipts: fields read correctly | **77 of 80**, on receipts I made myself |
 | Meals: foods found | **64%**, calories 27% off on average. A hint, not a measurement |
 | Graphics memory | **2.2 GB** all day, at most 5.4 of 6 GB at night |
-| Automated tests | **465** for the hub, **108** for the app |
+| Automated tests | **480** for the hub, **108** for the app |
 
 ## 🔒 Is it safe?
 

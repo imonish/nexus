@@ -92,7 +92,7 @@ if (-not (Test-Path $VenvPython)) {
 Push-Location $RepoRoot
 try {
     $list = if ($NoModels) { "requirements.txt" } else { "requirements-ai.txt" }
-    Invoke-Step "3. Installing the packages (a few minutes the first time)" @("-m", "pip", "install", "--quiet", "--disable-pip-version-check", "-r", $list)
+    Invoke-Step "3. Installing the packages (5 to 15 minutes the first time, a lot of text is normal)" @("-m", "pip", "install", "--disable-pip-version-check", "-r", $list)
     Invoke-Step "4. Making your settings (.env)" @("scripts\setup\make_env.py")
     if (-not $NoModels) { Invoke-Step "5. Getting the AI models (about 6 GB the first time)" @("scripts\setup\download_models.py", "--core") }
 }

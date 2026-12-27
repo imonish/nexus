@@ -736,7 +736,7 @@ The list is in [project-context.md](project-context.md), section 12.
 |--------|-------|--------|-------|
 | NX-1501 | docker-compose for hub and MCP servers | 🟡 Written, not tried | From Day 15. The image was never built: Docker is not installed here (ADR-024). |
 | NX-1502 | README: setup guide, architecture diagram, results | ✅ Done | With the new look and the QR pairing. |
-| NX-1503 | Record a 2–3 minute demo video | ✅ Done | [demo/nexus-demo.mp4](demo/nexus-demo.mp4), 2:21. The browser version of the app, an AI narrator, sample data, the real models. |
+| NX-1503 | Record a 2–3 minute demo video | ✅ Done | [demo/nexus-demo.mp4](demo/nexus-demo.mp4), 2:32. The browser version of the app, an AI narrator, sample data, the real models. |
 | NX-1504 | Resume line, LinkedIn post, college PPT slide | ✅ Written | In [launch/](launch/). **The owner posts it himself.** |
 | NX-1505 | Retrospective | ✅ Done | [retrospective.md](results/retrospective.md) |
 
@@ -787,16 +787,18 @@ Also done, without a ticket:
   itself (`device.repaired` at 19:37, seconds after the code appeared).
 - **Fixed while filming (mobile):** after saving a photo, the sheet stayed open with a spinner until the model had written the daily summary.
   Now the app waits only for the quick lists; reports and note searches refresh on their own (`lib/hooks/refresh.ts`, with a test).
-- **New film and README (NX-1502, NX-1503):** the film (2:21, narrated) explains what Nexus is, shows every feature in the real app, and how to run
+- **New film and README (NX-1502, NX-1503):** the film (2:32, narrated) explains what Nexus is, shows every feature in the real app, and how to run
   it on your own computer and phone. The README has moving previews of the app, things to say, and three steps to run it; the technical parts fold out.
 - **A more natural narrator (NX-1503):** the owner found the film's voice robotic. Kokoro-82M speaks it now, on the laptop's processor. Whisper
-  hears all 23 lines right; with Piper it got 4 wrong. The app itself still answers with Piper.
+  heard all 23 lines of that version right; with Piper it got 4 wrong. A new part shows the setup with an AI helper, and the speed without a graphics card. The app itself still answers with Piper.
 - **Files sorted into folders by topic (ADR-027):** `hub/devices`, `hub/security`, and tests, scripts and docs in groups. 76 files moved, no change in
   what the code does. The README has a map of the folders.
 - **Easy to set up (ADR-028, NX-1502):** `Set up Nexus.cmd` does everything in one go, and `AGENTS.md` lets Codex or Claude Code do it from one sentence.
   The secret key and the token go straight into `.env` and are never shown.
 - **Measured without a graphics card:** a spoken question takes 5.3 s instead of 2.3 s, and all test answers stay right; a meal photo takes 47 s
   instead of 2 s. `scripts/evaluate/benchmark.py` tests any computer, [guides/computer.md](guides/computer.md) has the table.
+- **A new computer installs in one go:** a test on a fresh copy showed that pip went back through dozens of old package versions, for many
+  minutes. `constraints.txt` has the exact versions now; finding them takes 17 s, on Python 3.11, 3.12 and 3.13.
 - **Old paths fixed:** after the move, the help texts of 16 scripts and two error messages still showed the old folders.
 - **On GitHub (NX-101):** before the upload, every version of every file was searched for keys and private details. The search found nothing, but
   watching the clips did: the Sprint 1 clip showed the phone's clipboard with an old device key (replaced since). The public history is a cleaned

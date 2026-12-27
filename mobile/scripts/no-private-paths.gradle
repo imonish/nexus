@@ -1,0 +1,15 @@
+// For an app that other people download (release-apk.ps1 uses this file). The C++ parts keep the full path of every
+// source file for their error messages, so the name of your Windows user would be inside the app. This cuts it out.
+def home = System.getProperty('user.home').replace('\\', '/')
+def flags = ["-ffile-prefix-map=${home}=home", "-ffile-prefix-map=${gradle.startParameter.currentDir.path.replace('\\', '/')}=app"]
+
+allprojects { project ->
+    ['com.android.application', 'com.android.library'].each { plugin ->
+        project.plugins.withId(plugin) {
+            project.android.defaultConfig.externalNativeBuild.cmake {
+                cFlags(*flags)
+                cppFlags(*flags)
+            }
+        }
+    }
+}

@@ -700,7 +700,7 @@ scripts/  run_hub.ps1 (-BindHost, -Port, -Reload), run_agent.ps1
 docs/     progress.md, project-context.md (this file), design/ (architecture, decisions ADR-001 to 027, security), guides/ (setup-tailscale, models),
           results/ (evaluation, retrospective), launch/ (demo-script, linkedin, resume, slide), demo/, images/
 Dockerfile, docker-compose.yml, .dockerignore  optional, never started (ADR-024)
-tests/    conftest.py, helpers.py, and devices/, security/, brain/, life/, laptop_agent/, setup/ (465 tests)
+tests/    conftest.py, helpers.py, and devices/, security/, brain/, life/, laptop_agent/, setup/ (480 tests)
 mobile/   Expo app: app/ (screens), components/, lib/ (api, hub, agent, assistant, store, security),
           __tests__/ (108 jest tests)
 data/     eval/assistant.json (162 questions); photos/ and chroma/ (not in git); models/ README only so far
@@ -723,7 +723,7 @@ WAKE_WORD, WAKE_THRESHOLD.
 ```powershell
 python -m venv .venv                                              # once
 .\.venv\Scripts\python.exe -m pip install -r requirements-ai.txt  # hub + AI (requirements.txt: hub only)
-.\.venv\Scripts\python.exe -m pytest                              # 465 tests
+.\.venv\Scripts\python.exe -m pytest                              # 480 tests
 .\.venv\Scripts\python.exe scripts\evaluate\eval_assistant.py              # score the brain, 162 questions
 .\.venv\Scripts\python.exe scripts\evaluate\measure_voice.py               # time a spoken question (hub running)
 cd mobile; npm test; npm run typecheck; npx expo start              # phone app (see mobile/README.md)
