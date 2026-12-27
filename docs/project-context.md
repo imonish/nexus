@@ -125,7 +125,7 @@ Tailscale. Budget about 5.5 h.
 
 | Ticket | What the brief asked | Result |
 |---|---|---|
-| NX-101 Repo and folders | Folder structure with a README in each folder; `.gitignore` (node_modules, .env, *.db, *.gguf/*.bin/*.safetensors, __pycache__, .venv); `.env.example`; MIT LICENSE; first commit; commands to create the GitHub repo `nexus` and push | ✅ All done locally. ❌ **GitHub repo not created yet** (owner; the `gh` CLI is not installed) |
+| NX-101 Repo and folders | Folder structure with a README in each folder; `.gitignore` (node_modules, .env, *.db, *.gguf/*.bin/*.safetensors, __pycache__, .venv); `.env.example`; MIT LICENSE; first commit; commands to create the GitHub repo `nexus` and push | ✅ Done; on GitHub since 2026-12-27 |
 | NX-102 Python and Node | Check versions; `.venv` + pinned `requirements.txt`; `hub/config.py` with pydantic-settings; `GET /health` → `{"status":"ok","service":"nexus-hub","version":"0.1.0"}`; `tests/test_health.py`; confirm Expo works (the app comes on Day 5) | ✅ Python 3.11.9, Node 26.13.0, npm 11.20.0, Git 2.56.0; `npx create-expo-app@latest --help` works |
 | NX-103 Ollama and the brain | Install Ollama, pull `qwen2.5:3b`, `scripts/check_ollama.py` (reply, response time, model name, clear error if Ollama is down), ADR on why 3B | ✅ Ollama 0.40.24; ADR-001. With Ollama stopped the script prints a clear error and exits with code 1 |
 | NX-104 Tailscale | `docs/setup-tailscale.md` checklist (install on 3 devices, IPs and MagicDNS names, ping from the Yoga, `/health` from the phone, firewall rule for port 8000 on Tailscale only, why not port forwarding); `scripts/run_hub.ps1` | ✅ Guide and script done. ❌ **Tailscale not installed on any device yet** (owner) |
@@ -254,7 +254,7 @@ port to the internet. **Never start uvicorn with `--log-level debug`** where log
 prints the tokens (`run_hub.ps1` does not).
 
 **Set up the Yoga later** (after GitHub and Tailscale): install Python 3.11+ ("Add to PATH") and
-Git; `git clone https://github.com/<account>/nexus.git C:\dev\nexus`; `python -m venv .venv`;
+Git; `git clone https://github.com/imonish/nexus.git C:\dev\nexus`; `python -m venv .venv`;
 `.\.venv\Scripts\python.exe -m pip install -r requirements-agent.txt`;
 `Copy-Item .env.example .env`. On the Legion run `pair_device.py yoga` and put the two printed
 lines in the **Yoga's** `.env`, with `AGENT_HUB_URL=ws://<Legion's Tailscale name>:8000/ws/agent`.
@@ -644,9 +644,8 @@ the retrospective in `docs/retrospective.md`. Tests: 465 hub, 107 app.
 `phone-app` paired; phone tested; demo clip recorded.
 
 **Still to do by hand (owner)**
-1. **GitHub (NX-101):** create an empty repo `nexus` at github.com/new (no README, licence or
-   `.gitignore`), then `git remote add origin https://github.com/<username>/nexus.git` and
-   `git push -u origin main`. Afterwards, check that the Mermaid diagrams render on GitHub.
+1. **GitHub (NX-101):** done on 2026-12-27, <https://github.com/imonish/nexus>. The public history is a cleaned copy (without the
+   Sprint 1 clip, which shows an old device key). Never push an older history of this project there.
 2. **Tailscale on the Yoga (NX-104):** `winget install --id Tailscale.Tailscale -e` (or
    tailscale.com/download/windows), sign in with the same account, then from the Yoga
    `tailscale ping nova`.
@@ -654,7 +653,7 @@ the retrospective in `docs/retrospective.md`. Tests: 465 hub, 107 app.
    OneDrive, pair `yoga`, `AGENT_HUB_URL=ws://<legion>:8000/ws/agent`, run
    `install_agent_task.ps1`).
 4. **On the Legion:** done on 2026-12-27, hub and agent start at logon. `-Uninstall` on both scripts undoes it.
-5. **Tracker:** everything is Done, except NX-101, NX-104 and NX-405 (steps 1–3), NX-902
+5. **Tracker:** everything is Done, except NX-104 and NX-405 (steps 2–3), NX-902
    (step 7), NX-805 (step 8) and NX-1501 (Docker files written, never built).
 6. **Phone battery setting:** Settings → Apps → Nexus → Battery → allow background activity, so
    OnePlus does not stop the 15-minute background task.

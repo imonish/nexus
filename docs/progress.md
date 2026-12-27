@@ -12,7 +12,7 @@ Sprint 1 · Device hub · budget 5.5 h
 
 | Ticket | Title | Status | Notes |
 |--------|-------|--------|-------|
-| NX-101 | GitHub repo and folder structure | 🟡 Local repo done, GitHub push open | Folders with READMEs, `.gitignore`, `.env.example`, MIT `LICENSE`, `CLAUDE.md`, all committed. The GitHub repo does not exist yet (owner). |
+| NX-101 | GitHub repo and folder structure | ✅ Done | Folders with READMEs, `.gitignore`, `.env.example`, MIT `LICENSE`, `CLAUDE.md`, all committed. On GitHub since 2026-12-27: <https://github.com/imonish/nexus>. |
 | NX-102 | Python and Node environments | ✅ Done | Python 3.11.9, Node 26.13.0, npm 11.20.0, Git 2.56.0. `.venv` + pinned `requirements.txt`, `hub/config.py`, `GET /health`. Expo CLI runs (`create-expo-app --help`). |
 | NX-103 | Ollama and the brain model | ✅ Done | Ollama 0.40.24 installed, `qwen2.5:3b` pulled. `scripts/check_ollama.py` got a reply in 0.23 s at 128 tokens/s. ADR-001 updated with the measurements. |
 | NX-104 | Tailscale network | 🟡 Docs done, manual steps open | `docs/setup-tailscale.md` checklist and `scripts/run_hub.ps1`. Tailscale is not installed on any device yet. |
@@ -785,5 +785,8 @@ Also done, without a ticket:
   and category right). Both come from our own test sets, so this shows that the way from the phone works, not a new accuracy number.
 - **QR pairing with the real camera:** the phone was unpaired, the owner pointed it at the code on the laptop's screen, and it connected by
   itself (`device.repaired` at 19:37, seconds after the code appeared).
+- **On GitHub (NX-101):** before the upload, every version of every file was searched for keys and private details. The search found nothing, but
+  watching the clips did: the Sprint 1 clip showed the phone's clipboard with an old device key (replaced since). The public history is a cleaned
+  copy: the same commits without that clip, and with GitHub's private address instead of the owner's e-mail.
 - **Not yet tried on the phone:** the "Take photo" button and the home and college log (NX-1204). They need the owner: to take a photo and to
   allow the location.

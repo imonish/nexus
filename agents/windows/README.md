@@ -59,7 +59,7 @@ On the Yoga, by hand:
 - [ ] Clone the repo to a short path and install only what the agent needs (5 packages, 36 MB):
 
   ```powershell
-  git clone https://github.com/<your-account>/nexus.git C:\dev\nexus
+  git clone https://github.com/imonish/nexus.git C:\dev\nexus
   cd C:\dev\nexus
   python -m venv .venv
   .\.venv\Scripts\python.exe -m pip install -r requirements-agent.txt
