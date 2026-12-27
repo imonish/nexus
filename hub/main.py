@@ -29,6 +29,7 @@ from hub.brain.ollama import OllamaChat
 from hub.commands import CommandBus
 from hub.config import Settings, get_settings
 from hub.guard import Guard
+from hub.joining import router as joining_router
 from hub.life import LifeStore
 from hub.life.api import router as life_router
 from hub.live import LiveFeed, Presence
@@ -172,6 +173,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
     app.state.replies = SpokenReplies()
     app.include_router(api_router)
+    app.include_router(joining_router)
     app.include_router(actions_router)
     app.include_router(assistant_router)
     app.include_router(nightly_router)

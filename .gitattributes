@@ -2,3 +2,4 @@
 # branch switch, and Prettier then reported every line of the mobile app as an error.
 * text=auto eol=lf
 *.bat text eol=crlf
+*.cmd text eol=crlf

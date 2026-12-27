@@ -18,6 +18,9 @@ type LionBackdropProps = {
   onLive: (live: boolean) => void;
 };
 
+/** Longer than any phone needs to start the lion. After that, something is wrong. */
+const START_LIMIT_MS = 20_000;
+
 const STILL = require('../../assets/lion/still.jpg');
 
 /**
@@ -56,6 +59,17 @@ export function LionBackdrop({ state, onHour, onMiddle, onLive }: LionBackdropPr
 
   const live = wanted && allowed && !broken;
   useEffect(() => onLive(live && ready), [live, ready, onLive]);
+
+  // A page that never answers at all can't say that it failed.
+  const waiting = live && running && !ready;
+  useEffect(() => {
+    if (!waiting) return;
+    const timer = setTimeout(() => {
+      endLionStart();
+      setBroken(true);
+    }, START_LIMIT_MS);
+    return () => clearTimeout(timer);
+  }, [waiting]);
 
   const onMessage = useCallback(
     (message: StageMessage) => {

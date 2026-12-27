@@ -40,6 +40,20 @@ class Device(SQLModel, table=True):
     last_seen: datetime | None = None  # when its latest status report arrived
 
 
+class PairCode(SQLModel, table=True):
+    """A one-time code that waits for a phone (hub/joining.py). Only its hash is kept."""
+
+    __tablename__ = "pair_codes"
+
+    code_hash: str = Field(primary_key=True, max_length=64)
+    device_id: str = Field(max_length=32)
+    kind: str = Field(max_length=16)
+    expires_at: datetime
+
+    def is_over(self, now: datetime) -> bool:
+        return as_utc(self.expires_at) <= now
+
+
 class StatusRecord(SQLModel, table=True):
     """One status report. The main numbers get their own columns for charts and queries;
     the full report is kept as JSON so nothing is lost."""

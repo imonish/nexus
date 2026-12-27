@@ -49,6 +49,8 @@ def test_every_route_wants_a_token(patient: TestClient) -> None:
         path = path.replace("{day}", "2026-12-23")
         if isinstance(route, APIRoute) and path not in OPEN_TO_ALL:
             for method in route.methods:
+                if (method, path) == ("GET", "/join"):
+                    continue  # the page behind the QR code; it holds no secret (test_joining.py)
                 answer = client.request(method, path, json=example_body(path, method))
                 assert answer.status_code == 401, f"{method} {path}: {answer.status_code}"
                 checked += 1
@@ -67,6 +69,7 @@ def example_body(path: str, method: str) -> dict | None:
     if method != "POST":
         return None
     return {
+        "/join": {"code": "AAAA-AAAA"},  # a wrong one: its answer must be 401 too
         "/routines": routine,
         f"/checkins/{'0' * 32}_2026-12-23": {"answer": "yes"},
         "/places/events": {"place": "home", "event": "left", "at": "2026-12-23T08:00:00Z"},

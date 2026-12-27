@@ -121,6 +121,11 @@ export class HubClient {
     return this.request('GET', '/health', undefined, { auth: false });
   }
 
+  /** Swaps the one-time code from the laptop's QR code for this phone's own token. */
+  join(code: string): Promise<{ device_id: string; kind: string; token: string }> {
+    return this.request('POST', '/join', { code }, { auth: false });
+  }
+
   /** Who the hub thinks this app is: a "phone" also reports itself (Day 6). */
   me(): Promise<Me> {
     return this.request('GET', '/me');

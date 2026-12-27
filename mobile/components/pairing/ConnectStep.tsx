@@ -1,80 +1,59 @@
 import { useMutation } from '@tanstack/react-query';
-import { Activity, Link2, Sparkles } from 'lucide-react-native';
+import { useLocalSearchParams } from 'expo-router';
+import { Keyboard, Link2, Sparkles } from 'lucide-react-native';
 import { useRef, useState, type ComponentRef } from 'react';
 import { StyleSheet, TextInput, View } from 'react-native';
 
-import { AppText, GlassButton, GlassCard, GlassTextField, StatusDot } from '@/components/ui';
-import { colors, spacing, type Tone } from '@/constants/theme';
+import { AppText, GlassButton, GlassCard, GlassTextField } from '@/components/ui';
+import { colors, spacing } from '@/constants/theme';
 import { ApiError, toUserMessage } from '@/lib/api/errors';
 import { parseHubUrl } from '@/lib/api/hubUrl';
 import { normalizeHubUrl, toApiError } from '@/lib/api/real';
 import { errorHaptic, successHaptic } from '@/lib/haptics';
 import { HubClient } from '@/lib/hub/client';
+import { formatCode, hubName, isFullCode, readOffer, type JoinOffer } from '@/lib/hub/joinCode';
 import { useSession } from '@/lib/store/session';
 
 import { OnboardingScreen } from './OnboardingScreen';
 
-/** pair_device.py prints tokens of this length or longer. Anything shorter is a typo. */
-const MIN_TOKEN_LENGTH = 20;
-const DEVICE_ID = /^[a-z0-9][a-z0-9_-]{0,31}$/;
+const STEPS = [
+  'On the laptop, open “Pair a phone”. It shows a QR code.',
+  'Scan it with this phone’s camera.',
+  'Tap the link, then “Open Nexus”.',
+];
 
 /**
- * Step 1 of pairing: hub address, device id and token, or demo mode.
+ * Step 1 of pairing. The QR code on the laptop opens this screen with the hub's address and a
+ * code that works once (scripts/pair_phone.py). The same two things can be typed. The app swaps
+ * the code for its own token, which goes straight into secure storage.
  *
- * The token comes from `scripts\pair_device.py phone --kind phone` on the hub laptop. It is
- * checked with GET /me before anything is saved, then kept only in secure storage.
+ * A link never connects by itself: any web page could hold one, so the owner sees the address
+ * and taps Connect.
  */
 export function ConnectStep() {
+  const offer = readOffer(useLocalSearchParams());
   const completePairing = useSession((state) => state.completePairing);
   const startDemo = useSession((state) => state.startDemo);
-  const deviceRef = useRef<ComponentRef<typeof TextInput>>(null);
-  const tokenRef = useRef<ComponentRef<typeof TextInput>>(null);
 
-  const [address, setAddress] = useState('');
-  const [addressTouched, setAddressTouched] = useState(false);
-  const [deviceId, setDeviceId] = useState('phone');
-  const [token, setToken] = useState('');
-  const parsed = parseHubUrl(address);
-  const hubUrl = parsed ? normalizeHubUrl(parsed) : null;
-  const cleanId = deviceId.trim().toLowerCase();
-  const cleanToken = token.trim();
-
-  const test = useMutation({
-    mutationFn: async (url: string) => {
-      const started = Date.now();
+  const join = useMutation({
+    mutationFn: async ({ hubUrl, code }: JoinOffer) => {
+      const url = normalizeHubUrl(hubUrl);
+      let joined;
       try {
-        const health = await new HubClient({ hubUrl: url, deviceId: '', token: '' }).health();
-        return { ms: Date.now() - started, version: health.version };
-      } catch (error) {
-        throw toApiError(error);
-      }
-    },
-  });
-
-  const pair = useMutation({
-    mutationFn: async ({ url, id, secret }: { url: string; id: string; secret: string }) => {
-      let me;
-      try {
-        me = await new HubClient({ hubUrl: url, deviceId: id, token: secret }).me();
+        joined = await new HubClient({ hubUrl: url, deviceId: '', token: '' }).join(code);
       } catch (error) {
         const apiError = toApiError(error);
         if (apiError.status === 401) {
           throw new ApiError(
-            'bad_token',
-            'The hub did not accept this device id and token. Check both and try again.',
+            'bad_code',
+            'This code is wrong, used or too old. Open “Pair a phone” on the laptop for a new one.',
             401,
           );
         }
         throw apiError;
       }
-      if (me.kind === 'owner') {
-        throw new ApiError(
-          'owner_token',
-          'That is the owner token. Pair this phone with its own token.',
-        );
-      }
       try {
-        await completePairing({ hubUrl: url, token: secret, deviceId: me.name });
+        await completePairing({ hubUrl: url, token: joined.token, deviceId: joined.device_id });
       } catch {
         throw new ApiError('storage_failed', "This phone couldn't save the pairing. Try again.");
       }
@@ -82,142 +61,66 @@ export function ConnectStep() {
     onSuccess: () => successHaptic(),
     onError: () => errorHaptic(),
   });
-
   const demo = useMutation({ mutationFn: () => startDemo(), onError: () => errorHaptic() });
 
-  const addressError =
-    addressTouched && address.trim() !== '' && !hubUrl
-      ? "That doesn't look like an address. Try http://legion:8000"
-      : null;
-  const idError =
-    cleanId !== '' && !DEVICE_ID.test(cleanId)
-      ? 'Small letters, numbers, - and _ only, as in pair_device.py.'
-      : null;
-  const canPair =
-    hubUrl !== null &&
-    DEVICE_ID.test(cleanId) &&
-    cleanToken.length >= MIN_TOKEN_LENGTH &&
-    !demo.isPending;
+  const error = join.error ? (
+    <AppText variant="footnote" tone="danger" align="center" accessibilityLiveRegion="polite">
+      {toUserMessage(join.error)}
+    </AppText>
+  ) : null;
 
-  const resetErrors = () => {
-    if (pair.error) pair.reset();
-  };
+  if (offer && !join.isError) {
+    return (
+      <OnboardingScreen title="Connect to your laptop?" subtitle={hubName(offer.hubUrl)}>
+        <View style={styles.actions}>
+          <GlassButton
+            label="Connect"
+            variant="primary"
+            icon={Link2}
+            fullWidth
+            loading={join.isPending}
+            onPress={() => join.mutate(offer)}
+          />
+          <AppText variant="footnote" tone="tertiary" align="center">
+            Only connect if you just scanned the code on your own laptop.
+          </AppText>
+        </View>
+      </OnboardingScreen>
+    );
+  }
 
   return (
     <OnboardingScreen
-      title="Connect your hub"
-      subtitle="Nexus runs on your own laptop. Enter its address and this phone's pairing token.">
+      title="Connect your laptop"
+      subtitle="You do this once. After that, Nexus works wherever you are.">
       <GlassCard>
-        <View style={styles.form}>
-          <GlassTextField
-            label="Hub address"
-            value={address}
-            onChangeText={(text) => {
-              setAddress(text);
-              if (test.data || test.error) test.reset();
-              resetErrors();
-            }}
-            onBlur={() => setAddressTouched(true)}
-            placeholder="http://legion:8000"
-            autoCapitalize="none"
-            autoCorrect={false}
-            keyboardType="url"
-            inputMode="url"
-            textContentType="URL"
-            returnKeyType="next"
-            submitBehavior="submit"
-            onSubmitEditing={() => deviceRef.current?.focus()}
-            helper="Your laptop's Tailscale name or IP, and port 8000."
-            error={addressError}
-          />
-
-          <View style={styles.testRow}>
-            <GlassButton
-              label="Test connection"
-              size="sm"
-              icon={Activity}
-              loading={test.isPending}
-              disabled={!hubUrl}
-              onPress={() => {
-                if (hubUrl) test.mutate(hubUrl);
-              }}
-            />
-            {test.isSuccess ? (
-              <StatusLine
-                tone="success"
-                text={`Reachable · ${test.data.ms} ms · v${test.data.version}`}
-              />
-            ) : null}
-            {test.isError ? <StatusLine tone="danger" text={toUserMessage(test.error)} /> : null}
-          </View>
-
-          <GlassTextField
-            ref={deviceRef}
-            label="Device id"
-            value={deviceId}
-            onChangeText={(text) => {
-              setDeviceId(text);
-              resetErrors();
-            }}
-            autoCapitalize="none"
-            autoCorrect={false}
-            returnKeyType="next"
-            submitBehavior="submit"
-            onSubmitEditing={() => tokenRef.current?.focus()}
-            helper="The name you gave pair_device.py, e.g. phone."
-            error={idError}
-          />
-
-          <GlassTextField
-            ref={tokenRef}
-            label="Pairing token"
-            value={token}
-            onChangeText={(text) => {
-              setToken(text);
-              resetErrors();
-            }}
-            secureTextEntry
-            autoCapitalize="none"
-            autoCorrect={false}
-            autoComplete="off"
-            importantForAutofill="no"
-            textContentType="none"
-            returnKeyType="done"
-            helper="Shown once by scripts\pair_device.py on the hub laptop. Never share it."
-          />
+        <View style={styles.steps}>
+          {STEPS.map((step, index) => (
+            <View key={step} style={styles.step}>
+              <View style={styles.number}>
+                <AppText variant="subhead" weight="600" tone="accent">
+                  {index + 1}
+                </AppText>
+              </View>
+              <AppText variant="callout" style={styles.stepText}>
+                {step}
+              </AppText>
+            </View>
+          ))}
+          <AppText variant="footnote" tone="secondary">
+            Tailscale must be on, on the laptop and on this phone.
+          </AppText>
         </View>
       </GlassCard>
 
-      <View style={styles.actions}>
-        <GlassButton
-          label="Pair this phone"
-          variant="primary"
-          icon={Link2}
-          fullWidth
-          loading={pair.isPending}
-          disabled={!canPair}
-          onPress={() => {
-            if (hubUrl) pair.mutate({ url: hubUrl, id: cleanId, secret: cleanToken });
-          }}
-        />
-        {pair.isError ? (
-          <AppText variant="footnote" tone="danger" align="center" accessibilityLiveRegion="polite">
-            {toUserMessage(pair.error)}
-          </AppText>
-        ) : (
-          <AppText variant="footnote" tone="tertiary" align="center">
-            The token is checked with the hub, then kept in this phone&apos;s secure storage.
-          </AppText>
-        )}
-      </View>
-
-      <View style={styles.divider} accessible={false}>
-        <View style={styles.line} />
-        <AppText variant="footnote" tone="tertiary">
-          or
-        </AppText>
-        <View style={styles.line} />
-      </View>
+      {error}
+      <TypeCode
+        hub={offer ? hubName(offer.hubUrl) : ''}
+        loading={join.isPending}
+        disabled={demo.isPending}
+        onChange={() => join.error && join.reset()}
+        onJoin={(typed) => join.mutate(typed)}
+      />
 
       <View style={styles.actions}>
         <GlassButton
@@ -225,63 +128,129 @@ export function ConnectStep() {
           icon={Sparkles}
           fullWidth
           loading={demo.isPending}
-          disabled={pair.isPending}
+          disabled={join.isPending}
           onPress={() => demo.mutate()}
           accessibilityHint="Explore the app with sample data. No hub needed."
         />
         <AppText variant="footnote" tone="tertiary" align="center">
-          Try everything with sample data. No hub needed.
+          Try everything with sample data. No laptop needed.
         </AppText>
       </View>
     </OnboardingScreen>
   );
 }
 
-function StatusLine({ tone, text }: { tone: Tone; text: string }) {
+type TypeCodeProps = {
+  hub: string;
+  loading: boolean;
+  disabled: boolean;
+  onChange: () => void;
+  onJoin: (offer: JoinOffer) => void;
+};
+
+/** For a phone whose camera can't do it: the address and the code, by hand. */
+function TypeCode({ hub, loading, disabled, onChange, onJoin }: TypeCodeProps) {
+  const codeRef = useRef<ComponentRef<typeof TextInput>>(null);
+  const [open, setOpen] = useState(false);
+  const [address, setAddress] = useState(hub);
+  const [touched, setTouched] = useState(false);
+  const [code, setCode] = useState('');
+  const hubUrl = parseHubUrl(address);
+
+  if (!open) {
+    return (
+      <GlassButton
+        label="Type a code instead"
+        icon={Keyboard}
+        fullWidth
+        disabled={disabled}
+        onPress={() => setOpen(true)}
+      />
+    );
+  }
+  const submit = () => {
+    if (hubUrl && isFullCode(code)) onJoin({ hubUrl, code });
+  };
   return (
-    <View style={styles.statusLine} accessibilityLiveRegion="polite">
-      <StatusDot tone={tone} size={8} />
-      <AppText
-        variant="footnote"
-        tone={tone === 'danger' ? 'danger' : 'secondary'}
-        style={styles.statusText}>
-        {text}
-      </AppText>
-    </View>
+    <GlassCard>
+      <View style={styles.form}>
+        <GlassTextField
+          label="Laptop address"
+          value={address}
+          onChangeText={(text) => {
+            setAddress(text);
+            onChange();
+          }}
+          onBlur={() => setTouched(true)}
+          placeholder="100.101.102.103:8000"
+          autoCapitalize="none"
+          autoCorrect={false}
+          keyboardType="url"
+          inputMode="url"
+          returnKeyType="next"
+          submitBehavior="submit"
+          onSubmitEditing={() => codeRef.current?.focus()}
+          error={
+            touched && address.trim() !== '' && !hubUrl
+              ? 'Copy it as the laptop shows it, for example 100.101.102.103:8000'
+              : null
+          }
+        />
+        <GlassTextField
+          ref={codeRef}
+          label="Code"
+          value={code}
+          onChangeText={(text) => {
+            setCode(formatCode(text));
+            onChange();
+          }}
+          placeholder="K7MP-2XQA"
+          autoCapitalize="characters"
+          autoCorrect={false}
+          autoComplete="off"
+          importantForAutofill="no"
+          returnKeyType="done"
+          onSubmitEditing={submit}
+          helper="Both are under the QR code. The code works once, for 10 minutes."
+        />
+        <GlassButton
+          label="Connect"
+          variant="primary"
+          icon={Link2}
+          fullWidth
+          loading={loading}
+          disabled={disabled || !hubUrl || !isFullCode(code)}
+          onPress={submit}
+        />
+      </View>
+    </GlassCard>
   );
 }
 
 const styles = StyleSheet.create({
+  steps: {
+    gap: spacing.lg,
+  },
+  step: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+  },
+  stepText: {
+    flex: 1,
+  },
+  number: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.wash,
+  },
   form: {
     gap: spacing.xl,
   },
-  testRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    gap: spacing.md,
-  },
-  statusLine: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    flexShrink: 1,
-  },
-  statusText: {
-    flexShrink: 1,
-  },
   actions: {
     gap: spacing.md,
-  },
-  divider: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    paddingHorizontal: spacing.xl,
-  },
-  line: {
-    flex: 1,
-    height: StyleSheet.hairlineWidth,
-    backgroundColor: colors.glass.border,
   },
 });
