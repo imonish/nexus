@@ -65,6 +65,13 @@ of them walks through *all* routes and fails if a new one answers without a toke
   | `css-what` (app) | Reads CSS inside SVG pictures. Our icons contain none |
   | `minimatch`, `plist` (app) | Build tools. They read our own files and are not in the app |
 
+## Pairing with a QR code (2026-12-27)
+
+`GET /join` (a page without any secret) and `POST /join` are the only doors without a token, besides `/health`. The code is 8 characters
+of 31 (about 850 billion), works once and for 10 minutes, and an address that guesses wrong is stopped after a few tries. It
+is stored only as a hash, and stands after the `#` in the link, which browsers never send. A link cannot connect the app by
+itself: the owner sees the address and taps Connect ([ADR-026](decisions.md)).
+
 ## Known limits
 
 - **The project folder is inside OneDrive**, so `.env` (the owner key) and the database (the
@@ -88,7 +95,7 @@ of them walks through *all* routes and fails if a new one answers without a toke
   with the phone's token *and* a way to send requests could skip the PIN.
 - **Someone holding the unlocked phone** can open allowed apps, run scenes and ring the phone
   without the PIN. None of it can lose work.
-- **Tokens never expire.** Give a device a new one with `pair_device.py <name> --replace`.
+- **Tokens never expire.** Give a phone a new one with `Pair a phone.cmd`, a laptop with `pair_device.py <name> --replace`.
 - **`/docs` loads its page from a public CDN** (that is how FastAPI ships it). Do not type the
   owner key into it on a network you do not trust.
 - **Who can read `~/.nexus/spotify.json`** can control playback on the Spotify account, but not see

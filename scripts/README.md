@@ -7,6 +7,7 @@ Setup and helper scripts. Run them from the repo root.
 - `install_agent_task.ps1`: start the agent at every logon, without a window (Task Scheduler).
   `-DryRun` only checks; `-Uninstall` removes it.
 - `install_hub_task.ps1`: the same for the hub; its log is `logs\hub.log`.
+- `pair_phone.py`: pair a phone with a QR code (the same as `Pair a phone.cmd` in the project folder).
 - `pair_device.py`: on the hub, pair a device in the database and print its new token once,
   e.g. `pair_device.py yoga`, `pair_device.py phone-app --kind app`. `--replace` gives a
   paired device a new token and cancels the old one.

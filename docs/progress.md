@@ -729,3 +729,28 @@ There was no board for this day, so there are no ticket numbers.
 ### Left for the owner
 
 The list is in [project-context.md](project-context.md), section 12.
+
+## Launch day (2026-12-27): new look, easy pairing, launch pack
+
+| Ticket | Title | Status | Notes |
+|--------|-------|--------|-------|
+| NX-1501 | docker-compose for hub and MCP servers | 🟡 Written, not tried | From Day 15. The image was never built: Docker is not installed here (ADR-024). |
+| NX-1502 | README: setup guide, architecture diagram, results | ✅ Done | With the new look and the QR pairing. |
+| NX-1503 | Record a 2–3 minute demo video | ✅ Done | [demo/nexus-demo.mp4](demo/nexus-demo.mp4), 2:17. The browser version of the app, a computer voice, sample data, the real models. |
+| NX-1504 | Resume line, LinkedIn post, college PPT slide | ✅ Written | In [launch/](launch/). **The owner posts it himself.** |
+| NX-1505 | Retrospective | ✅ Done | [retrospective.md](retrospective.md) |
+
+Also done, without a ticket:
+
+- **New look:** the owner's 3D lion is behind the whole app, with three home screens to choose from (ADR-025).
+- **Easy pairing:** scan a QR code once, instead of typing an address and a long token (ADR-026). The owner asked for it.
+- **Bug found:** the hub asked huggingface.co about the Whisper model at each start, so it did not start without internet.
+  It loads only local files now.
+- **Bug found while recording:** if the sound of an answer did not load, its button said "Stop" forever. The phone's own voice
+  reads the answer then.
+
+### Verified
+
+- `pytest`: 463 passed. App: 99 jest tests. `ruff`, `tsc` and ESLint are clean.
+- The QR picture is read back by OpenCV before it is shown, and again from a picture of the page.
+- **Not yet tried on the phone:** the lion, scanning with the real camera, and everything that waits since Days 12 to 15.

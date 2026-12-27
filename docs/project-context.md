@@ -1,7 +1,7 @@
 # Nexus: full project context (for a new Claude chat)
 
-> **For Claude:** this file hands over the whole Nexus project as it stood on **2026-12-23, at
-> the end of Day 15 of 15** (version 1.0.0, all three sprints are built). Read all of it before you answer. It is a snapshot: before you change
+> **For Claude:** this file hands over the whole Nexus project as it stood on **2026-12-27,
+> launch day** (version 1.0.0, all three sprints are built). Read all of it before you answer. It is a snapshot: before you change
 > anything, check the real state (`git log`, `pytest`, `docs/progress.md`).
 
 ## 0. How to work with the owner
@@ -607,7 +607,14 @@ No board and no ticket numbers for this day. Built: deleting a note or photo, ro
 files (ADR-024, **never started**), README, `docs/demo-script.md`. 455 pytest and 81 jest tests, 162 of 162 questions.
 Everything is merged to `main`, tag `v1.0.0`, only on the Legion.
 
-## 12. Where things stand now (2026-12-23, end of Day 15)
+## 11j. Launch day (2026-12-27): lion UI, QR pairing, launch pack
+
+Branch `feat/lion-ui`. The owner gave a 3D lion (`lion.sog.zip`) and a preview app to use as the look: it is behind the whole app,
+with three home screens to choose from (ADR-025). Phones pair by scanning a QR code (`Pair a phone.cmd`, `hub/joining.py`,
+ADR-026). The hub no longer asks huggingface.co at the start. Resume lines, a LinkedIn post and a college slide are in `docs/launch/`,
+the retrospective in `docs/retrospective.md`. Tests: 463 hub, 99 app.
+
+## 12. Where things stand now (2026-12-27)
 
 - **Location:** the project is in `OneDrive\Documents\New folder` on the Legion (a short path,
   about 45 characters, which avoids problem 1 above). All work is committed **locally**; there
@@ -648,8 +655,8 @@ Everything is merged to `main`, tag `v1.0.0`, only on the Legion.
    `install_agent_task.ps1`).
 4. **On the Legion:** stop the hub and the agent that run in windows, then `.\scripts\install_hub_task.ps1` and
    `.\scripts\install_agent_task.ps1`, so both start at logon.
-5. **Tracker:** everything up to Day 15 is Done, except NX-101, NX-104 and NX-405 (steps 1–3), NX-902
-   (step 7) and NX-805 (step 8).
+5. **Tracker:** everything is Done, except NX-101, NX-104 and NX-405 (steps 1–3), NX-902
+   (step 7), NX-805 (step 8) and NX-1501 (Docker files written, never built).
 6. **Phone battery setting:** Settings → Apps → Nexus → Battery → allow background activity, so
    OnePlus does not stop the 15-minute background task.
 7. **Spotify (NX-902), optional:** `.\.venv\Scripts\python.exe scripts\spotify_login.py` shows the steps:
@@ -666,7 +673,7 @@ If Windows ever shows a "blocked some features of Python" pop-up, its Cancel but
 rules that beat the Allow rule: list the Python rules, read them, remove only the pop-up ones.
 
 **Next: install app 1.0.0 on the phone and try Days 12 to 15 (checklist in `mobile/README.md`).** Ideas for later:
-correcting the foods of a meal by hand; one-time reminders; pairing through a one-time code shown in the phone app; token expiry or
+correcting the foods of a meal by hand; one-time reminders; token expiry or
 last-used checks; biometrics for the app; sending the process list less often; Alembic migrations when a table must
 change; the assistant remembering the question before; trying the Docker files.
 

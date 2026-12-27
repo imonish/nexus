@@ -3,13 +3,15 @@
 **A personal, local-first AI agent hub: one phone app to monitor and control my laptops and
 phone, talk to a local LLM by voice, and track daily life, with all AI running on my own GPU.**
 
-> **Status: version 1.0.0, all 15 days built.**
+> **Status: version 1.0.0. Everything in the 15-day plan is built.**
 > I hold the mic in the phone app and say "Is my laptop charging?" or "I'm home". The Legion hears it, a 3B
 > model picks the right tool, and Nexus answers aloud in about 3 seconds, without any cloud AI. I photograph a
 > receipt or a meal, and the hub reads it at night. Waiting: the second laptop, and a last check of the newest parts on the phone.
 > Daily log: [docs/progress.md](docs/progress.md).
 
-![The app: assistant, routines, basket and weekly report, with sample data](docs/images/app.jpg)
+![The app: Home in three looks, and asking by voice, with sample data](docs/images/app.jpg)
+
+**Watch it:** [the demo](docs/demo/nexus-demo.mp4), a bit over two minutes, recorded in the browser version with the real models.
 
 **In numbers** (measured, see [docs/evaluation.md](docs/evaluation.md)):
 
@@ -21,12 +23,12 @@ phone, talk to a local LLM by voice, and track daily life, with all AI running o
 | Receipts: fields read correctly | **77 of 80**, on receipts I made myself |
 | Meal photos: foods found | **64%**, calories 27% off on average: a hint, not a measurement |
 | GPU memory | **2.2 GB** all day, at most 5.4 of 6 GB in the nightly batch |
-| Automated tests | **455** for the hub and agent, **81** for the app |
+| Automated tests | **463** for the hub and agent, **99** for the app |
 
 ## What it does
 
 - **One dashboard for all my devices:** live battery, CPU, RAM, storage and running apps for
-  two Windows laptops and an Android phone.
+  two Windows laptops and an Android phone, in front of a live 3D lion that listens when I hold the mic.
 - **Remote actions with a safety net:** open and close apps from the phone, and make a lost phone
   ring; risky actions need a confirmation and everything is audit-logged.
 - **Voice commands to a local LLM:** speech is transcribed locally, and a small model decides
@@ -37,6 +39,7 @@ phone, talk to a local LLM by voice, and track daily life, with all AI running o
   at 8"), and a daily and weekly report.
 - **Searchable notes:** type or speak a note, find it by meaning, and ask the assistant about it, with local
   retrieval (RAG).
+- **Easy to connect:** scan a QR code on the laptop once, and the phone works from anywhere over Tailscale.
 - **Private by design:** no paid APIs, no cloud AI, data stays on my devices, and devices talk
   only over a private Tailscale network.
 
@@ -103,6 +106,7 @@ and an end-to-end request walkthrough: [docs/architecture.md](docs/architecture.
 | Vision and OCR | Small vision-language model, PaddleOCR | Meal photos and receipts |
 | Notes search | ChromaDB | Local vector store for RAG |
 | Phone app | Expo / React Native (TypeScript) | One codebase, fast Android iteration |
+| 3D lion | WebGL in a WebView, fully offline | No heavy 3D library ([ADR-025](docs/decisions.md)) |
 | Device agents | Python, psutil, websockets | System stats over one live connection to the hub |
 | Network | Tailscale | Private encrypted network, no open router ports |
 | Quality | pytest, ruff, jest | Tests and linting |
@@ -176,7 +180,8 @@ Restart the hub, and ask it something:
 ```
 
 To reach the hub from the phone over Tailscale, follow
-[docs/setup-tailscale.md](docs/setup-tailscale.md). The hub answers only this laptop and Tailscale
+[docs/setup-tailscale.md](docs/setup-tailscale.md). Then double-click `Pair a phone.cmd` and scan the QR code with the
+phone's camera. The hub answers only this laptop and Tailscale
 addresses, so nothing works over plain home Wi-Fi; that is on purpose ([docs/security.md](docs/security.md)).
 
 **Start by itself.** To run the hub and the agent at every sign-in, without a window (`-Uninstall` undoes it):
@@ -207,7 +212,7 @@ scripts/          setup and helper scripts
 
 ## Roadmap
 
-A 15-day build in three sprints.
+Planned as 15 days in three sprints. What went well and what did not: [docs/retrospective.md](docs/retrospective.md).
 
 | Sprint | Days | Theme | Scope | Status |
 |--------|------|-------|-------|--------|
@@ -215,15 +220,21 @@ A 15-day build in three sprints.
 | 2 | 6–10 | **Brain and voice** | Android agent, MCP + brain, voice pipeline, scenes and security pass, evaluation | Done |
 | 3 | 11–15 | **Life tracker** | Basket and notes RAG, routines and check-ins, vision + OCR + nightly batch, reports and evaluation, launch | Done |
 
-Clips: [Sprint 1](docs/demo/sprint1.mp4) on the phone, [Sprint 2](docs/demo/sprint2.mp4) in the browser version. What to
-show in three minutes: [docs/demo-script.md](docs/demo-script.md).
+Older clips: [Sprint 1](docs/demo/sprint1.mp4) on the phone, [Sprint 2](docs/demo/sprint2.mp4) in the browser version. What to
+show live in three minutes: [docs/demo-script.md](docs/demo-script.md).
 
-**What I would do next:** correct the foods of a meal by hand, pair a phone with a one-time code, tokens that expire,
+**What I would do next:** correct the foods of a meal by hand, tokens that expire,
 an assistant that remembers the question before.
 
 Progress is logged daily in [docs/progress.md](docs/progress.md); design choices are recorded
 in [docs/decisions.md](docs/decisions.md).
 
+## Credits
+
+- **Lion:** "Panthera spelaea" by Joanna Kobierska, lion base by Ken Barthelmey, CC BY. Splat version by
+  [Three Blocks](https://threejs-blocks.com/license/). Re-lit and animated for Nexus.
+- **Font:** Host Grotesk, SIL Open Font License 1.1 ([licence](mobile/assets/fonts/OFL.txt)). **Icons:** Lucide, ISC.
+
 ## License
 
-[MIT](LICENSE)
+The code: [MIT](LICENSE)

@@ -943,3 +943,57 @@ one big model fits on the GPU.
 - **Docker hides who is calling**, so the hub's address check cannot help there ([security.md](security.md)).
 - Docker is not installed on the Legion. A test checks the settings, and pip confirmed that all 135 packages exist for
   Linux, but nobody has built the image yet.
+
+## ADR-025: The lion: live 3D in a web page, with a picture as the safety net
+
+**Date:** 2026-12-27
+**Status:** Accepted
+
+### Decision
+
+- The owner's new design is the default look: a lion made of 127,000 soft points (a "Gaussian splat"), with the devices on top.
+- The lion is **one offline HTML file** (`mobile/assets/lion/stage.html`) in a WebView, drawn with plain WebGL. The rest of the
+  app stays React Native. `npm run build:stage` packs the file from `mobile/stage/`.
+- The page only draws. It may load nothing from the internet, and the app checks each message it sends.
+- The app falls back to **a still picture** if the lion cannot start, if it is slow, or if two starts in a row never finished.
+  It stops drawing when Home is not visible. More → Live 3D lion switches it off.
+- The mic moved into the bottom bar. Hold it on any tab: the lion turns into a ring that moves with your voice.
+
+### Why
+
+1. The design was already written for the browser. A native 3D engine means a new big library, for the same picture.
+2. On Day 6 a heavy screen froze the whole phone. A screen that can freeze needs a way out that does not need that screen.
+3. The light means something: it goes out when the hub is not connected, and it changes with the last scene.
+
+### Trade-offs we accept
+
+- About 3 MB more in the app, and more battery while Home is open.
+- The model is under a Creative Commons licence (CC BY), so the names of its makers stay in the app (More → About) and in the README.
+
+## ADR-026: Pair a phone with a QR code and a one-time code
+
+**Date:** 2026-12-27
+**Status:** Accepted. For phones it takes the place of typing an address, a device id and a long token (ADR-005 still decides what a token is)
+
+### Decision
+
+- `Pair a phone.cmd` (`scripts/pair_phone.py`) shows a QR code. It holds the hub's Tailscale address and a **one-time code**.
+- The phone's own camera opens `GET /join` on the hub. Its button opens the app, and one tap on **Connect** swaps the code for the
+  phone's own token (`POST /join`). The same address and code can be typed.
+- The code has 8 characters, works once and for 10 minutes. Only its hash is stored, and wrong tries are limited like wrong tokens.
+- The link never connects by itself: any web page could hold one, so the owner sees the address first.
+
+### Why
+
+1. The owner found the old way too complicated, for himself and for others.
+2. **Why not e-mail or an OTP by SMS?** Both need a server or a paid service on the internet. Nexus has neither, on purpose.
+3. **Why does it work from everywhere?** The Tailscale address of the laptop never changes. The QR code is needed once, not at
+   each start.
+4. No new package: the phone's camera reads the code, and OpenCV (already there for receipts) draws it.
+
+### Trade-offs we accept
+
+- Two taps more than a scanner inside the app, which would need one more package.
+- Each phone still needs the Tailscale app, signed in to a network that may reach the laptop.
+- Whoever sees the screen in those 10 minutes and is in the private network could take the code. The owner's phone then fails
+  to connect, and `pair_phone.py` cancels the stranger's token.

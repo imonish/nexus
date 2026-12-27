@@ -27,10 +27,10 @@ It was designed on demo data; under it sit our tested hub parts (ADR-010):
 | Notes: type or speak, search by meaning                        | real hub                                  | NX-1103, NX-1104 |
 | Life, Reports: routines, check-ins, sleep, daily and weekly    | real hub                                  | Days 12–14       |
 
-**Pairing.** Hub address (e.g. `http://100.101.102.103:8000`), device id and token from
-`scripts\pair_device.py phone --kind phone` on the Legion. The app checks them with `GET /me`
-before saving, and keeps the token only in secure storage (Android Keystore), never in React
-state. "Use demo mode" runs everything on sample data with no hub.
+**Pairing.** Double-click `Pair a phone.cmd` on the laptop and scan the QR code with the phone's camera. The app
+swaps the one-time code for its own token (`POST /join`), and keeps that only in secure storage (Android Keystore),
+never in React state. You do it once; the code can also be typed (ADR-026). "Use demo mode" runs everything on
+sample data with no hub.
 
 **PIN.** Only closing an app needs it. After 5 wrong tries the app locks for 30 s, then twice as long each
 time, up to an hour. The PIN is kept as a salted hash and never leaves the phone.
@@ -206,7 +206,7 @@ Do these by hand; they need your phone and your accounts.
    `docs/setup-tailscale.md` (once).
 4. **Pair the app** on the Legion; it prints a token once, so keep the window open:
    ```powershell
-   .\.venv\Scripts\python.exe scripts\pair_device.py phone --kind phone
+   .\.venv\Scripts\python.exe scripts\pair_phone.py
    ```
 5. **Start the hub and an agent** on the Legion:
    ```powershell

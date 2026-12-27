@@ -4,8 +4,8 @@ For an interview or a recording. Start the hub and the agent a few minutes befor
 
 | Time | Show | Say |
 |---|---|---|
-| 0:00 | Home screen, live cards | "One app for my devices. Everything runs on my own laptop: no cloud AI, no paid API." |
-| 0:20 | Hold the mic: "Is my laptop charging?" | "Speech to text, a 3B model picks a tool over MCP, text to speech. About three seconds." |
+| 0:00 | Home screen: the lion, live numbers | "One app for my devices. Everything runs on my own laptop: no cloud AI, no paid API." |
+| 0:20 | Hold the mic in the bottom bar: "Is my laptop charging?" | "Speech to text, a 3B model picks a tool over MCP, text to speech. About three seconds." |
 | 0:45 | "Open the calculator", then "Close the calculator" | "Opening is harmless. Closing can lose work, so the model may only *propose* it, and I confirm with a PIN." |
 | 1:10 | "Remind me to drink water every day at 8 PM", then the Life tab | "The model only finds the name. The time comes from rules, because a wrong reminder is worse than none." |
 | 1:35 | Basket: a receipt, **Read now** | "The GPU has 6 GB, so the photos wait in a queue, and one model at a time reads them." |
@@ -13,7 +13,7 @@ For an interview or a recording. Start the hub and the agent a few minutes befor
 | 2:30 | Weekly report | "Python counts, the model only writes the sentence, and the hub checks every number in it." |
 | 2:45 | More → All activity | "Every action is in the audit log." |
 
-If the phone or the network fails: `docs/demo/sprint1.mp4` and `sprint2.mp4`.
+If the phone or the network fails: play `docs/demo/nexus-demo.mp4`.
 
 ## Questions they may ask
 
