@@ -1,49 +1,176 @@
+<div align="center">
+
+<img src="mobile/assets/logo.png" width="88" alt="Nexus logo">
+
 # Nexus
 
-**A personal, local-first AI agent hub: one phone app to monitor and control my laptops and
-phone, talk to a local LLM by voice, and track daily life, with all AI running on my own GPU.**
+**My own AI assistant, living on my own computer.**<br>
+One phone app for my laptops, my phone, my meals and my notes. No cloud AI. No monthly bill.
 
-> **Status: version 1.0.0. Everything in the 15-day plan is built.**
-> I hold the mic in the phone app and say "Is my laptop charging?" or "I'm home". The Legion hears it, a 3B
-> model picks the right tool, and Nexus answers aloud in about 3 seconds, without any cloud AI. I photograph a
-> receipt or a meal, and the hub reads it at night. Waiting: the second laptop, and a last check of the newest parts on the phone.
-> Daily log: [docs/progress.md](docs/progress.md).
+[See it](#-see-it-work) · [Say this](#-things-you-can-say) · [Run it yourself](#-run-it-on-your-own-computer) · [Phone app](#-the-phone-app) · [How it works](#-how-it-works) · [Results](#-is-it-any-good)
 
-![The app: Home in three looks, and asking by voice, with sample data](docs/images/app.jpg)
+<a href="docs/demo/nexus-demo.mp4"><img src="docs/images/hero.webp" width="840" alt="Moving preview of the film: the app answers a question, closes an app, reads a receipt and finds a note"></a>
 
-**Watch it:** [the demo](docs/demo/nexus-demo.mp4), a bit over two minutes, recorded in the browser version with the real models.
+🔊 **[The full film, with sound](docs/demo/nexus-demo.mp4)** (2 minutes 21). GitHub only downloads it, so open the file to watch.
 
-**In numbers** (measured, see [docs/evaluation.md](docs/evaluation.md)):
+</div>
 
-| | |
+---
+
+## 👋 What is it?
+
+Think of a smart assistant, but **the brain is in your own room** and not in somebody's data centre.
+
+- 💻 **Your computer is the server.** It runs the AI, keeps the data and does the work.
+- 📱 **The phone app is the remote control.** It works from anywhere, over a private network.
+- 🔒 **Nothing goes to an AI company.** Your voice, photos and notes stay on your own devices.
+
+## 🎬 See it work
+
+<table>
+<tr>
+<td align="center" width="33%"><img src="docs/images/voice.webp" width="250" alt="Holding the button and asking: Is my laptop charging? The answer appears and is read aloud"><br><b>🎙️ Just ask</b><br>Hold the button and talk. It answers out loud in about 3 seconds.</td>
+<td align="center" width="33%"><img src="docs/images/control.webp" width="250" alt="Asking to close the calculator: the app asks for the PIN first"><br><b>🕹️ Control the laptop</b><br>Opening an app just happens. Closing one asks for your PIN first.</td>
+<td align="center" width="33%"><img src="docs/images/photos.webp" width="250" alt="Adding a photo of a receipt: the shop and the amount are read from it"><br><b>🧾 Read photos</b><br>Computer vision reads receipts, and names the food on your plate.</td>
+</tr>
+<tr>
+<td align="center"><img src="docs/images/reminder.webp" width="250" alt="Typing: Remind me to drink water every day at 8 PM. The reminder appears in the list"><br><b>⏰ Reminders</b><br>One sentence, and the phone rings every day.</td>
+<td align="center"><img src="docs/images/notes.webp" width="250" alt="Asking about a present for mother: the note about a gift idea for mom is found"><br><b>📝 Find notes by meaning</b><br>Ask for “a present”, and it finds “gift idea”.</td>
+<td align="center"><img src="docs/images/week.webp" width="250" alt="Weekly report with charts for calories, spending and sleep"><br><b>📊 Your week on one page</b><br>Food, money, sleep and habits.</td>
+</tr>
+</table>
+
+<sub>These are recordings of the real app (its browser version) with the real AI models on my laptop. The data is made up, and the narrator is a computer voice.</sub>
+
+## 💬 Things you can say
+
+| Say or type this | And this happens |
 |---|---|
-| Right tool and right answer on 24 questions it had never seen | **22 of 24** on the first try; all 162 test questions after the fixes |
-| Thinking time per question | **0.30 s** (`qwen2.5:3b` on the GPU) |
-| Spoken question to spoken answer | **3.3 s** |
-| Receipts: fields read correctly | **77 of 80**, on receipts I made myself |
-| Meal photos: foods found | **64%**, calories 27% off on average: a hint, not a measurement |
-| GPU memory | **2.2 GB** all day, at most 5.4 of 6 GB in the nightly batch |
-| Automated tests | **465** for the hub and agent, **107** for the app |
+| “Is my laptop charging?” | It looks at the laptop and tells you |
+| “Open the calculator” | It opens, on the laptop |
+| “Close the calculator” | It asks for your PIN, then closes it |
+| “I'm home” | Your work apps open, and the music starts (music needs Spotify Premium) |
+| “Remind me to drink water every day at 8 PM” | A daily alarm on the phone |
+| “Save a note: the bike needs new brakes” | Saved, and easy to find again |
+| “What did I write about the motorcycle?” | It finds the note about the bike |
 
-## What it does
+## 🚀 Run it on your own computer
 
-- **One dashboard for all my devices:** live battery, CPU, RAM, storage and running apps for
-  two Windows laptops and an Android phone, in front of a live 3D lion that listens when I hold the mic.
-- **Remote actions with a safety net:** open and close apps from the phone, and make a lost phone
-  ring; risky actions need a confirmation and everything is audit-logged.
-- **Voice commands to a local LLM:** speech is transcribed locally, and a small model decides
-  which tool to call through the Model Context Protocol (MCP).
-- **Scenes:** "I'm home" opens my work apps and starts the music, by voice or with one tap.
-- **Life tracker:** receipts (OCR) and meals (vision model and nutrition table) are read from photos at night, one
-  model at a time. Routines with reminders and check-ins, by hand or by voice ("Remind me to drink water every day
-  at 8"), and a daily and weekly report.
-- **Searchable notes:** type or speak a note, find it by meaning, and ask the assistant about it, with local
-  retrieval (RAG).
-- **Easy to connect:** scan a QR code on the laptop once, and the phone works from anywhere over Tailscale.
-- **Private by design:** no paid APIs, no cloud AI, data stays on my devices, and devices talk
-  only over a private Tailscale network.
+**You need:** a Windows computer (an NVIDIA card with 6 GB is enough), an Android phone, and a free
+[Tailscale](https://tailscale.com) account for the private network.
 
-## Architecture
+**1. Get the code and start the hub.** Install [Python 3.11+](https://www.python.org/downloads/), Git and
+[Ollama](https://ollama.com/download), then in PowerShell:
+
+```powershell
+git clone https://github.com/imonish/nexus.git C:\dev\nexus
+cd C:\dev\nexus
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+Copy-Item .env.example .env
+```
+
+Open `.env`, put a long random text behind `PAIRING_SECRET=`, and start the hub:
+
+```powershell
+.\scripts\run_hub.ps1
+```
+
+**2. Connect this computer.** In a second window. The first command prints two lines for your `.env`:
+
+```powershell
+.\.venv\Scripts\python.exe scripts\pair_device.py legion
+.\scripts\run_agent.ps1
+```
+
+**3. Connect the phone.** Put the app on it ([how to build it](#-the-phone-app)), switch Tailscale on, double-click
+**`Pair a phone.cmd`** and scan the code. Done! 🎉
+
+<details>
+<summary><b>Add the AI models</b> (about 10 GB: hearing, thinking, speaking, seeing)</summary>
+
+<br>
+
+Ollama must be running. The list, and how much memory each model needs: [docs/models.md](docs/models.md).
+
+```powershell
+# 8. Model runtimes (speech, OCR, wake word), then the model weights
+.\.venv\Scripts\python.exe -m pip install -r requirements-ai.txt
+.\.venv\Scripts\python.exe scripts\download_models.py
+
+# 9. Smoke-test every model: time, VRAM, pass/fail
+.\.venv\Scripts\python.exe scripts\check_models.py
+
+# Quick check of just the brain: reply, response time, tokens/s
+.\.venv\Scripts\python.exe scripts\check_ollama.py
+```
+
+Then restart the hub. Use a **short folder** like `C:\dev\nexus`: some AI packages cannot load from a very long path.
+
+</details>
+
+<details>
+<summary><b>Start by itself</b> every time you sign in</summary>
+
+<br>
+
+```powershell
+.\scripts\install_hub_task.ps1
+.\scripts\install_agent_task.ps1
+```
+
+No window opens, and a hub that crashed is back within a minute. `-Uninstall` undoes it.
+
+</details>
+
+<details>
+<summary><b>More devices, more ways</b> (second laptop, Spotify, your own server with Docker)</summary>
+
+<br>
+
+- **A second laptop:** it only needs the small agent, see [agents/windows/README.md](agents/windows/README.md).
+- **Spotify (optional):** `.\.venv\Scripts\python.exe scripts\spotify_login.py` tells you what to do.
+- **A server with Docker (optional):** `docker-compose.yml` starts the hub and Ollama on a computer with an NVIDIA card. Its settings
+  are tested, but the image has **not been built yet**: my laptop has no Docker ([ADR-024](docs/decisions.md)).
+- **It does not answer?** The hub talks only to this computer and to your Tailscale devices. Plain home Wi-Fi is refused on purpose.
+  Setup: [docs/setup-tailscale.md](docs/setup-tailscale.md).
+
+</details>
+
+## 📱 The phone app
+
+An Android app made with React Native (Expo), tested on a real OnePlus 11R. The lion on the home screen is a live 3D model: it looks around,
+follows the light of the day, and turns into a ring of sparks when it listens.
+
+There is no app store version. You build it once with Android Studio, every step is in [mobile/README.md](mobile/README.md). Want to look first?
+It has a **demo mode** with sample data that needs no laptop:
+
+```powershell
+cd mobile
+npm install
+npx expo start --web
+```
+
+Then choose **Look around without a laptop**.
+
+## 🧠 How it works
+
+![The phone app is the remote control. My computer is the server and runs all the AI: hearing, thinking, speaking, seeing, notes and database. A private network joins them.](docs/images/how.jpg)
+
+When I ask “Is my laptop charging?”:
+
+1. 👂 **Whisper** turns my voice into text.
+2. 🧠 **qwen2.5**, a small model with 3 billion parameters, picks the right tool. It never guesses the battery, it looks it up.
+3. 🔧 The **tool** asks the laptop. Tools speak MCP, a standard way to connect an AI with programs.
+4. 🗣️ **Piper** reads the answer aloud.
+
+The hard part was the **6 GB of graphics memory**. Only the small brain stays loaded. The big vision model comes in at night, reads the photos of the day
+one after the other, and leaves again.
+
+<details>
+<summary><b>The full picture</b> (architecture)</summary>
+
+<br>
 
 ```mermaid
 flowchart TB
@@ -88,11 +215,14 @@ flowchart TB
     basket --> servers
 ```
 
-The key constraint is **6 GB of VRAM**: only the small brain model stays loaded. Speech runs on the
-CPU, and heavy models (vision) load on demand, one at a time. Component-by-component explanation
-and an end-to-end request walkthrough: [docs/architecture.md](docs/architecture.md).
+Every part explained, and one request from start to end: [docs/architecture.md](docs/architecture.md).
 
-## Tech stack
+</details>
+
+<details>
+<summary><b>Tech stack, and why</b></summary>
+
+<br>
 
 | Area | Technology | Why |
 |------|------------|-----|
@@ -112,61 +242,42 @@ and an end-to-end request walkthrough: [docs/architecture.md](docs/architecture.
 | Quality | pytest, ruff, jest | Tests and linting |
 | Packaging | Task Scheduler scripts, Docker Compose (optional) | Starts by itself; can move to another computer |
 
-## Getting started
+</details>
 
-**Prerequisites:** Windows, Python 3.11+, Git, [Ollama](https://ollama.com/download).
-Node.js (for the phone app, see [mobile/README.md](mobile/README.md)).
+## 🎯 Is it any good?
 
-Clone the repo to a **short path** such as `C:\dev\nexus`. Some AI packages (onnxruntime,
-PaddleOCR) fail to load their DLLs when the full path passes Windows' 260-character limit.
-Then, from the repo root in PowerShell:
+I measured it, the good and the bad ([how](docs/evaluation.md)):
+
+| | |
+|---|---|
+| New questions it had never seen, right on the first try | **22 of 24** |
+| All 162 test questions, after the fixes | **162** |
+| From the end of my question to a spoken answer | **3.3 seconds** |
+| Receipts: fields read correctly | **77 of 80**, on receipts I made myself |
+| Meals: foods found | **64%**, calories 27% off on average. A hint, not a measurement |
+| Graphics memory | **2.2 GB** all day, at most 5.4 of 6 GB at night |
+| Automated tests | **465** for the hub, **108** for the app |
+
+## 🔒 Is it safe?
+
+- **One scan, one use.** The pairing code works once and only for 10 minutes. The hub keeps a fingerprint of each key, never the key.
+- **Risky things ask first.** The AI may only suggest closing an app. You confirm it, with your PIN.
+- **Everything is written down.** An audit log shows who did what, and when.
+- **No open doors.** No router port is opened, and strangers get no answer.
+
+More, with what it does *not* protect against: [docs/security.md](docs/security.md).
+
+## 🛠️ For developers
+
+<details>
+<summary><b>Tests and measurements</b></summary>
+
+<br>
 
 ```powershell
-# 1. Python environment
-python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-
-# 2. Config (edit .env afterwards; never commit it)
-Copy-Item .env.example .env
-
-# 3. Tests
 .\.venv\Scripts\python.exe -m pytest
-
-# 4. Start the hub, then open http://localhost:8000/health
-.\scripts\run_hub.ps1
+cd mobile; npm test
 ```
-
-Put a long random `PAIRING_SECRET` in `.env`: it is the owner key for the API docs and
-`show_devices.py`. Then, in a second PowerShell window, connect this laptop's agent (the full
-steps, also for the Yoga, are in [agents/windows/README.md](agents/windows/README.md)):
-
-```powershell
-# 5. Pair this laptop, and copy the two lines it prints into .env (shown only once)
-.\.venv\Scripts\python.exe scripts\pair_device.py legion
-
-# 6. Start the agent; it sends a status report every 5 seconds
-.\scripts\run_agent.ps1
-
-# 7. In a third window: what the hub receives, redrawn every 5 seconds (Ctrl+C stops)
-.\.venv\Scripts\python.exe scripts\show_devices.py --watch
-```
-
-On the hub laptop, install the AI models (about 10 GB in total; the list and the measured
-VRAM use are in [docs/models.md](docs/models.md)). Ollama must be running:
-
-```powershell
-# 8. Model runtimes (speech, OCR, wake word), then the model weights
-.\.venv\Scripts\python.exe -m pip install -r requirements-ai.txt
-.\.venv\Scripts\python.exe scripts\download_models.py
-
-# 9. Smoke-test every model: time, VRAM, pass/fail
-.\.venv\Scripts\python.exe scripts\check_models.py
-
-# Quick check of just the brain: reply, response time, tokens/s
-.\.venv\Scripts\python.exe scripts\check_ollama.py
-```
-
-Restart the hub, and ask it something:
 
 ```powershell
 # 10. How good is the assistant? 162 questions on made-up devices, about a minute
@@ -179,23 +290,12 @@ Restart the hub, and ask it something:
 .\.venv\Scripts\python.exe scripts\spotify_login.py
 ```
 
-To reach the hub from the phone over Tailscale, follow
-[docs/setup-tailscale.md](docs/setup-tailscale.md). Then double-click `Pair a phone.cmd` and scan the QR code with the
-Nexus app. The hub answers only this laptop and Tailscale
-addresses, so nothing works over plain home Wi-Fi; that is on purpose ([docs/security.md](docs/security.md)).
+</details>
 
-**Start by itself.** To run the hub and the agent at every sign-in, without a window (`-Uninstall` undoes it):
+<details>
+<summary><b>Project layout</b></summary>
 
-```powershell
-.\scripts\install_hub_task.ps1
-.\scripts\install_agent_task.ps1
-```
-
-**In containers (optional).** `docker-compose.yml` starts the hub and Ollama on a computer with Docker and an NVIDIA
-GPU; the steps are at the top of the file. Its settings are tested and every package exists for Linux, but the image
-has **not been built yet**: my laptop has no Docker ([ADR-024](docs/decisions.md)).
-
-## Project layout
+<br>
 
 ```
 hub/              FastAPI app, brain, speech, security, database
@@ -210,9 +310,12 @@ docs/             architecture, decisions, evaluation, security, progress, setup
 scripts/          setup and helper scripts
 ```
 
-## Roadmap
+</details>
 
-Planned as 15 days in three sprints. What went well and what did not: [docs/retrospective.md](docs/retrospective.md).
+<details>
+<summary><b>How it was built</b>: 15 days, three sprints</summary>
+
+<br>
 
 | Sprint | Days | Theme | Scope | Status |
 |--------|------|-------|-------|--------|
@@ -220,21 +323,17 @@ Planned as 15 days in three sprints. What went well and what did not: [docs/retr
 | 2 | 6–10 | **Brain and voice** | Android agent, MCP + brain, voice pipeline, scenes and security pass, evaluation | Done |
 | 3 | 11–15 | **Life tracker** | Basket and notes RAG, routines and check-ins, vision + OCR + nightly batch, reports and evaluation, launch | Done |
 
-Older clip: [Sprint 2](docs/demo/sprint2.mp4) in the browser version. What to
-show live in three minutes: [docs/demo-script.md](docs/demo-script.md).
+Daily log: [docs/progress.md](docs/progress.md). Choices and their reasons: [docs/decisions.md](docs/decisions.md). What went well and what did not:
+[docs/retrospective.md](docs/retrospective.md).
 
-**What I would do next:** correct the foods of a meal by hand, tokens that expire,
-an assistant that remembers the question before.
+**Next:** correct the foods of a meal by hand, tokens that expire, an assistant that remembers the question before.
 
-Progress is logged daily in [docs/progress.md](docs/progress.md); design choices are recorded
-in [docs/decisions.md](docs/decisions.md).
+</details>
 
-## Credits
+## 🙏 Credits
 
 - **Lion:** "Panthera spelaea" by Joanna Kobierska, lion base by Ken Barthelmey, CC BY. Splat version by
   [Three Blocks](https://threejs-blocks.com/license/). Re-lit and animated for Nexus.
 - **Font:** Host Grotesk, SIL Open Font License 1.1 ([licence](mobile/assets/fonts/OFL.txt)). **Icons:** Lucide, ISC.
 
-## License
-
-The code: [MIT](LICENSE)
+**Licence:** the code is [MIT](LICENSE). Use it, change it, have fun.

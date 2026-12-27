@@ -20,7 +20,7 @@ Pick **one** size. Every number is measured and written down in [evaluation.md](
 
 ## Be ready to explain
 
-- **How it was built.** The commits say that Claude Code helped, so say it first: "I built it with an AI coding assistant. I chose
+- **How it was built.** If somebody asks, be open about it: "I built it with an AI coding assistant. I chose
   the plan, tested it on my devices, and can explain each decision." Then explain one, for example why the model may not close an app itself.
 - **How long it took.** The *plan* was 15 days. The commits run from 19 to 27 December 2026. Say "planned as three sprints".
 - **What is not finished.** The second laptop is not connected yet, and the Docker image was never built.

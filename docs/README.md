@@ -17,5 +17,5 @@ Guides:
 - `setup-tailscale.md`: checklist for the private network.
 - `project-context.md`: the whole project in one file, to give a new Claude chat full context.
 - `demo-script.md`: what to show in three minutes, and likely questions.
-- `demo/`: short clips: `nexus-demo.mp4` and `sprint2.mp4`, both from the browser version of the app
+- `demo/`: `nexus-demo.mp4`, the narrated film (2:21), and `sprint2.mp4`, an older clip; both from the browser version of the app
   with the real hub.
