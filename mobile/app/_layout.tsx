@@ -1,4 +1,5 @@
 import { QueryClientProvider } from '@tanstack/react-query';
+import { useFonts } from 'expo-font';
 import { DarkTheme, SplashScreen, Stack, ThemeProvider } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import * as SystemUI from 'expo-system-ui';
@@ -10,6 +11,7 @@ import '@/lib/agent/backgroundTask';
 import { ActionFlowProvider } from '@/components/actions/ActionFlowProvider';
 import { RingAlarm } from '@/components/agent/RingAlarm';
 import { GlassBackground, ToastProvider } from '@/components/ui';
+import { fontFiles } from '@/constants/fonts';
 import { appearance, colors } from '@/constants/theme';
 import { useRoutineReminders } from '@/lib/reminders/useRoutineReminders';
 import { usePhoneAgent } from '@/lib/agent/usePhoneAgent';
@@ -60,17 +62,20 @@ export default function RootLayout() {
 function RootNavigator() {
   const hydrated = useSession((state) => state.hydrated);
   const ready = useSession(selectIsReady);
+  const [fontsLoaded, fontError] = useFonts(fontFiles);
+  // If the font can't be read, the phone's own font still works.
+  const drawable = hydrated && (fontsLoaded || fontError !== null);
 
   useEffect(() => {
     void useSession.getState().hydrate();
   }, []);
 
   useEffect(() => {
-    if (hydrated) SplashScreen.hide();
-  }, [hydrated]);
+    if (drawable) SplashScreen.hide();
+  }, [drawable]);
 
-  // The splash screen still covers everything until we know the session.
-  if (!hydrated) return null;
+  // The splash screen still covers everything until we know the session and have the font.
+  if (!drawable) return null;
 
   return (
     // One confirm sheet for every screen that controls a device (tabs and device detail).

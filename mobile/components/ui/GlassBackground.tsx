@@ -1,4 +1,5 @@
 import { BlurTargetView } from 'expo-blur';
+import { LinearGradient } from 'expo-linear-gradient';
 import {
   createContext,
   useContext,
@@ -10,7 +11,7 @@ import {
 import { Image, StyleSheet, View, useWindowDimensions } from 'react-native';
 import Svg, { Defs, Ellipse, RadialGradient, Stop } from 'react-native-svg';
 
-import { appearance, colors, glows } from '@/constants/theme';
+import { activeTheme, appearance, colors, glows, withAlpha } from '@/constants/theme';
 
 type BlurTarget = RefObject<ComponentRef<typeof View> | null>;
 
@@ -29,7 +30,7 @@ type GlassBackgroundProps = {
   children: ReactNode;
 };
 
-/** Theme background with large, soft, static glows and a faint crystal bolt behind the content. */
+/** The theme's backdrop behind every screen: the lion in the dark, or soft glows with a crystal bolt. */
 export function GlassBackground({ children }: GlassBackgroundProps) {
   const targetRef = useRef<ComponentRef<typeof View>>(null);
   const { width, height } = useWindowDimensions();
@@ -39,6 +40,7 @@ export function GlassBackground({ children }: GlassBackgroundProps) {
     <BlurTargetContext.Provider value={targetRef}>
       <View style={styles.root}>
         <BlurTargetView ref={targetRef} style={styles.glows}>
+          {activeTheme.backdrop === 'lion' ? <LionInTheDark /> : null}
           <Svg width={width} height={height}>
             <Defs>
               {glows.map((glow) => (
@@ -61,19 +63,21 @@ export function GlassBackground({ children }: GlassBackgroundProps) {
             ))}
           </Svg>
           {/* The Nexus crystal bolt, large and faint, so glass cards frost it like a wallpaper. */}
-          <Image
-            source={require('../../assets/logo.png')}
-            resizeMode="contain"
-            style={[
-              styles.bolt,
-              {
-                width: boltSize,
-                height: boltSize,
-                left: width * 0.5 - boltSize * 0.42,
-                top: height * 0.46 - boltSize * 0.5,
-              },
-            ]}
-          />
+          {activeTheme.backdrop === 'bolt' ? (
+            <Image
+              source={require('../../assets/logo.png')}
+              resizeMode="contain"
+              style={[
+                styles.bolt,
+                {
+                  width: boltSize,
+                  height: boltSize,
+                  left: width * 0.5 - boltSize * 0.42,
+                  top: height * 0.46 - boltSize * 0.5,
+                },
+              ]}
+            />
+          ) : null}
         </BlurTargetView>
         {children}
       </View>
@@ -81,7 +85,30 @@ export function GlassBackground({ children }: GlassBackgroundProps) {
   );
 }
 
+/** One still picture, dimmed until text on it is easy to read. It never moves, so it costs nothing. */
+function LionInTheDark() {
+  return (
+    <>
+      <Image
+        source={require('../../assets/lion/still.jpg')}
+        resizeMode="cover"
+        style={[StyleSheet.absoluteFill, styles.lion]}
+      />
+      <LinearGradient
+        colors={[withAlpha(colors.background, 0.35), withAlpha(colors.background, 1)]}
+        locations={[0, 0.7]}
+        style={StyleSheet.absoluteFill}
+      />
+    </>
+  );
+}
+
 const styles = StyleSheet.create({
+  lion: {
+    width: '100%',
+    height: '100%',
+    opacity: 0.3,
+  },
   root: {
     flex: 1,
     backgroundColor: colors.background,

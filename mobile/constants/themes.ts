@@ -1,11 +1,11 @@
 /**
- * The five looks the user can pick in More > Appearance. Each one came from a
- * style prompt (frosted glass, soft light, rounded corners, calm colours).
+ * The looks the user can pick in More > Appearance. Lion is the app's own look;
+ * the other five came from style prompts (frosted glass, soft light, calm colours).
  * Every theme has exactly the same keys, so screens never need to know which
  * one is active: they just read `colors.text`, `colors.accent` and so on.
  */
 
-export type ThemeId = 'mint' | 'sky' | 'pearl' | 'lagoon' | 'forest';
+export type ThemeId = 'lion' | 'mint' | 'sky' | 'pearl' | 'lagoon' | 'forest';
 
 export type Glow = {
   id: string;
@@ -54,6 +54,9 @@ export type Theme = {
   swatch: readonly [string, string, string];
   colors: Palette;
   glows: readonly Glow[];
+  /** The picture behind the glass, and whether glass really blurs it (blur costs GPU time). */
+  backdrop: 'lion' | 'bolt';
+  blur: boolean;
   appearance: {
     blurTint: 'light' | 'dark';
     statusBar: 'light' | 'dark';
@@ -92,6 +95,44 @@ const pearlInk = ink(28, 28, 30);
 const lagoonInk = ink(14, 44, 52);
 
 export const themes: Record<ThemeId, Theme> = {
+  lion: {
+    id: 'lion',
+    name: 'Lion',
+    description: 'Night black with a warm amber light',
+    swatch: ['#05070B', '#22406B', '#FFB45E'],
+    colors: {
+      background: '#05070B',
+      text: '#F4F6FA',
+      textSecondary: 'rgba(244, 246, 250, 0.72)',
+      textTertiary: 'rgba(244, 246, 250, 0.55)',
+      accent: '#FFB45E',
+      warning: '#FF8F4D',
+      danger: '#FF6B6B',
+      success: '#7FE0A8',
+      neutral: '#8E98A8',
+      white: '#FFFFFF',
+      onAccent: '#1B0F02',
+      wash: 'rgba(255, 255, 255, 0.07)',
+      hairline: 'rgba(255, 255, 255, 0.12)',
+      scrim: 'rgba(2, 4, 8, 0.80)',
+      shadow: 'rgba(0, 0, 0, 0.30)',
+      glass: {
+        fill: 'rgba(255, 255, 255, 0.08)',
+        fillStrong: 'rgba(255, 255, 255, 0.13)',
+        fallback: 'rgba(22, 27, 38, 0.86)',
+        fallbackStrong: 'rgba(16, 20, 29, 0.97)',
+        border: 'rgba(255, 255, 255, 0.09)',
+        sheen: 'rgba(255, 255, 255, 0.03)',
+        sheenStrong: 'rgba(255, 255, 255, 0.06)',
+        selected: 'rgba(255, 255, 255, 0.13)',
+        track: 'rgba(255, 255, 255, 0.16)',
+      },
+    },
+    glows: [],
+    backdrop: 'lion',
+    blur: false,
+    appearance: DARK,
+  },
   mint: {
     id: 'mint',
     name: 'Mint',
@@ -118,6 +159,8 @@ export const themes: Record<ThemeId, Theme> = {
       { id: 'aqua', color: '#9EE0CF', opacity: 0.6, cx: 0.02, cy: 0.8, rx: 0.75, ry: 0.36 },
       { id: 'sage', color: '#DDEFC0', opacity: 0.55, cx: 0.88, cy: 1.02, rx: 0.8, ry: 0.36 },
     ],
+    backdrop: 'bolt',
+    blur: true,
     appearance: LIGHT,
   },
   sky: {
@@ -146,6 +189,8 @@ export const themes: Record<ThemeId, Theme> = {
       { id: 'periwinkle', color: '#B7C4F7', opacity: 0.55, cx: 0.02, cy: 0.82, rx: 0.75, ry: 0.36 },
       { id: 'cloud', color: '#E3EEFB', opacity: 0.6, cx: 0.9, cy: 1.02, rx: 0.8, ry: 0.36 },
     ],
+    backdrop: 'bolt',
+    blur: true,
     appearance: LIGHT,
   },
   pearl: {
@@ -174,6 +219,8 @@ export const themes: Record<ThemeId, Theme> = {
       { id: 'mist', color: '#E4E6EA', opacity: 0.7, cx: 0.02, cy: 0.8, rx: 0.75, ry: 0.36 },
       { id: 'pearl', color: '#ECEDEF', opacity: 0.7, cx: 0.9, cy: 1.02, rx: 0.8, ry: 0.36 },
     ],
+    backdrop: 'bolt',
+    blur: true,
     appearance: LIGHT,
   },
   lagoon: {
@@ -202,6 +249,8 @@ export const themes: Record<ThemeId, Theme> = {
       { id: 'blue', color: '#A9C9F2', opacity: 0.55, cx: 0.02, cy: 0.8, rx: 0.75, ry: 0.36 },
       { id: 'foam', color: '#D3F0EA', opacity: 0.6, cx: 0.88, cy: 1.02, rx: 0.8, ry: 0.36 },
     ],
+    backdrop: 'bolt',
+    blur: true,
     appearance: LIGHT,
   },
   forest: {
@@ -243,12 +292,14 @@ export const themes: Record<ThemeId, Theme> = {
       { id: 'deep', color: '#0E3A2A', opacity: 0.8, cx: 0.02, cy: 0.8, rx: 0.75, ry: 0.36 },
       { id: 'glow', color: '#2A8A5A', opacity: 0.35, cx: 0.88, cy: 1.02, rx: 0.8, ry: 0.36 },
     ],
+    backdrop: 'bolt',
+    blur: true,
     appearance: DARK,
   },
 };
 
-export const THEME_ORDER: readonly ThemeId[] = ['mint', 'sky', 'pearl', 'lagoon', 'forest'];
-export const DEFAULT_THEME: ThemeId = 'mint';
+export const THEME_ORDER: readonly ThemeId[] = ['lion', 'mint', 'sky', 'pearl', 'lagoon', 'forest'];
+export const DEFAULT_THEME: ThemeId = 'lion';
 
 export function isThemeId(value: unknown): value is ThemeId {
   return typeof value === 'string' && value in themes;

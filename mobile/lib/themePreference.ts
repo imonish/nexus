@@ -3,7 +3,8 @@ import { DevSettings, Platform } from 'react-native';
 import { DEFAULT_THEME, isThemeId, type ThemeId } from '@/constants/themes';
 import { readPreference, writePreference } from '@/lib/preferences';
 
-const KEY = 'nexus.theme';
+// A new key: the first start after the update shows the new Lion look, whatever was picked before.
+const KEY = 'nexus.look';
 
 /**
  * Reads the saved theme synchronously, before any screen is drawn.

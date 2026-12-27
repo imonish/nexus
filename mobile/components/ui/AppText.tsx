@@ -1,5 +1,6 @@
-import { Text, type TextProps, type TextStyle } from 'react-native';
+import { StyleSheet, Text, type StyleProp, type TextProps, type TextStyle } from 'react-native';
 
+import { fontStyle } from '@/constants/fonts';
 import { colors, typography, type TypeVariant } from '@/constants/theme';
 
 export type TextTone =
@@ -31,16 +32,17 @@ export function AppText({
   style,
   ...rest
 }: AppTextProps) {
+  const look = StyleSheet.flatten<StyleProp<TextStyle>>([
+    typography[variant],
+    { color: toneColor[tone] },
+    weight ? { fontWeight: weight } : null,
+    align ? { textAlign: align } : null,
+    style,
+  ]);
   return (
     <Text
       maxFontSizeMultiplier={variant === 'display' ? 1.2 : 1.6}
-      style={[
-        typography[variant],
-        { color: toneColor[tone] },
-        weight ? { fontWeight: weight } : null,
-        align ? { textAlign: align } : null,
-        style,
-      ]}
+      style={[look, fontStyle(look?.fontWeight)]}
       {...rest}
     />
   );

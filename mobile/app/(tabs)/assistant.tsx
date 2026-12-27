@@ -6,12 +6,12 @@ import { ChatBubble, TypingBubble } from '@/components/assistant/ChatBubble';
 import { COMPOSER_HEIGHT, Composer } from '@/components/assistant/Composer';
 import { Screen } from '@/components/Screen';
 import { SectionHeader } from '@/components/SectionHeader';
-import { AppText, GlassCard, GlassPill, RoundGlassButton, useToast } from '@/components/ui';
+import { AppText, GlassCard, GlassPill, RoundGlassButton } from '@/components/ui';
 import { colors, spacing, withAlpha } from '@/constants/theme';
 import { clearChat, sendText, sendVoice, useChat } from '@/lib/assistant/chat';
 import { stopSpeaking } from '@/lib/assistant/speech';
+import { useRecordingProblem } from '@/lib/assistant/useRecordingProblem';
 import type { RecordingResult } from '@/lib/assistant/useVoiceRecorder';
-import { errorHaptic } from '@/lib/haptics';
 import { useApi } from '@/lib/hooks/useApi';
 
 /** What the real hub can answer today. */
@@ -35,7 +35,7 @@ const DEMO_SUGGESTIONS = [
 
 export default function AssistantScreen() {
   const api = useApi();
-  const toast = useToast();
+  const explain = useRecordingProblem();
   const messages = useChat((state) => state.messages);
   const thinking = useChat((state) => state.thinking);
   const [lift, setLift] = useState(0);
@@ -47,27 +47,8 @@ export default function AssistantScreen() {
   const send = (text: string) => void sendText(api, text);
 
   const onRecording = (result: RecordingResult) => {
-    switch (result.kind) {
-      case 'audio':
-        void sendVoice(api, result.file, result.durationMs);
-        return;
-      case 'too_short':
-        toast.show({ tone: 'info', message: 'Hold the mic while you talk, then let go.' });
-        return;
-      case 'no_permission':
-        errorHaptic();
-        toast.show({
-          tone: 'error',
-          message: 'Nexus needs the microphone for voice questions. Allow it in Settings.',
-        });
-        return;
-      case 'failed':
-        errorHaptic();
-        toast.show({ tone: 'error', message: "Couldn't record. Try again, or type instead." });
-        return;
-      case 'cancelled':
-        return;
-    }
+    if (result.kind === 'audio') void sendVoice(api, result.file, result.durationMs);
+    else explain(result);
   };
 
   const onLift = useCallback((px: number) => setLift(px), []);

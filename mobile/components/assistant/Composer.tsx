@@ -24,6 +24,7 @@ import {
   TAB_BAR_HEIGHT,
   tabBarBottomOffset,
 } from '@/constants/layout';
+import { fontStyle } from '@/constants/fonts';
 import { appearance, colors, motion, spacing, typography, withAlpha } from '@/constants/theme';
 import {
   WAVE_BARS,
@@ -332,6 +333,7 @@ const styles = StyleSheet.create({
   },
   input: {
     ...typography.callout,
+    ...fontStyle(),
     color: colors.text,
     maxHeight: 112,
     // The glass field already shows focus; drop the browser's outline on the web.

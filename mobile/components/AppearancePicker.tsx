@@ -10,7 +10,7 @@ import { tapHaptic } from '@/lib/haptics';
 import { applyTheme } from '@/lib/themePreference';
 
 /**
- * Lists the five looks. Picking one saves it and restarts the app's
+ * Lists the colour themes. Picking one saves it and restarts the app's
  * JavaScript, so every screen is drawn again in the new colours.
  */
 export function AppearancePicker() {

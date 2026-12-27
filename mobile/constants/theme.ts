@@ -67,10 +67,12 @@ export const blurIntensity = 40;
 
 /**
  * Android only blurs efficiently from Android 12 (API 31). Older Android phones
- * get the more opaque fallback fill instead of a blur.
+ * get the more opaque fallback fill instead of a blur, and so does the Lion theme,
+ * which has no blur in its design.
  */
 export const supportsBlur =
-  Platform.OS !== 'android' || (typeof Platform.Version === 'number' && Platform.Version >= 31);
+  activeTheme.blur &&
+  (Platform.OS !== 'android' || (typeof Platform.Version === 'number' && Platform.Version >= 31));
 
 export type TypeVariant =
   | 'display'
@@ -84,25 +86,25 @@ export type TypeVariant =
   | 'footnote'
   | 'caption';
 
-/** System font (Roboto on Android, SF on iOS). Big numbers are huge and thin. */
+/** Host Grotesk (see `fonts.ts`; AppText turns the weight into a font). Big numbers are huge and thin. */
 export const typography = {
   display: {
     fontSize: 64,
     lineHeight: 70,
-    fontWeight: '200',
-    letterSpacing: -1.5,
+    fontWeight: '300',
+    letterSpacing: -3,
     fontVariant: ['tabular-nums'],
   },
   /** Medium numbers in stat rows (kcal, ₹, counts). */
   stat: {
     fontSize: 28,
     lineHeight: 34,
-    fontWeight: '200',
-    letterSpacing: -0.5,
+    fontWeight: '300',
+    letterSpacing: -1,
     fontVariant: ['tabular-nums'],
   },
-  largeTitle: { fontSize: 34, lineHeight: 41, fontWeight: '700', letterSpacing: 0.3 },
-  title: { fontSize: 22, lineHeight: 28, fontWeight: '600' },
+  largeTitle: { fontSize: 34, lineHeight: 41, fontWeight: '500', letterSpacing: -0.9 },
+  title: { fontSize: 22, lineHeight: 28, fontWeight: '500', letterSpacing: -0.3 },
   headline: { fontSize: 17, lineHeight: 22, fontWeight: '600' },
   body: { fontSize: 17, lineHeight: 22, fontWeight: '400' },
   callout: { fontSize: 16, lineHeight: 21, fontWeight: '400' },

@@ -2,6 +2,7 @@ import { Search, X } from 'lucide-react-native';
 import { useState, type ComponentRef, type Ref } from 'react';
 import { Pressable, StyleSheet, TextInput, type TextInputProps } from 'react-native';
 
+import { fontStyle } from '@/constants/fonts';
 import { appearance, colors, radii, spacing, touchTarget, typography } from '@/constants/theme';
 
 import { GlassSurface } from './GlassSurface';
@@ -81,6 +82,7 @@ const styles = StyleSheet.create({
   },
   input: {
     ...typography.callout,
+    ...fontStyle(),
     flex: 1,
     color: colors.text,
     // The glass border already shows focus; no extra browser outline on the web.

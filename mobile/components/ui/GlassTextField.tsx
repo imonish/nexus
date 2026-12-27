@@ -1,6 +1,7 @@
 import { useState, type ComponentRef, type Ref } from 'react';
 import { StyleSheet, TextInput, View, type TextInputProps } from 'react-native';
 
+import { fontStyle } from '@/constants/fonts';
 import { appearance, colors, radii, spacing, typography } from '@/constants/theme';
 
 import { AppText } from './AppText';
@@ -87,6 +88,7 @@ const styles = StyleSheet.create({
   },
   input: {
     ...typography.body,
+    ...fontStyle(),
     color: colors.text,
     // The glass border already shows focus; no extra browser outline on the web.
     outlineWidth: 0,

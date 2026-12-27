@@ -21,6 +21,7 @@ import { ActivityIndicator, StyleSheet, Switch, View } from 'react-native';
 
 import { ActivityRow } from '@/components/ActivityRow';
 import { AppearancePicker } from '@/components/AppearancePicker';
+import { HomeLookPicker } from '@/components/HomeLookPicker';
 import { ConnectionPill } from '@/components/ConnectionPill';
 import { ChangePinSheet } from '@/components/settings/ChangePinSheet';
 import { ListRow, RowDivider } from '@/components/ListRow';
@@ -49,6 +50,12 @@ import { useNow } from '@/lib/hooks/useNow';
 import { remindersSupported, useReminders } from '@/lib/reminders/reminders';
 import { usePlaces } from '@/lib/places/geofence';
 import { selectApiMode, useSession } from '@/lib/store/session';
+
+/** The lion's licence (CC BY) asks for these names to be shown. */
+const CREDITS =
+  'Lion: “Panthera spelaea” by Joanna Kobierska, lion base by Ken Barthelmey, CC BY. ' +
+  'Splat version by Three Blocks (threejs-blocks.com/license). Re-lit and animated for Nexus. ' +
+  'Icons by Lucide (ISC). Font: Host Grotesk (SIL OFL 1.1).';
 
 export default function MoreScreen() {
   const api = useApi();
@@ -276,7 +283,10 @@ export default function MoreScreen() {
         )}
       </GlassCard>
 
-      <SectionHeader title="Appearance" />
+      <SectionHeader title="Home screen" />
+      <HomeLookPicker />
+
+      <SectionHeader title="Colours" />
       <AppearancePicker />
 
       <SectionHeader title="Connection" />
@@ -377,8 +387,10 @@ export default function MoreScreen() {
           <View style={styles.infoTable}>
             <InfoRow label="Version" value={Constants.expoConfig?.version ?? '—'} />
             <InfoRow label="Mode" value={isMock ? 'Demo (sample data)' : 'Real hub'} />
-            <InfoRow label="Build" value="F1–F8 complete" />
           </View>
+          <AppText variant="footnote" tone="secondary">
+            {CREDITS}
+          </AppText>
           <GlassButton
             label="Done"
             variant="primary"

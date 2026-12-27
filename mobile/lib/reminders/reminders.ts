@@ -45,7 +45,7 @@ async function prepare(): Promise<void> {
       // It exists; the lint plugin cannot read how expo-notifications exports this enum.
       // eslint-disable-next-line import/namespace
       importance: Notifications.AndroidImportance.HIGH,
-      lightColor: '#34C77B',
+      lightColor: '#FFB45E',
     });
   }
   // "Done" / "Skip" buttons right on the notification for routines that ask for a check-in.

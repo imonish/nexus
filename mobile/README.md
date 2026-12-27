@@ -3,24 +3,29 @@
 The Expo / React Native (TypeScript) phone app: the one remote control for Nexus. It reaches
 the hub only over Tailscale. On the Android phone it is also the **phone agent** (Day 6).
 
+**Version 3 (2026-12-27): the lion.** Home is a live 3D lion with the devices on top, in three looks
+(More → Home screen): _Eye to eye_, _Daylight_ and _Points of light_. Its light shows the connection
+and the last scene. Hold the mic in the bottom bar and it turns into a ring that moves with your voice.
+If live 3D is slow or does not start, Home shows a picture of the lion instead (ADR-025).
+
 **Version 2 (Day 6 evening): the owner's own UI.** Expo Router, glass design, five themes, tabs
 Home / Assistant / Basket / Life / More, plus device detail, Find my phone, Reports and Activity.
 It was designed on demo data; under it sit our tested hub parts (ADR-010):
 
-| Feature                                                        | Data                                               | Ticket           |
-| -------------------------------------------------------------- | -------------------------------------------------- | ---------------- |
-| Devices (Home, device detail): battery, CPU, RAM, uptime, live | real hub                                           | NX-501, NX-601   |
-| Task manager, Close app (PIN, then the hub's confirmation)     | real hub                                           | NX-502           |
-| Open app (the laptop's allowed apps)                           | real hub                                           | NX-502           |
-| Assistant: type, or hold the mic and talk; answers aloud       | real hub                                           | NX-703, NX-801   |
-| Scenes ("I'm home") on Home: whatever the hub's `.env` says    | real hub                                           | NX-901           |
-| Activity: the hub's audit log in plain words                   | real hub                                           | NX-903           |
-| Find my phone: map (OpenStreetMap, no API key) and Ring        | real hub                                           | NX-602, NX-603   |
-| Background report every ~15 min with the app closed            | real hub                                           | NX-604           |
-| Lock, Shut down                                                | not in the hub yet: the app says so                | later            |
-| Basket: photos and receipts to the hub's queue                 | real hub (read by the models from Day 13)          | NX-1101          |
-| Notes: type or speak, search by meaning                        | real hub                                           | NX-1103, NX-1104 |
-| Life, Reports: routines, check-ins, sleep, daily and weekly     | real hub                                           | Days 12–14       |
+| Feature                                                        | Data                                      | Ticket           |
+| -------------------------------------------------------------- | ----------------------------------------- | ---------------- |
+| Devices (Home, device detail): battery, CPU, RAM, uptime, live | real hub                                  | NX-501, NX-601   |
+| Task manager, Close app (PIN, then the hub's confirmation)     | real hub                                  | NX-502           |
+| Open app (the laptop's allowed apps)                           | real hub                                  | NX-502           |
+| Assistant: type, or hold the mic and talk; answers aloud       | real hub                                  | NX-703, NX-801   |
+| Scenes ("I'm home") on Home: whatever the hub's `.env` says    | real hub                                  | NX-901           |
+| Activity: the hub's audit log in plain words                   | real hub                                  | NX-903           |
+| Find my phone: map (OpenStreetMap, no API key) and Ring        | real hub                                  | NX-602, NX-603   |
+| Background report every ~15 min with the app closed            | real hub                                  | NX-604           |
+| Lock, Shut down                                                | not in the hub yet: the app says so       | later            |
+| Basket: photos and receipts to the hub's queue                 | real hub (read by the models from Day 13) | NX-1101          |
+| Notes: type or speak, search by meaning                        | real hub                                  | NX-1103, NX-1104 |
+| Life, Reports: routines, check-ins, sleep, daily and weekly    | real hub                                  | Days 12–14       |
 
 **Pairing.** Hub address (e.g. `http://100.101.102.103:8000`), device id and token from
 `scripts\pair_device.py phone --kind phone` on the Legion. The app checks them with `GET /me`
@@ -37,11 +42,28 @@ into text and forgets it.
 "Allow all the time" for that. The two places stay on the phone; the hub only hears "left home" and the time. The
 background report still sends a place only if you share your location.
 
+## The lion page
+
+`stage/` holds the drawing code (plain WebGL). The app opens one packed, offline file. After a change
+in `stage/`, pack it again; a test fails if you forget:
+
+```powershell
+npm run build:stage
+```
+
+To try the app without a hub, in the browser:
+
+```powershell
+$env:EXPO_PUBLIC_USE_MOCK = "true"; npx expo start --web
+```
+
 ## Files
 
 ```
 app/                       screens (Expo Router): (tabs)/, device/[id], find-phone, pairing, ...
 components/                the owner's UI kit and screen parts
+components/lion/           the lion behind Home: live page, still picture, browser version
+stage/                     the lion page's own code; packed into assets/lion/stage.html
 lib/api/client.ts          ApiClient interface; picks the demo hub or the real hub
 lib/api/real.ts            the real hub: devices, processes, actions, basket, notes; later features -> demo
 lib/api/mock.ts            the demo hub (sample data)
@@ -53,7 +75,8 @@ lib/hub/files.ts           photos and sounds from the hub, with the token
 lib/hub/live.ts            /ws/live on the phone (headers, reconnects), polling in a browser
 lib/agent/phoneAgent.ts    Day 6 phone agent: /ws/agent, reports, answers "ring"
 lib/agent/reportTask.ts    NX-604 background task (own build only)
-lib/assistant/             the chat, the voice recorder, reading answers aloud
+lib/assistant/             the chat, the voice recorder, asking from the tab bar, reading answers aloud
+lib/lion/                  what the app and the lion page say to each other, and its settings
 lib/security/pin.ts        the PIN and its growing lock
 lib/store/session.ts       pairing state; the token stays outside React
 __tests__/                 jest tests, one file per part

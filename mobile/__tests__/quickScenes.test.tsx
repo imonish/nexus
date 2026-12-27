@@ -23,25 +23,14 @@ jest.mock('lucide-react-native', () => {
   };
 });
 jest.mock('@/constants/theme', () => ({
-  colors: { glass: {} },
-  radii: { card: 24 },
-  spacing: {},
-  withAlpha: (color: string) => color,
+  colors: {},
 }));
 jest.mock('@/components/actions/ActionFlowProvider', () => ({
   useActionFlow: () => ({ run: jest.fn() }),
 }));
-jest.mock('@/components/SectionHeader', () => ({
-  SectionHeader: ({ title, right }: { title: string; right?: ReactNode }) => (
-    <h2>
-      {title}
-      {right}
-    </h2>
-  ),
-}));
+jest.mock('@/lib/preferences', () => ({ readPreference: () => null, writePreference: jest.fn() }));
 jest.mock('@/components/ui', () => ({
   AppText: ({ children }: { children?: ReactNode }) => <span>{children}</span>,
-  GlassSurface: ({ children }: { children?: ReactNode }) => <div>{children}</div>,
   PressableScale: ({
     children,
     disabled,

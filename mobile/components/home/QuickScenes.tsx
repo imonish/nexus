@@ -3,14 +3,16 @@ import { useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
 import { useActionFlow } from '@/components/actions/ActionFlowProvider';
-import { SectionHeader } from '@/components/SectionHeader';
-import { AppText, GlassSurface, PressableScale, Skeleton } from '@/components/ui';
+import { AppText, PressableScale, Skeleton } from '@/components/ui';
 import { sceneLook } from '@/constants/scenes';
-import { colors, radii, spacing, withAlpha } from '@/constants/theme';
 import type { Device, SceneInfo } from '@/lib/api/types';
+import { useLion } from '@/lib/lion/store';
+
+import { useInk } from './InkContext';
 
 /** More than this in one row would leave no room for the names. */
 const PER_ROW = 4;
+const RADIUS = 18;
 
 type QuickScenesProps = {
   /** Undefined while the device list is still loading. */
@@ -20,10 +22,16 @@ type QuickScenesProps = {
   loading: boolean;
 };
 
-/** One-tap presets from the hub. They run on the first laptop that is online. */
+/**
+ * One-tap presets from the hub. They run on the first laptop that is online,
+ * and the light on the lion changes to match once the hub has started one.
+ */
 export function QuickScenes({ devices, scenes, loading }: QuickScenesProps) {
   const { run } = useActionFlow();
   const [busy, setBusy] = useState<string | null>(null);
+  const ink = useInk();
+  const active = useLion((state) => state.scene);
+  const setScene = useLion((state) => state.setScene);
   const target = devices?.find((device) => device.kind === 'laptop' && device.online);
 
   if (!loading && !scenes?.length) return null;
@@ -31,7 +39,16 @@ export function QuickScenes({ devices, scenes, loading }: QuickScenesProps) {
   const start = async (scene: SceneInfo) => {
     if (!target) return;
     setBusy(scene.id);
-    await run(target.id, { type: 'scene', params: { scene: scene.id } });
+    await run(
+      target.id,
+      { type: 'scene', params: { scene: scene.id } },
+      {
+        onStarted: () => setScene(scene.id),
+        onSettled: (outcome) => {
+          if (outcome === 'failed') setScene(active);
+        },
+      },
+    );
     setBusy(null);
   };
 
@@ -40,133 +57,122 @@ export function QuickScenes({ devices, scenes, loading }: QuickScenesProps) {
     rows.push(scenes!.slice(i, i + PER_ROW));
   }
 
+  if (!scenes) return <Skeleton height={60} radius={RADIUS} />;
   return (
-    <View>
-      <SectionHeader
-        title="Quick scenes"
-        first
-        right={
-          devices ? (
-            <AppText variant="footnote" tone="tertiary">
-              {target ? `on ${target.name}` : 'No laptop online'}
-            </AppText>
-          ) : undefined
-        }
-      />
-      {scenes ? (
-        <View style={styles.rows}>
-          {rows.map((row) => (
-            <View key={row[0].id} style={styles.row}>
-              {row.map((scene) => (
-                <SceneTile
-                  key={scene.id}
-                  scene={scene}
-                  wide={row.length === 1}
-                  loading={busy === scene.id}
-                  disabled={!target || busy !== null}
-                  onPress={() => void start(scene)}
-                />
-              ))}
-            </View>
+    <View style={styles.rows}>
+      {rows.map((row) => (
+        <View key={row[0].id} style={styles.row}>
+          {row.map((scene) => (
+            <SceneTile
+              key={scene.id}
+              scene={scene}
+              where={target ? `on ${target.name}` : null}
+              wide={row.length === 1}
+              active={active === scene.id}
+              loading={busy === scene.id}
+              disabled={!target || busy !== null}
+              onPress={() => void start(scene)}
+            />
           ))}
         </View>
-      ) : (
-        <Skeleton height={76} radius={radii.card - 6} />
-      )}
+      ))}
+      {devices && !target ? (
+        <AppText variant="footnote" style={{ color: ink.dim }}>
+          No laptop online
+        </AppText>
+      ) : null}
     </View>
   );
 }
 
 type SceneTileProps = {
   scene: SceneInfo;
+  /** "on Legion", or null while no laptop is online. */
+  where: string | null;
   /** Alone in its row: there is room to say what it does. */
   wide: boolean;
+  /** The last scene that ran, which the lion's light shows. */
+  active: boolean;
   loading: boolean;
   disabled: boolean;
   onPress: () => void;
 };
 
-function SceneTile({ scene, wide, loading, disabled, onPress }: SceneTileProps) {
-  const { label, icon: Icon, tint } = sceneLook(scene.id);
+function SceneTile({ scene, where, wide, active, loading, disabled, onPress }: SceneTileProps) {
+  const { label, icon: Icon } = sceneLook(scene.id);
+  const ink = useInk();
+  const color = active ? ink.inverse : ink.text;
+  const icon = loading ? (
+    <ActivityIndicator size="small" color={color} />
+  ) : (
+    <Icon size={20} color={color} strokeWidth={1.8} />
+  );
   return (
     <PressableScale
       onPress={onPress}
       disabled={disabled}
+      scaleTo={0.95}
       accessibilityRole="button"
       accessibilityLabel={`${label} scene`}
-      accessibilityHint={scene.steps.join(', ')}
-      accessibilityState={{ disabled, busy: loading }}
-      style={styles.tileWrap}>
-      <GlassSurface
-        radius={radii.card - 6}
-        style={[wide ? styles.wideTile : styles.tile, disabled && !loading && styles.dim]}>
-        <View style={[styles.iconCircle, { backgroundColor: withAlpha(tint, 0.18) }]}>
-          {loading ? (
-            <ActivityIndicator size="small" color={tint} />
-          ) : (
-            <Icon size={20} color={tint} strokeWidth={2} />
-          )}
-        </View>
-        {wide ? (
-          <>
-            <View style={styles.words}>
-              <AppText variant="callout" weight="600" numberOfLines={1}>
-                {label}
-              </AppText>
-              <AppText variant="footnote" tone="secondary" numberOfLines={2}>
-                {scene.steps.join(' · ')}
-              </AppText>
-            </View>
-            <Play size={18} color={colors.textTertiary} strokeWidth={2} />
-          </>
-        ) : (
-          <AppText variant="footnote" weight="600" numberOfLines={1}>
-            {label}
-          </AppText>
-        )}
-      </GlassSurface>
+      accessibilityHint={[...scene.steps, where].filter(Boolean).join(', ')}
+      accessibilityState={{ disabled, busy: loading, selected: active }}
+      style={[
+        wide ? styles.wideTile : styles.tile,
+        { backgroundColor: active ? ink.text : ink.fill },
+      ]}>
+      {icon}
+      {wide ? (
+        <>
+          <View style={styles.words}>
+            <AppText variant="subhead" numberOfLines={1} style={{ color }}>
+              {where ? `${label} ${where}` : label}
+            </AppText>
+            <AppText
+              variant="footnote"
+              numberOfLines={1}
+              style={{ color: active ? ink.inverse : ink.dim }}>
+              {scene.steps.join(' · ')}
+            </AppText>
+          </View>
+          <Play size={16} color={color} strokeWidth={1.8} />
+        </>
+      ) : (
+        <AppText variant="footnote" weight="500" numberOfLines={1} style={{ color }}>
+          {label}
+        </AppText>
+      )}
     </PressableScale>
   );
 }
 
 const styles = StyleSheet.create({
   rows: {
-    gap: spacing.md,
+    gap: 8,
   },
   row: {
     flexDirection: 'row',
-    gap: spacing.md,
-  },
-  tileWrap: {
-    flex: 1,
-    minWidth: 0,
+    gap: 8,
   },
   tile: {
+    flex: 1,
+    minWidth: 0,
+    minHeight: 60,
+    borderRadius: RADIUS,
     alignItems: 'center',
-    gap: spacing.sm,
-    paddingVertical: spacing.lg,
-    paddingHorizontal: spacing.xs,
+    justifyContent: 'center',
+    gap: 4,
+    paddingHorizontal: 2,
   },
   wideTile: {
+    flex: 1,
+    minHeight: 60,
+    borderRadius: RADIUS,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.md,
-    padding: spacing.lg,
+    gap: 12,
+    paddingHorizontal: 16,
   },
   words: {
     flex: 1,
-    gap: 2,
-  },
-  dim: {
-    opacity: 0.45,
-  },
-  iconCircle: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.glass.border,
   },
 });
