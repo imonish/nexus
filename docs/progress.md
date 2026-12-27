@@ -743,14 +743,20 @@ The list is in [project-context.md](project-context.md), section 12.
 Also done, without a ticket:
 
 - **New look:** the owner's 3D lion is behind the whole app, with three home screens to choose from (ADR-025).
-- **Easy pairing:** scan a QR code once, instead of typing an address and a long token (ADR-026). The owner asked for it.
+- **Easy pairing:** scan a QR code once, instead of typing an address and a long token (ADR-026). The owner asked for it, and
+  then for a scanner inside the app: it opens the camera, reads the code and connects by itself (`expo-camera`).
 - **Bug found:** the hub asked huggingface.co about the Whisper model at each start, so it did not start without internet.
   It loads only local files now.
 - **Bug found while recording:** if the sound of an answer did not load, its button said "Stop" forever. The phone's own voice
   reads the answer then.
+- **Bug found on the phone:** the first build with the scanner crashed at the start (`Cannot find native module 'ExpoCamera'`). The
+  script that copies the app to the build folder skipped every folder called `android`, also the one inside the new package. All
+  tests had passed: only opening it on the real phone showed it.
 
 ### Verified
 
-- `pytest`: 463 passed. App: 99 jest tests. `ruff`, `tsc` and ESLint are clean.
+- `pytest`: 463 passed. App: 100 jest tests. `ruff`, `tsc` and ESLint are clean.
 - The QR picture is read back by OpenCV before it is shown, and again from a picture of the page.
-- **Not yet tried on the phone:** the lion, scanning with the real camera, and everything that waits since Days 12 to 15.
+- **On the phone (OnePlus 11R):** the build with the scanner is installed and opens without a crash. An earlier build of the same day
+  drew about 60 frames per second.
+- **Not yet tried on the phone:** scanning with the real camera, the lion up close, and everything that waits since Days 12 to 15.

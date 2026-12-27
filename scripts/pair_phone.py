@@ -70,10 +70,10 @@ def page(picture: bytes, hub: str, code: str) -> str:
 <body style="margin:0;min-height:100vh;display:grid;place-content:center;
 justify-items:center;gap:20px;text-align:center;background:#05070b;color:#f4f6fa;
 font:20px/1.5 system-ui,sans-serif">
-<h1 style="margin:0;font-weight:500">Scan this with your phone's camera</h1>
+<h1 style="margin:0;font-weight:500">Scan this with the Nexus app</h1>
 <img alt="QR code" src="data:image/png;base64,{image}"
  style="width:min(52vh,420px);border-radius:24px">
-<p style="margin:0">Tap the link, then tap <b>Open Nexus</b>.<br>
+<p style="margin:0">Open <b>Nexus</b> on your phone and point it here. It connects by itself.<br>
 Tailscale must be on, on the phone too.</p>
 <p style="margin:0;color:#b9bec8">No camera? Type this in the app:
 <b>{hub}</b> and <b>{code}</b><br>
@@ -114,7 +114,7 @@ def main(argv: list[str] | None = None) -> int:
             shown = Path(path)
             shown.write_text(page(picture, hub, code), encoding="utf-8")
             os.startfile(shown)
-            print("A QR code opens in your browser. Scan it with the phone's camera.")
+            print("A QR code opens in your browser. Scan it with the Nexus app.")
         print(f"Or type this in the app:  {hub}   {code}")
         print(f"Waiting for the phone ({LIFETIME.seconds // 60} minutes, Ctrl+C stops)...")
         until = time.monotonic() + LIFETIME.total_seconds()

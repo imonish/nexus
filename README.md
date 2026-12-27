@@ -23,7 +23,7 @@ phone, talk to a local LLM by voice, and track daily life, with all AI running o
 | Receipts: fields read correctly | **77 of 80**, on receipts I made myself |
 | Meal photos: foods found | **64%**, calories 27% off on average: a hint, not a measurement |
 | GPU memory | **2.2 GB** all day, at most 5.4 of 6 GB in the nightly batch |
-| Automated tests | **463** for the hub and agent, **99** for the app |
+| Automated tests | **463** for the hub and agent, **100** for the app |
 
 ## What it does
 
@@ -181,7 +181,7 @@ Restart the hub, and ask it something:
 
 To reach the hub from the phone over Tailscale, follow
 [docs/setup-tailscale.md](docs/setup-tailscale.md). Then double-click `Pair a phone.cmd` and scan the QR code with the
-phone's camera. The hub answers only this laptop and Tailscale
+Nexus app. The hub answers only this laptop and Tailscale
 addresses, so nothing works over plain home Wi-Fi; that is on purpose ([docs/security.md](docs/security.md)).
 
 **Start by itself.** To run the hub and the agent at every sign-in, without a window (`-Uninstall` undoes it):

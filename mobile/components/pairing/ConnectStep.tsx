@@ -1,34 +1,28 @@
 import { useMutation } from '@tanstack/react-query';
 import { useLocalSearchParams } from 'expo-router';
-import { Keyboard, Link2, Sparkles } from 'lucide-react-native';
-import { useRef, useState, type ComponentRef } from 'react';
-import { StyleSheet, TextInput, View } from 'react-native';
+import { Link2, ScanLine, Sparkles } from 'lucide-react-native';
+import { StyleSheet, View } from 'react-native';
 
-import { AppText, GlassButton, GlassCard, GlassTextField } from '@/components/ui';
-import { colors, spacing } from '@/constants/theme';
+import { AppText, GlassButton } from '@/components/ui';
+import { spacing } from '@/constants/theme';
 import { ApiError, toUserMessage } from '@/lib/api/errors';
-import { parseHubUrl } from '@/lib/api/hubUrl';
 import { normalizeHubUrl, toApiError } from '@/lib/api/real';
 import { errorHaptic, successHaptic } from '@/lib/haptics';
 import { HubClient } from '@/lib/hub/client';
-import { formatCode, hubName, isFullCode, readOffer, type JoinOffer } from '@/lib/hub/joinCode';
+import { hubName, readOffer, type JoinOffer } from '@/lib/hub/joinCode';
 import { useSession } from '@/lib/store/session';
 
 import { OnboardingScreen } from './OnboardingScreen';
-
-const STEPS = [
-  'On the laptop, open “Pair a phone”. It shows a QR code.',
-  'Scan it with this phone’s camera.',
-  'Tap the link, then “Open Nexus”.',
-];
+import { QrScanner } from './QrScanner';
+import { TypeCode } from './TypeCode';
 
 /**
- * Step 1 of pairing. The QR code on the laptop opens this screen with the hub's address and a
- * code that works once (scripts/pair_phone.py). The same two things can be typed. The app swaps
- * the code for its own token, which goes straight into secure storage.
+ * Step 1 of pairing. The laptop shows a QR code with the hub's address and a code that works once
+ * (scripts/pair_phone.py). The app scans it, swaps the code for its own token and is connected.
+ * The same two things can be typed.
  *
- * A link never connects by itself: any web page could hold one, so the owner sees the address
- * and taps Connect.
+ * Scanning here connects at once: pointing the camera at the laptop is the owner's yes. A link
+ * from outside the app does not, because any web page could hold one, so it asks first.
  */
 export function ConnectStep() {
   const offer = readOffer(useLocalSearchParams());
@@ -92,28 +86,21 @@ export function ConnectStep() {
   return (
     <OnboardingScreen
       title="Connect your laptop"
-      subtitle="You do this once. After that, Nexus works wherever you are.">
-      <GlassCard>
-        <View style={styles.steps}>
-          {STEPS.map((step, index) => (
-            <View key={step} style={styles.step}>
-              <View style={styles.number}>
-                <AppText variant="subhead" weight="600" tone="accent">
-                  {index + 1}
-                </AppText>
-              </View>
-              <AppText variant="callout" style={styles.stepText}>
-                {step}
-              </AppText>
-            </View>
-          ))}
-          <AppText variant="footnote" tone="secondary">
-            Tailscale must be on, on the laptop and on this phone.
-          </AppText>
+      subtitle="Open “Pair a phone” on the laptop, then scan the code it shows.">
+      {join.isError ? (
+        <View style={styles.actions}>
+          {error}
+          <GlassButton
+            label="Scan again"
+            variant="primary"
+            icon={ScanLine}
+            fullWidth
+            onPress={() => join.reset()}
+          />
         </View>
-      </GlassCard>
-
-      {error}
+      ) : (
+        <QrScanner connecting={join.isPending} onScan={(scanned) => join.mutate(scanned)} />
+      )}
       <TypeCode
         hub={offer ? hubName(offer.hubUrl) : ''}
         loading={join.isPending}
@@ -140,116 +127,7 @@ export function ConnectStep() {
   );
 }
 
-type TypeCodeProps = {
-  hub: string;
-  loading: boolean;
-  disabled: boolean;
-  onChange: () => void;
-  onJoin: (offer: JoinOffer) => void;
-};
-
-/** For a phone whose camera can't do it: the address and the code, by hand. */
-function TypeCode({ hub, loading, disabled, onChange, onJoin }: TypeCodeProps) {
-  const codeRef = useRef<ComponentRef<typeof TextInput>>(null);
-  const [open, setOpen] = useState(false);
-  const [address, setAddress] = useState(hub);
-  const [touched, setTouched] = useState(false);
-  const [code, setCode] = useState('');
-  const hubUrl = parseHubUrl(address);
-
-  if (!open) {
-    return (
-      <GlassButton
-        label="Type a code instead"
-        icon={Keyboard}
-        fullWidth
-        disabled={disabled}
-        onPress={() => setOpen(true)}
-      />
-    );
-  }
-  const submit = () => {
-    if (hubUrl && isFullCode(code)) onJoin({ hubUrl, code });
-  };
-  return (
-    <GlassCard>
-      <View style={styles.form}>
-        <GlassTextField
-          label="Laptop address"
-          value={address}
-          onChangeText={(text) => {
-            setAddress(text);
-            onChange();
-          }}
-          onBlur={() => setTouched(true)}
-          placeholder="100.101.102.103:8000"
-          autoCapitalize="none"
-          autoCorrect={false}
-          keyboardType="url"
-          inputMode="url"
-          returnKeyType="next"
-          submitBehavior="submit"
-          onSubmitEditing={() => codeRef.current?.focus()}
-          error={
-            touched && address.trim() !== '' && !hubUrl
-              ? 'Copy it as the laptop shows it, for example 100.101.102.103:8000'
-              : null
-          }
-        />
-        <GlassTextField
-          ref={codeRef}
-          label="Code"
-          value={code}
-          onChangeText={(text) => {
-            setCode(formatCode(text));
-            onChange();
-          }}
-          placeholder="K7MP-2XQA"
-          autoCapitalize="characters"
-          autoCorrect={false}
-          autoComplete="off"
-          importantForAutofill="no"
-          returnKeyType="done"
-          onSubmitEditing={submit}
-          helper="Both are under the QR code. The code works once, for 10 minutes."
-        />
-        <GlassButton
-          label="Connect"
-          variant="primary"
-          icon={Link2}
-          fullWidth
-          loading={loading}
-          disabled={disabled || !hubUrl || !isFullCode(code)}
-          onPress={submit}
-        />
-      </View>
-    </GlassCard>
-  );
-}
-
 const styles = StyleSheet.create({
-  steps: {
-    gap: spacing.lg,
-  },
-  step: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-  },
-  stepText: {
-    flex: 1,
-  },
-  number: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.wash,
-  },
-  form: {
-    gap: spacing.xl,
-  },
   actions: {
     gap: spacing.md,
   },

@@ -610,9 +610,9 @@ Everything is merged to `main`, tag `v1.0.0`, only on the Legion.
 ## 11j. Launch day (2026-12-27): lion UI, QR pairing, launch pack
 
 Branch `feat/lion-ui`. The owner gave a 3D lion (`lion.sog.zip`) and a preview app to use as the look: it is behind the whole app,
-with three home screens to choose from (ADR-025). Phones pair by scanning a QR code (`Pair a phone.cmd`, `hub/joining.py`,
+with three home screens to choose from (ADR-025). Phones pair by scanning a QR code inside the app (`Pair a phone.cmd`, `hub/joining.py`,
 ADR-026). The hub no longer asks huggingface.co at the start. Resume lines, a LinkedIn post and a college slide are in `docs/launch/`,
-the retrospective in `docs/retrospective.md`. Tests: 463 hub, 99 app.
+the retrospective in `docs/retrospective.md`. Tests: 463 hub, 100 app.
 
 ## 12. Where things stand now (2026-12-27)
 

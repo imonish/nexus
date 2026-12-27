@@ -1,5 +1,5 @@
 import { HubClient } from '@/lib/hub/client';
-import { formatCode, isFullCode, readOffer } from '@/lib/hub/joinCode';
+import { formatCode, isFullCode, readOffer, readQr } from '@/lib/hub/joinCode';
 
 describe('pairing with a one-time code', () => {
   it('reads the link behind the QR code', () => {
@@ -11,6 +11,17 @@ describe('pairing with a one-time code', () => {
     expect(readOffer({ hub: 'javascript:alert(1)', code: 'K7MP-2XQA' })).toBeNull();
     expect(readOffer({ hub: ['a', 'b'], code: 'K7MP-2XQA' })).toBeNull();
     expect(readOffer({})).toBeNull();
+  });
+
+  it('reads the QR code itself, and nothing but a Nexus one', () => {
+    const offer = { hubUrl: 'http://100.64.1.2:8000', code: 'K7MP-2XQA' };
+    expect(readQr('http://100.64.1.2:8000/join#K7MP-2XQA')).toEqual(offer);
+    expect(readQr(' http://100.64.1.2:8000/join#K7MP2XQA\n')).toEqual(offer);
+    expect(readQr('http://100.64.1.2:8000/join')).toBeNull();
+    expect(readQr('http://100.64.1.2:8000/join#short')).toBeNull();
+    expect(readQr('https://example.com/other#K7MP-2XQA')).toBeNull();
+    expect(readQr('upi://pay?pa=shop@bank')).toBeNull();
+    expect(readQr('')).toBeNull();
   });
 
   it('formats a code while it is typed', () => {

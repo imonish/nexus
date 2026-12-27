@@ -1,7 +1,8 @@
 """Pair a phone by scanning a picture instead of typing an address and a token.
 
 1. scripts/pair_phone.py on the hub laptop makes a **one-time code** and shows it as a QR code.
-2. The phone's own camera opens GET /join on the hub, and its button opens the Nexus app.
+2. The Nexus app scans it. (The phone's own camera works too: it opens GET /join on the hub, and
+   the button there opens the app.)
 3. The app sends the code to POST /join and gets its own token, once.
 
 The code is short, because it can also be typed. That is safe: it works once, for ten minutes,

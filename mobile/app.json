@@ -55,13 +55,20 @@
           "microphonePermission": "Nexus uses the microphone when you hold to talk to the assistant."
         }
       ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Nexus uses the camera to scan the pairing code on your laptop, and to photograph meals and receipts for your basket.",
+          "microphonePermission": "Nexus uses the microphone when you hold to talk to the assistant."
+        }
+      ],
       "expo-asset",
       "expo-background-task",
       [
         "expo-image-picker",
         {
           "photosPermission": "Nexus opens your photos when you add a meal or receipt to the basket.",
-          "cameraPermission": "Nexus uses the camera to photograph meals and receipts for your basket."
+          "cameraPermission": "Nexus uses the camera to scan the pairing code on your laptop, and to photograph meals and receipts for your basket."
         }
       ],
       [

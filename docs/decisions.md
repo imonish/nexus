@@ -978,10 +978,12 @@ one big model fits on the GPU.
 ### Decision
 
 - `Pair a phone.cmd` (`scripts/pair_phone.py`) shows a QR code. It holds the hub's Tailscale address and a **one-time code**.
-- The phone's own camera opens `GET /join` on the hub. Its button opens the app, and one tap on **Connect** swaps the code for the
-  phone's own token (`POST /join`). The same address and code can be typed.
+- **The app has its own scanner.** It reads the QR code, swaps the code for the phone's own token (`POST /join`) and is connected,
+  with no more taps. The same address and code can be typed.
+- The phone's own camera works too: it opens `GET /join` on the hub, whose button opens the app.
 - The code has 8 characters, works once and for 10 minutes. Only its hash is stored, and wrong tries are limited like wrong tokens.
-- The link never connects by itself: any web page could hold one, so the owner sees the address first.
+- Scanning in the app connects at once, because pointing the camera at the laptop is the owner's yes. A link from outside the app
+  never does: any web page could hold one, so the owner sees the address and taps Connect.
 
 ### Why
 
@@ -989,11 +991,15 @@ one big model fits on the GPU.
 2. **Why not e-mail or an OTP by SMS?** Both need a server or a paid service on the internet. Nexus has neither, on purpose.
 3. **Why does it work from everywhere?** The Tailscale address of the laptop never changes. The QR code is needed once, not at
    each start.
-4. No new package: the phone's camera reads the code, and OpenCV (already there for receipts) draws it.
+4. OpenCV (already there for receipts) draws the code, so the hub needs no new package.
+5. The first version used only the phone's own camera, to save a package. The owner asked for a scanner inside the app: fewer
+   steps, and nobody has to know which app to open.
 
 ### Trade-offs we accept
 
-- Two taps more than a scanner inside the app, which would need one more package.
+- One more package in the app (`expo-camera`, by the Expo team). On Android it reads codes with Google's ML Kit, on the phone
+  itself; the picture is not saved or sent, but ML Kit may send Google anonymous usage numbers. The app file grew from
+  105 to 128 MB.
 - Each phone still needs the Tailscale app, signed in to a network that may reach the laptop.
 - Whoever sees the screen in those 10 minutes and is in the private network could take the code. The owner's phone then fails
   to connect, and `pair_phone.py` cancels the stranger's token.

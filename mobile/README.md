@@ -27,7 +27,7 @@ It was designed on demo data; under it sit our tested hub parts (ADR-010):
 | Notes: type or speak, search by meaning                        | real hub                                  | NX-1103, NX-1104 |
 | Life, Reports: routines, check-ins, sleep, daily and weekly    | real hub                                  | Days 12–14       |
 
-**Pairing.** Double-click `Pair a phone.cmd` on the laptop and scan the QR code with the phone's camera. The app
+**Pairing.** Double-click `Pair a phone.cmd` on the laptop and scan the QR code inside the app (`expo-camera`). The app
 swaps the one-time code for its own token (`POST /join`), and keeps that only in secure storage (Android Keystore),
 never in React state. You do it once; the code can also be typed (ADR-026). "Use demo mode" runs everything on
 sample data with no hub.
