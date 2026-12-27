@@ -9,6 +9,7 @@ import { resumePlaces } from '@/lib/places/geofence';
 import { getToken, selectApiMode, useSession } from '@/lib/store/session';
 
 import { useLocationSharing } from './locationSharing';
+import { pairedKind } from './pairedKind';
 import { startPhoneAgent } from './phoneAgent';
 import { enableBackgroundReports } from './reportTask';
 
@@ -44,12 +45,13 @@ export function usePhoneAgent(): void {
       const token = await getToken();
       if (!token || cancelled) return;
       const connection = { hubUrl, deviceId, token };
-      try {
-        // Only a "phone" reports itself; an "app" device is just a remote control.
-        if ((await new HubClient(connection).me()).kind !== 'phone' || cancelled) return;
-      } catch {
-        return; // hub not reachable: the next time the app comes to the front tries again
-      }
+      const client = new HubClient(connection);
+      const kind = await pairedKind(
+        () => client.me(),
+        () => cancelled,
+      );
+      // Only a "phone" reports itself; an "app" device is just a remote control.
+      if (kind !== 'phone' || cancelled) return;
       void enableBackgroundReports().catch(() => {});
       stop = startPhoneAgent(connection, {
         shareLocation: sharing,
