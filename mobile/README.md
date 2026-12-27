@@ -200,13 +200,13 @@ Do these by hand; they need your phone and your accounts.
 
 1. **Tailscale on the phone:** install _Tailscale_ from the Play Store, sign in with the
    **same account** as the Legion, and switch it on. On the Legion, `tailscale status` must list
-   the phone. (Laptop setup: [docs/setup-tailscale.md](../docs/setup-tailscale.md).)
+   the phone. (Laptop setup: [docs/guides/setup-tailscale.md](../docs/guides/setup-tailscale.md).)
 2. **Expo Go:** install _Expo Go_ from the Play Store.
 3. **Firewall on the Legion:** the "Nexus Hub (Tailscale only)" rule for port 8000 from
-   `docs/setup-tailscale.md` (once).
+   `docs/guides/setup-tailscale.md` (once).
 4. **Pair the app** on the Legion; it prints a token once, so keep the window open:
    ```powershell
-   .\.venv\Scripts\python.exe scripts\pair_phone.py
+   .\.venv\Scripts\python.exe scripts\devices\pair_phone.py
    ```
 5. **Start the hub and an agent** on the Legion:
    ```powershell

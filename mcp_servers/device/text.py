@@ -5,7 +5,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import UTC, datetime
 
-from hub.protocol import PhoneReport, ProcessInfo, StatusReport
+from hub.devices.protocol import PhoneReport, ProcessInfo, StatusReport
 from hub.schemas import DeviceSummary
 
 TOP_APPS = 5
@@ -163,7 +163,7 @@ def describe_device(device: DeviceSummary, now: datetime | None = None) -> str:
 
 # Every fact twice, also as a "not". With only "on battery power" the 3B model answered "Is my
 # laptop charging?" with "charging from battery power"; this wording cut such mistakes from
-# 17 to 5 of 48 (docs/evaluation.md).
+# 17 to 5 of 48 (docs/results/evaluation.md).
 MAINS = "plugged in, running on mains power"
 BATTERY = "not plugged in, not charging, running on battery"
 

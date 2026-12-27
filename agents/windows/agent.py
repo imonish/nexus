@@ -32,7 +32,13 @@ from agents.windows import __version__
 from agents.windows.actions import ActionRunner
 from agents.windows.collector import StatusCollector
 from agents.windows.config import AgentSettings
-from hub.protocol import COMMAND_ADAPTER, DEVICE_HEADER, AgentCommand, CommandResult, StatusReport
+from hub.devices.protocol import (
+    COMMAND_ADAPTER,
+    DEVICE_HEADER,
+    AgentCommand,
+    CommandResult,
+    StatusReport,
+)
 
 logger = logging.getLogger("nexus.agent")
 

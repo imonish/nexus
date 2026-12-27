@@ -1,4 +1,4 @@
-// The hub's JSON, as TypeScript types. They mirror hub/protocol.py and hub/schemas.py:
+// The hub's JSON, as TypeScript types. They mirror hub/devices/protocol.py and hub/schemas.py:
 // when a field changes there, change it here too.
 
 import type { BasketKind, BasketStatus, MealResult, ReceiptResult } from '@/lib/api/types';
@@ -174,8 +174,8 @@ export type LiveMessage =
   | ({ type: 'action'; by: string } & ActionResponse);
 
 // What the app needs to reach the hub. The token comes from (on the Legion)
-//   scripts\pair_device.py phone --kind phone   on the Android phone (Day 6), or
-//   scripts\pair_device.py browser --kind app   for the app in a browser.
+//   scripts\devices\pair_device.py phone --kind phone   on the Android phone (Day 6), or
+//   scripts\devices\pair_device.py browser --kind app   for the app in a browser.
 export interface Connection {
   hubUrl: string; // e.g. http://legion:8000 (the Legion's Tailscale name)
   deviceId: string; // e.g. phone

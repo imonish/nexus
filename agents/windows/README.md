@@ -13,10 +13,10 @@ every process, close one, or open an allowed app.
 | `config.py` | Settings from `.env`; every key starts with `AGENT_` | |
 | `__main__.py` | Lets you start it with `python -m agents.windows` | |
 
-The message it sends, `StatusReport`, is defined once in [`hub/protocol.py`](../../hub/protocol.py)
+The message it sends, `StatusReport`, is defined once in [`hub/devices/protocol.py`](../../hub/devices/protocol.py)
 and shared with the hub. Tests: `tests/test_agent_*.py`. Design choices:
-[ADR-003](../../docs/decisions.md#adr-003-agents-keep-one-websocket-open-to-the-hub) (the
-connection) and [ADR-005](../../docs/decisions.md#adr-005-random-device-tokens-stored-hashed-in-sqlite)
+[ADR-003](../../docs/design/decisions.md#adr-003-agents-keep-one-websocket-open-to-the-hub) (the
+connection) and [ADR-005](../../docs/design/decisions.md#adr-005-random-device-tokens-stored-hashed-in-sqlite)
 (the tokens).
 
 ## What it sends
@@ -67,14 +67,14 @@ On the Yoga, by hand:
   ```
 
 - [ ] Tailscale on both laptops, and the firewall rule on the Legion:
-      [docs/setup-tailscale.md](../../docs/setup-tailscale.md).
+      [docs/guides/setup-tailscale.md](../../docs/guides/setup-tailscale.md).
 
 ### 2. Pair it with the hub
 
 On the **Legion** (the hub), for each laptop:
 
 ```powershell
-.\.venv\Scripts\python.exe scripts\pair_device.py yoga
+.\.venv\Scripts\python.exe scripts\devices\pair_device.py yoga
 ```
 
 It records the laptop in the hub's database and prints two lines, `AGENT_DEVICE_ID=yoga` and
@@ -101,7 +101,7 @@ It logs `Connected to ws://... as yoga`. Stop it with Ctrl+C. To watch what the 
 run this on the Legion (it redraws every 5 seconds; leave out `--watch` to print once):
 
 ```powershell
-.\.venv\Scripts\python.exe scripts\show_devices.py --watch
+.\.venv\Scripts\python.exe scripts\devices\show_devices.py --watch
 ```
 
 ### 4. Start it automatically at logon (NX-405)
@@ -109,8 +109,8 @@ run this on the Legion (it redraws every 5 seconds; leave out `--watch` to print
 Once step 3 works, let Windows start the agent every time you sign in, with no window:
 
 ```powershell
-.\scripts\install_agent_task.ps1 -DryRun   # checks .venv and .env, changes nothing
-.\scripts\install_agent_task.ps1           # registers the "Nexus Agent" task and starts it
+.\scripts\setup\install_agent_task.ps1 -DryRun   # checks .venv and .env, changes nothing
+.\scripts\setup\install_agent_task.ps1           # registers the "Nexus Agent" task and starts it
 ```
 
 - It is a Task Scheduler task that runs **as you, at logon**. Not a Windows service: a
@@ -118,7 +118,7 @@ Once step 3 works, let Windows start the agent every time you sign in, with no w
   It needs no administrator rights.
 - Windows looks once a minute whether the agent still runs, and starts it again if not. It keeps running on battery.
 - Its log is `logs\agent.log` (rolls over at 1 MB, keeps 3 old files).
-- Check it: `Get-ScheduledTask "Nexus Agent"`. Remove it: `.\scripts\install_agent_task.ps1 -Uninstall`.
+- Check it: `Get-ScheduledTask "Nexus Agent"`. Remove it: `.\scripts\setup\install_agent_task.ps1 -Uninstall`.
 - Stop `run_agent.ps1` first if it is running, or the laptop connects twice.
 
 ### On the Yoga, by hand (checklist)
@@ -127,10 +127,10 @@ Once step 3 works, let Windows start the agent every time you sign in, with no w
       synced the Legion's OneDrive folder, both laptops would share one `.env` and one token.)
 - [ ] Step 1: Python, the `.venv` with `requirements-agent.txt`, and `.env` from `.env.example`.
 - [ ] Tailscale on the Yoga, signed in to the same account (NX-104).
-- [ ] On the Legion: `.\.venv\Scripts\python.exe scripts\pair_device.py yoga`; copy the two
+- [ ] On the Legion: `.\.venv\Scripts\python.exe scripts\devices\pair_device.py yoga`; copy the two
       lines into the **Yoga's** `.env`, plus `AGENT_HUB_URL=ws://<Legion's Tailscale name>:8000/ws/agent`.
 - [ ] On the Yoga: `.\scripts\run_agent.ps1` until it says `Connected`, then Ctrl+C.
-- [ ] On the Yoga: `.\scripts\install_agent_task.ps1`. Sign out and in again; on the Legion,
+- [ ] On the Yoga: `.\scripts\setup\install_agent_task.ps1`. Sign out and in again; on the Legion,
       `show_devices.py` should show `yoga (online, ...)`.
 
 ## When something goes wrong

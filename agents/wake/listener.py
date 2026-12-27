@@ -18,7 +18,7 @@ from typing import Protocol
 import httpx
 from pydantic import BaseModel
 
-from hub.protocol import DEVICE_HEADER
+from hub.devices.protocol import DEVICE_HEADER
 from hub.schemas import AssistantReply
 
 logger = logging.getLogger("nexus.wake")

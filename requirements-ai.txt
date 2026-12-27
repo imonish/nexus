@@ -1,7 +1,7 @@
 # AI model runtimes for the hub (the Legion only). The laptop agent on the
 # Yoga needs only requirements.txt, so these heavy packages stay separate.
 # Install:  .\.venv\Scripts\python.exe -m pip install -r requirements-ai.txt
-# Then download the weights:  .\.venv\Scripts\python.exe scripts\download_models.py
+# Then download the weights:  .\.venv\Scripts\python.exe scripts\setup\download_models.py
 -r requirements.txt
 
 # Speech to text (CTranslate2 build of Whisper)

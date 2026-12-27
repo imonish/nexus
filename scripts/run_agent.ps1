@@ -4,7 +4,7 @@
 
 .DESCRIPTION
     The agent reads AGENT_* settings from .env in the repo root. Make its token on the
-    hub first:  .\.venv\Scripts\python.exe scripts\pair_device.py <device-name>
+    hub first:  .\.venv\Scripts\python.exe scripts\devices\pair_device.py <device-name>
     Stop it with Ctrl+C.
 
 .EXAMPLE

@@ -17,36 +17,36 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
 from hub import __version__
-from hub.actions_api import router as actions_router
-from hub.agents import router as agents_router
-from hub.api import router as api_router
-from hub.assistant import router as assistant_router
 from hub.basket import Basket, OllamaEmbedder
 from hub.basket.api import router as basket_router
 from hub.basket.models import LiveBasket
 from hub.brain.agent import Brain
+from hub.brain.api import router as assistant_router
 from hub.brain.ollama import OllamaChat
-from hub.commands import CommandBus
 from hub.config import Settings, get_settings
-from hub.guard import Guard
-from hub.joining import router as joining_router
+from hub.devices.actions_api import router as actions_router
+from hub.devices.agents import router as agents_router
+from hub.devices.api import router as api_router
+from hub.devices.commands import CommandBus
+from hub.devices.live import LiveFeed, Presence
+from hub.devices.live import router as live_router
+from hub.devices.pending import PendingActions
+from hub.devices.protocol import DEVICE_HEADER
+from hub.devices.store import Store
 from hub.life import LifeStore
 from hub.life.api import router as life_router
-from hub.live import LiveFeed, Presence
-from hub.live import router as live_router
 from hub.nightly import Batch, keep_schedule
 from hub.nightly.api import router as nightly_router
 from hub.nightly.store import RunStore
-from hub.pending import PendingActions
-from hub.protocol import DEVICE_HEADER
 from hub.readers import FoodTable, JsonModel, MealReader, OcrProcess, ReceiptReader
 from hub.reports import Reports
 from hub.reports.api import router as reports_router
 from hub.reports.words import BrainWriter
-from hub.security import secret_is_set
+from hub.security.guard import Guard
+from hub.security.joining import router as joining_router
+from hub.security.tokens import secret_is_set
 from hub.speech import SpeechEngine, SpokenReplies
 from hub.spotify import Spotify, TokenFile
-from hub.store import Store
 
 logger = logging.getLogger("nexus.hub")
 

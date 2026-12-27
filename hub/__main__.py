@@ -1,6 +1,6 @@
 """Run the hub:  python -m hub   (scripts/run_hub.ps1 does the same, with more options)
 
-Without a window, for the logon task (scripts/install_hub_task.ps1) and the container:
+Without a window, for the logon task (scripts/setup/install_hub_task.ps1) and the container:
     .\\.venv\\Scripts\\pythonw.exe -m hub --log-file logs\\hub.log
 """
 

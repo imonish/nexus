@@ -1,4 +1,4 @@
-"""Routines, check-ins and place events in SQLite. Blocking, like hub/store.py.
+"""Routines, check-ins and place events in SQLite. Blocking, like hub/devices/store.py.
 
 A check-in is stored only when it is answered. Which ones there are on a day follows from the
 routines, so nothing has to create them at midnight.

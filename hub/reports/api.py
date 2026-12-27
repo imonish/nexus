@@ -5,9 +5,9 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 
-from hub.api import errors
-from hub.auth import Caller, require_controller
+from hub.devices.api import errors
 from hub.reports.models import DailyReport, WeeklyReport
+from hub.security.auth import Caller, require_controller
 
 router = APIRouter(prefix="/reports", tags=["reports"])
 

@@ -32,8 +32,8 @@ def _start_engine() -> None:
         use_doc_orientation_classify=False,
         use_doc_unwarping=False,
         use_textline_orientation=False,
-        enable_mkldnn=False,  # its oneDNN path crashes on Windows; see docs/models.md
-        # Measured: 10 s a receipt instead of 19, and the same text (docs/evaluation.md).
+        enable_mkldnn=False,  # its oneDNN path crashes on Windows; see docs/guides/models.md
+        # Measured: 10 s a receipt instead of 19, and the same text (docs/results/evaluation.md).
         # Lines are found on a smaller copy; they are still read in the full photo.
         text_det_limit_side_len=736,
         text_det_limit_type="max",

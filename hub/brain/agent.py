@@ -21,7 +21,6 @@ from typing import Any, Protocol
 from mcp import Client, Tool
 from starlette.datastructures import State
 
-from hub.auth import Caller
 from hub.brain.checks import asked_app, hides_numbers, made_up, meant_device, named_in
 from hub.brain.devices import HubDevices
 from hub.brain.music import HubMusic
@@ -32,6 +31,7 @@ from hub.brain.routines import HubRoutines, cannot_do, is_own_title, routine_too
 from hub.brain.shortcuts import NOT_YET, is_power_command, is_small_talk
 from hub.brain.topics import is_about_music, is_about_notes, is_about_scenes
 from hub.schemas import ActionResponse, AssistantReply, ToolCallEntry
+from hub.security.auth import Caller
 from mcp_servers.device import DeviceBackend, build_device_server
 from mcp_servers.music import MusicBackend, build_music_server
 from mcp_servers.notes import NoteBackend, build_notes_server
@@ -176,7 +176,7 @@ class Brain:
         routines: RoutineBackend,
         text: str,
     ) -> AssistantReply:
-        """The same, over any backend: scripts/eval_assistant.py uses made-up devices."""
+        """The same, over any backend: scripts/evaluate/eval_assistant.py uses made-up devices."""
         if is_small_talk(text):
             hello = [{"role": "system", "content": SMALL_TALK}, {"role": "user", "content": text}]
             answer = await self.model.chat(hello, [])

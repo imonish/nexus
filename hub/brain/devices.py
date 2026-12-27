@@ -5,11 +5,11 @@ import asyncio
 from fastapi import HTTPException
 from starlette.datastructures import State
 
-from hub.actions import read_processes, submit_action
-from hub.auth import Caller
-from hub.live import device_summaries
-from hub.protocol import ProcessInfo
+from hub.devices.actions import read_processes, submit_action
+from hub.devices.live import device_summaries
+from hub.devices.protocol import ProcessInfo
 from hub.schemas import ActionRequest, ActionResponse, DeviceSummary
+from hub.security.auth import Caller
 from mcp_servers.device import DeviceError
 
 

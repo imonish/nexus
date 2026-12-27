@@ -126,10 +126,10 @@ Tailscale. Budget about 5.5 h.
 | Ticket | What the brief asked | Result |
 |---|---|---|
 | NX-101 Repo and folders | Folder structure with a README in each folder; `.gitignore` (node_modules, .env, *.db, *.gguf/*.bin/*.safetensors, __pycache__, .venv); `.env.example`; MIT LICENSE; first commit; commands to create the GitHub repo `nexus` and push | ✅ Done; on GitHub since 2026-12-27 |
-| NX-102 Python and Node | Check versions; `.venv` + pinned `requirements.txt`; `hub/config.py` with pydantic-settings; `GET /health` → `{"status":"ok","service":"nexus-hub","version":"0.1.0"}`; `tests/test_health.py`; confirm Expo works (the app comes on Day 5) | ✅ Python 3.11.9, Node 26.13.0, npm 11.20.0, Git 2.56.0; `npx create-expo-app@latest --help` works |
-| NX-103 Ollama and the brain | Install Ollama, pull `qwen2.5:3b`, `scripts/check_ollama.py` (reply, response time, model name, clear error if Ollama is down), ADR on why 3B | ✅ Ollama 0.40.24; ADR-001. With Ollama stopped the script prints a clear error and exits with code 1 |
-| NX-104 Tailscale | `docs/setup-tailscale.md` checklist (install on 3 devices, IPs and MagicDNS names, ping from the Yoga, `/health` from the phone, firewall rule for port 8000 on Tailscale only, why not port forwarding); `scripts/run_hub.ps1` | ✅ Guide and script done. ❌ **Tailscale not installed on any device yet** (owner) |
-| NX-105 Docs | `docs/architecture.md` (Mermaid + a paragraph per component); README (pitch, features, diagram, stack table, getting started, roadmap, status) | ✅ Done |
+| NX-102 Python and Node | Check versions; `.venv` + pinned `requirements.txt`; `hub/config.py` with pydantic-settings; `GET /health` → `{"status":"ok","service":"nexus-hub","version":"0.1.0"}`; `tests/setup/test_health.py`; confirm Expo works (the app comes on Day 5) | ✅ Python 3.11.9, Node 26.13.0, npm 11.20.0, Git 2.56.0; `npx create-expo-app@latest --help` works |
+| NX-103 Ollama and the brain | Install Ollama, pull `qwen2.5:3b`, `scripts/setup/check_ollama.py` (reply, response time, model name, clear error if Ollama is down), ADR on why 3B | ✅ Ollama 0.40.24; ADR-001. With Ollama stopped the script prints a clear error and exits with code 1 |
+| NX-104 Tailscale | `docs/guides/setup-tailscale.md` checklist (install on 3 devices, IPs and MagicDNS names, ping from the Yoga, `/health` from the phone, firewall rule for port 8000 on Tailscale only, why not port forwarding); `scripts/run_hub.ps1` | ✅ Guide and script done. ❌ **Tailscale not installed on any device yet** (owner) |
+| NX-105 Docs | `docs/design/architecture.md` (Mermaid + a paragraph per component); README (pitch, features, diagram, stack table, getting started, roadmap, status) | ✅ Done |
 
 **Definition of done:** pytest passes ✅ · `/health` works on the Legion ✅ · `check_ollama.py`
 prints a reply and the time ✅ · `progress.md` updated ✅ · repo pushed to GitHub ❌ ·
@@ -147,9 +147,9 @@ from tools and notes. If it is not good enough (tested on Day 10 with the set in
 ## 7. The nine AI models (extra work on Day 1)
 
 All downloaded (~10 GB, 9.6 GB of it Ollama models) and smoke-tested with
-`scripts/check_models.py` (checks in `scripts/model_checks.py`); downloads with
-`scripts/download_models.py` (`--core` skips the 3 optional ones; re-running is safe, 19 s when
-everything is there). Full details: `docs/models.md`.
+`scripts/setup/check_models.py` (checks in `scripts/setup/model_checks.py`); downloads with
+`scripts/setup/download_models.py` (`--core` skips the 3 optional ones; re-running is safe, 19 s when
+everything is there). Full details: `docs/guides/models.md`.
 
 | # | Job | Model | Runs on | Download | GPU memory | Speed (warm) |
 |---|---|---|---|---|---|---|
@@ -199,7 +199,7 @@ openWakeWord **inside `.venv`** (so it must be downloaded again whenever `.venv`
 |---|---|
 | NX-201 Battery, charging, CPU, RAM, uptime | ✅ `agents/windows/collector.py`, plus disk use and the computer's name. psutil cannot tell "charging" from "plugged in and full", so the field is `plugged_in` |
 | NX-202 Running processes | ✅ Name, PID, CPU (a share of the whole CPU, as in Task Manager) and memory; sends the total count and the 15 busiest (highest CPU, then most memory) |
-| NX-203 Status JSON to the hub every 5 s | ✅ WebSocket `/ws/agent`; shared message models in `hub/protocol.py`; per-device pairing tokens; `GET /devices`; `scripts/show_devices.py` (`--watch` redraws every 5 s) |
+| NX-203 Status JSON to the hub every 5 s | ✅ WebSocket `/ws/agent`; shared message models in `hub/devices/protocol.py`; per-device pairing tokens; `GET /devices`; `scripts/devices/show_devices.py` (`--watch` redraws every 5 s) |
 | NX-204 Auto-reconnect | ✅ Waits a random part of 1 s, then 1, 2, 4, 8, 16, at most 30 s between tries; stops if the hub refuses the token |
 | NX-205 Collector unit tests | ✅ 12 tests. 60 new tests on Day 2, **77 in total**, all pass; ruff clean |
 
@@ -210,7 +210,7 @@ openWakeWord **inside `.venv`** (so it must be downloaded again whenever `.venv`
   own retry loop (`async for ... in connect(...)`), which retries network errors and HTTP 5xx.
 - **Pairing tokens on Day 2 (ADR-004, replaced on Day 3 by ADR-005, see section 9):**
   token = `HMAC-SHA256(PAIRING_SECRET, "nexus-device-token:v1:<device>")`.
-  `scripts/pair_device.py <device>` prints the two lines for that device's `.env`
+  `scripts/devices/pair_device.py <device>` prints the two lines for that device's `.env`
   (`AGENT_DEVICE_ID`, `AGENT_TOKEN`). The agent sends `Authorization: Bearer <token>` and
   `X-Nexus-Device: <device>` in the handshake headers, never in the URL. The hub makes the token
   again and compares with `hmac.compare_digest` (same time for every wrong guess). Bad token:
@@ -264,9 +264,9 @@ Then `.\scripts\run_agent.ps1` on the Yoga.
 
 | Ticket | Result |
 |---|---|
-| NX-301 SQLite schema: devices, status, actions_log (1 h, P0) | ✅ `hub/database.py` (SQLModel tables), `hub/store.py` (every read and write) |
-| NX-302 REST endpoints: register device, latest status (1.5 h, P0) | ✅ `hub/api.py` (endpoints below) |
-| NX-303 WebSocket that pushes live status to clients (2 h, P0) | ✅ `hub/live.py`: `/ws/live` |
+| NX-301 SQLite schema: devices, status, actions_log (1 h, P0) | ✅ `hub/database.py` (SQLModel tables), `hub/devices/store.py` (every read and write) |
+| NX-302 REST endpoints: register device, latest status (1.5 h, P0) | ✅ `hub/devices/api.py` (endpoints below) |
+| NX-303 WebSocket that pushes live status to clients (2 h, P0) | ✅ `hub/devices/live.py`: `/ws/live` |
 | NX-304 Device pairing token so only your agents can connect (1 h, P0) | ✅ Random tokens stored hashed (ADR-005) |
 | NX-305 Swagger docs check and error handling (0.5 h, P2) | ✅ `/docs` with an Authorize button and every error documented |
 
@@ -294,9 +294,9 @@ Then `.\scripts\run_agent.ps1` on the Yoga.
   `laptop` / `phone` = only send status on `/ws/agent`.
 - Removing a device or pairing it again (`replace`) cancels its token and closes its open
   connection at once. Refusals and every pairing/removal/connection go to `actions_log`.
-- `scripts/pair_device.py <id> [--kind laptop|phone|app] [--replace]` pairs directly in the
+- `scripts/devices/pair_device.py <id> [--kind laptop|phone|app] [--replace]` pairs directly in the
   database (the hub may be running or not) and prints the `.env` lines once.
-  `scripts/show_devices.py` now signs in as the owner.
+  `scripts/devices/show_devices.py` now signs in as the owner.
 
 **REST (all errors are `{"detail": "..."}`):**
 
@@ -323,7 +323,7 @@ when full, the oldest is dropped (ADR-006). Agents' reports are saved, then push
 **Code layout now:** `hub/main.py` (app factory, lifespan creates tables, catch-all 500
 handler), `config.py`, `database.py`, `store.py`, `security.py`, `auth.py`, `api.py`,
 `agents.py` (`/ws/agent`), `live.py` (`/ws/live`, presence, feed), `schemas.py`,
-`protocol.py`. `hub/devices.py` from Day 2 was removed. Database calls in async code run with
+`protocol.py`. The single file `devices.py` from Day 2 was removed. Database calls in async code run with
 `asyncio.to_thread`.
 
 **Verified:** 110 tests pass (store 9, API 14, agent socket 8, live 6, security 17, pair 4,
@@ -343,9 +343,9 @@ the agent's "disconnected" entry is missing from the audit log. New dependency:
 | NX-402 Kill process and open app actions in the agent (1.5 h, P0) | ✅ `agents/windows/actions.py` |
 | NX-403 Confirmation step required for risky actions (1 h, P0) | ✅ 202 + action id, then confirm or cancel (ADR-007) |
 | NX-404 Write every action to the audit log (1 h, P0) | ✅ every step logged and pushed to `/ws/live` |
-| NX-405 Install agent on the Yoga as a startup service (1 h, P1) | 🟡 `scripts/install_agent_task.ps1` written and dry-run on the Legion; installing on the Yoga waits for the Yoga, NX-101 and NX-104 |
+| NX-405 Install agent on the Yoga as a startup service (1 h, P1) | 🟡 `scripts/setup/install_agent_task.ps1` written and dry-run on the Legion; installing on the Yoga waits for the Yoga, NX-101 and NX-104 |
 
-**Command channel (`hub/commands.py`, ADR-007):** the hub sends commands down the agent's
+**Command channel (`hub/devices/commands.py`, ADR-007):** the hub sends commands down the agent's
 existing `/ws/agent` WebSocket (no new port). Hub → agent:
 `{"type":"command","id":"<random hex>","action":"list_processes"}`,
 `{..."action":"kill_process","pid":4321,"name":"notepad.exe"}`,
@@ -353,7 +353,7 @@ existing `/ws/agent` WebSocket (no new port). Hub → agent:
 `{"type":"result","id":"<same>","ok":true,"message":"Closed notepad.exe (PID 4321)","processes":[...]}`.
 `CommandBus` keeps one future per command id; an answer from a different device is ignored;
 no answer within `COMMAND_TIMEOUT_SECONDS` (10) = failed ("it may still have done it"); a
-disconnect fails the waiting commands. Models in `hub/protocol.py` (`AgentCommand`,
+disconnect fails the waiting commands. Models in `hub/devices/protocol.py` (`AgentCommand`,
 `CommandResult`, `AGENT_MESSAGE_ADAPTER`); `StatusReport` gained `apps` (the agent's app names).
 
 **REST (owner or an `app` device; a laptop token gets 403):**
@@ -376,7 +376,7 @@ sends `{"type":"action", action_id, device_id, action, summary, state, message, 
 the agent's message, with "(confirmed)" when it was confirmed).
 
 **Agent safety (`agents/windows/actions.py`, checked even though the hub checks too):**
-`PROTECTED_PROCESSES` in `hub/protocol.py` (System, Registry, MemCompression, smss, csrss,
+`PROTECTED_PROCESSES` in `hub/devices/protocol.py` (System, Registry, MemCompression, smss, csrss,
 wininit, winlogon, services, lsass, svchost, dwm, fontdrvhost, tailscaled...); never its own
 PID or its parent; closes a PID only if its name still matches (Windows reuses PIDs);
 `psutil.terminate()` ends it at once, then waits up to 5 s; Access denied gives a clear message.
@@ -386,7 +386,7 @@ hub. The agent runs two tasks on one socket (send status, answer commands) in an
 `asyncio.TaskGroup`; each command runs in a worker thread.
 `python -m agents.windows --log-file logs\agent.log` writes a rotating log (1 MB × 3).
 
-**Startup (NX-405):** `scripts/install_agent_task.ps1` registers the Task Scheduler task
+**Startup (NX-405):** `scripts/setup/install_agent_task.ps1` registers the Task Scheduler task
 "Nexus Agent": at logon of the current user, `pythonw.exe -m agents.windows --log-file
 logs\agent.log` in the repo folder, restarted every 1 min if it stops, runs on battery, no
 admin. `-DryRun` checks `.venv` and `.env` (never prints the token); `-Uninstall` removes it. A
@@ -540,7 +540,7 @@ Tools answer in short sentences, not JSON: a 3B model repeats them more reliably
 | NX-801 Push-to-talk (P0) | ✅ hold the mic; the sound is the raw request body (Expo's `fetch` cannot send a file in a form) |
 | NX-802 faster-whisper (P0) | ✅ `hub/speech/engine.py`: `small`, int8, CPU, `beam_size=1`, voice filter, a hint with our names |
 | NX-803 Piper (P0) | ✅ `POST /assistant/voice` → also `transcript` and `audio_url`; `GET /assistant/audio/{id}` for 10 min, only for the asker |
-| NX-804 Latency (P1) | ✅ `scripts/measure_voice.py`: hear 2.04 s, think 1.12, speak 0.14, **total 3.32 s** (slowest 4.44) |
+| NX-804 Latency (P1) | ✅ `scripts/evaluate/measure_voice.py`: hear 2.04 s, think 1.12, speak 0.14, **total 3.32 s** (slowest 4.44) |
 | NX-805 Wake word (P2) | 🟡 `agents/wake/`, off until started; works with recordings, not yet tried with a real microphone |
 
 Speech is a module of the hub, not an MCP server (ADR-013): the model never decides to listen. Whisper
@@ -550,10 +550,10 @@ and Piper stay loaded in RAM (the hub needs about 0.5 GB). Spoken answers are cu
 
 | Ticket | Result |
 |---|---|
-| NX-901 "I'm home" (P0) | ✅ `SCENES` in `.env`, `hub/scenes.py`, action `run_scene`, `GET /scenes`, a tile on Home. Only opens allowed apps and plays music, so no PIN (ADR-014) |
-| NX-902 Spotify (P1) | 🟡 `hub/spotify/`, `mcp_servers/music/`, `scripts/spotify_login.py` (PKCE, no secret; ADR-015). Needs the owner's developer app and Premium |
-| NX-903 Security review (P0) | ✅ `docs/security.md`: seven findings fixed, known limits listed |
-| NX-904 Rate limits and validation (P1) | ✅ `hub/guard.py` (ADR-016): per address and minute 300 requests, 30 questions, 20 wrong tokens; 64 KB bodies, 5 MB recordings; unknown fields refused |
+| NX-901 "I'm home" (P0) | ✅ `SCENES` in `.env`, `hub/devices/scenes.py`, action `run_scene`, `GET /scenes`, a tile on Home. Only opens allowed apps and plays music, so no PIN (ADR-014) |
+| NX-902 Spotify (P1) | 🟡 `hub/spotify/`, `mcp_servers/music/`, `scripts/setup/spotify_login.py` (PKCE, no secret; ADR-015). Needs the owner's developer app and Premium |
+| NX-903 Security review (P0) | ✅ `docs/design/security.md`: seven findings fixed, known limits listed |
+| NX-904 Rate limits and validation (P1) | ✅ `hub/security/guard.py` (ADR-016): per address and minute 300 requests, 30 questions, 20 wrong tokens; 64 KB bodies, 5 MB recordings; unknown fields refused |
 
 Findings: Windows' own `python.exe` rules let the home network in (the hub now refuses every address that
 is not this laptop or Tailscale); a removed device kept its live connection (now closed within 10 s); no
@@ -566,10 +566,10 @@ Activity in the app was demo data (now the real audit log).
 |---|---|
 | NX-1001 50 test commands (P0) | ✅ 126 in `data/eval/assistant.json` |
 | NX-1002 Accuracy and latency (P0) | ✅ **22 of 24** never-seen questions right on the first try; 126/126 after the fixes; 0.30 s per answer |
-| NX-1003 Fix the top 5 failures (P0) | ✅ five and three smaller ones, listed in `docs/evaluation.md` |
+| NX-1003 Fix the top 5 failures (P0) | ✅ five and three smaller ones, listed in `docs/results/evaluation.md` |
 | NX-1004 Demo clip (P1) | ✅ `docs/demo/sprint2.mp4`, from the browser version with the real hub |
 
-`scripts/eval_assistant.py` runs the real model and the real MCP tools on made-up devices, so it is safe and
+`scripts/evaluate/eval_assistant.py` runs the real model and the real MCP tools on made-up devices, so it is safe and
 repeatable. Several mistakes were only found by using the real hub ("I'm Qwen, created by Alibaba
 Cloud"; a quiet Notepad reported as closed; "on battery" with the charger in); each became a new test question.
 
@@ -596,23 +596,23 @@ owner's board, is at the end of the Day 10 part of `docs/progress.md`. Checked i
 | NX-1303 Calorie range (P1) | ✅ `data/nutrition_in.csv`, 101 foods, approximate values |
 | NX-1304 Nightly batch (P0), NX-1305 VRAM (P1) | ✅ `hub/nightly/`, 02:00 or "Read now"; at most 5.4 of 6 GB in use |
 | NX-1401 Daily summary (P0), NX-1402 Weekly report (P1) | ✅ `hub/reports/`: Python counts, the brain writes, the hub checks |
-| NX-1404 Evaluate 20 meal photos (P1) | ✅ 64% of foods found, calories 27% off on average (10 test photos, docs/evaluation.md) |
+| NX-1404 Evaluate 20 meal photos (P1) | ✅ 64% of foods found, calories 27% off on average (10 test photos, docs/results/evaluation.md) |
 
 Decisions: ADR-019 (places stay on the phone), ADR-020 (one batch, one model at a time), ADR-021 (the hub counts).
 
 ## 11i. Day 15 (2026-12-23): launch, version 1.0.0
 
 No board and no ticket numbers for this day. Built: deleting a note or photo, routines by voice (`mcp_servers/routine/`,
-`hub/brain/routines.py`, `hub/brain/when.py`, ADR-023), `python -m hub` and `scripts/install_hub_task.ps1`, the Docker
-files (ADR-024, **never started**), README, `docs/demo-script.md`. 455 pytest and 81 jest tests, 162 of 162 questions.
+`hub/brain/routines.py`, `hub/brain/when.py`, ADR-023), `python -m hub` and `scripts/setup/install_hub_task.ps1`, the Docker
+files (ADR-024, **never started**), README, `docs/launch/demo-script.md`. 455 pytest and 81 jest tests, 162 of 162 questions.
 Everything is merged to `main`, tag `v1.0.0`, only on the Legion.
 
 ## 11j. Launch day (2026-12-27): lion UI, QR pairing, launch pack
 
 Branch `feat/lion-ui`. The owner gave a 3D lion (`lion.sog.zip`) and a preview app to use as the look: it is behind the whole app,
-with three home screens to choose from (ADR-025). Phones pair by scanning a QR code inside the app (`Pair a phone.cmd`, `hub/joining.py`,
+with three home screens to choose from (ADR-025). Phones pair by scanning a QR code inside the app (`Pair a phone.cmd`, `hub/security/joining.py`,
 ADR-026). The hub no longer asks huggingface.co at the start. Resume lines, a LinkedIn post and a college slide are in `docs/launch/`,
-the retrospective in `docs/retrospective.md`. Tests: 465 hub, 108 app.
+the retrospective in `docs/results/retrospective.md`. Tests: 465 hub, 108 app.
 
 ## 12. Where things stand now (2026-12-27)
 
@@ -657,11 +657,11 @@ the retrospective in `docs/retrospective.md`. Tests: 465 hub, 108 app.
    (step 7), NX-805 (step 8) and NX-1501 (Docker files written, never built).
 6. **Phone battery setting:** Settings → Apps → Nexus → Battery → allow background activity, so
    OnePlus does not stop the 15-minute background task.
-7. **Spotify (NX-902), optional:** `.\.venv\Scripts\python.exe scripts\spotify_login.py` shows the steps:
+7. **Spotify (NX-902), optional:** `.\.venv\Scripts\python.exe scripts\setup\spotify_login.py` shows the steps:
    make a free app on developer.spotify.com, put its Client ID in `.env`, restart the hub, run it again.
 8. **Wake word (NX-805), optional:** pair it (`pair_device.py wake --kind app`), put the token in `.env` as
    `WAKE_TOKEN`, run `python -m agents.wake`, and say "Hey Jarvis".
-9. **Security (docs/security.md):** disable the `python.exe` and `pythonw.exe` firewall rules; decide about moving the project
+9. **Security (docs/design/security.md):** disable the `python.exe` and `pythonw.exe` firewall rules; decide about moving the project
    out of OneDrive.
 10. **Models:** `qwen2.5vl:3b` was replaced (ADR-022) and deleted on 2026-12-23. `qwen3:4b` was too slow and was
     deleted on 2026-12-22 (sections 6 and 7 describe the time
@@ -682,26 +682,27 @@ CLAUDE.md, README.md, LICENSE (MIT), .gitignore, .env.example, pyproject.toml (p
 requirements-agent.txt  pydantic 2.14.4, pydantic-settings 2.16.4, python-dotenv 1.2.4, psutil 7.2.2, websockets 17.4
 requirements.txt        -r agent + fastapi 0.168.3, uvicorn[standard] 0.58.0, httpx 0.29.0, sqlmodel 0.0.51, chromadb 1.5.9, pytest 9.2.0, ruff 0.17.8
 requirements-ai.txt     -r requirements + faster-whisper 1.2.1, piper-tts 1.9.2, paddleocr 3.8.0, paddlepaddle 3.3.1, openwakeword 0.6.0
-hub/      main.py (app, /health, 500 handler), config.py, protocol.py (agent report), database.py (tables),
-          store.py (DB reads/writes), security.py (tokens), auth.py (who may do what), api.py (REST),
-          agents.py (/ws/agent), live.py (/ws/live), schemas.py (API and live-message models),
-          commands.py (send a command, wait for the answer), actions.py (what an action may do),
-          pending.py (waiting confirmations), actions_api.py (their routes), scenes.py, guard.py
-          (addresses and limits), assistant.py (/assistant/...), brain/ (agent, prompt, topics, checks,
-          shortcuts, ollama, devices, music, notes, routines, when), life/, nightly/, readers/, reports/, basket/ (api, store, notes, service, models), speech/ (engine, replies), spotify/ (auth, player)
+hub/      main.py (app, /health, 500 handler), config.py, database.py (tables), schemas.py (API and live-message models)
+          devices/   api.py (REST), agents.py (/ws/agent), live.py (/ws/live), protocol.py (agent report), store.py (DB reads/writes),
+                     commands.py (send a command, wait for the answer), actions.py (what an action may do), pending.py (waiting
+                     confirmations), actions_api.py (their routes), scenes.py
+          security/  guard.py (addresses and limits), auth.py (who may do what), tokens.py, joining.py (QR pairing)
+          brain/     api.py (/assistant/...), agent, prompt, topics, checks, shortcuts, ollama, devices, music, notes, routines, when
+          basket/ (api, store, notes, service, models), life/, nightly/, readers/, reports/, speech/ (engine, replies), spotify/ (auth, player)
 mcp_servers/  device/, music/, notes/, routine/, receipt/ and vision/ (in-memory MCP servers)
 agents/windows/  collector.py (psutil readings), config.py (AGENT_* settings), agent.py (connect,
           send, answer commands, reconnect, --log-file), actions.py (list/kill/open), __main__.py
 agents/wake/     wake word listener (optional): listener.py, config.py (WAKE_* settings), __main__.py
-scripts/  run_hub.ps1 (-BindHost, -Port, -Reload), run_agent.ps1, install_agent_task.ps1, install_hub_task.ps1, pair_device.py, show_devices.py,
-          check_ollama.py, download_models.py, check_models.py, model_checks.py,
-          eval_assistant.py (score the brain), measure_voice.py (latency), spotify_login.py
-docs/     architecture.md, decisions.md (ADR-001 to 024), evaluation.md, models.md, progress.md,
-          security.md, setup-tailscale.md, project-context.md (this file), demo-script.md, demo/, images/
+scripts/  run_hub.ps1 (-BindHost, -Port, -Reload), run_agent.ps1
+          setup/     install_hub_task.ps1, install_agent_task.ps1, download_models.py, check_models.py, model_checks.py, check_ollama.py, spotify_login.py
+          devices/   pair_phone.py, pair_device.py, show_devices.py
+          evaluate/  eval_assistant.py (score the brain), eval_receipts.py, eval_meals.py, make_receipts.py, get_meal_photos.py, measure_voice.py (latency)
+docs/     progress.md, project-context.md (this file), design/ (architecture, decisions ADR-001 to 027, security), guides/ (setup-tailscale, models),
+          results/ (evaluation, retrospective), launch/ (demo-script, linkedin, resume, slide), demo/, images/
 Dockerfile, docker-compose.yml, .dockerignore  optional, never started (ADR-024)
-tests/    conftest.py, helpers.py + 36 test files (455 tests)
+tests/    conftest.py, helpers.py, and devices/, security/, brain/, life/, laptop_agent/, setup/ (465 tests)
 mobile/   Expo app: app/ (screens), components/, lib/ (api, hub, agent, assistant, store, security),
-          __tests__/ (81 jest tests)
+          __tests__/ (108 jest tests)
 data/     eval/assistant.json (162 questions); photos/ and chroma/ (not in git); models/ README only so far
 ```
 
@@ -722,15 +723,15 @@ WAKE_WORD, WAKE_THRESHOLD.
 ```powershell
 python -m venv .venv                                              # once
 .\.venv\Scripts\python.exe -m pip install -r requirements-ai.txt  # hub + AI (requirements.txt: hub only)
-.\.venv\Scripts\python.exe -m pytest                              # 455 tests
-.\.venv\Scripts\python.exe scripts\eval_assistant.py              # score the brain, 162 questions
-.\.venv\Scripts\python.exe scripts\measure_voice.py               # time a spoken question (hub running)
+.\.venv\Scripts\python.exe -m pytest                              # 465 tests
+.\.venv\Scripts\python.exe scripts\evaluate\eval_assistant.py              # score the brain, 162 questions
+.\.venv\Scripts\python.exe scripts\evaluate\measure_voice.py               # time a spoken question (hub running)
 cd mobile; npm test; npm run typecheck; npx expo start              # phone app (see mobile/README.md)
 .\scripts\run_hub.ps1 -BindHost 127.0.0.1                         # hub, this laptop only
 .\scripts\run_agent.ps1                                           # agent (second window)
-.\.venv\Scripts\python.exe scripts\show_devices.py --watch        # live view (third window)
-.\.venv\Scripts\python.exe scripts\check_ollama.py                # quick brain check
-.\.venv\Scripts\python.exe scripts\check_models.py                # smoke-test all nine models
+.\.venv\Scripts\python.exe scripts\devices\show_devices.py --watch        # live view (third window)
+.\.venv\Scripts\python.exe scripts\setup\check_ollama.py                # quick brain check
+.\.venv\Scripts\python.exe scripts\setup\check_models.py                # smoke-test all nine models
 ```
 
 ## 14. Commit history (oldest first)
@@ -784,7 +785,7 @@ cd mobile; npm test; npm run typecheck; npx expo start              # phone app 
 - pytest shows one warning from Starlette about the `httpx` test client being deprecated in
   favour of `httpx2`. Harmless for now; revisit when test dependencies change.
 - The Mermaid diagrams were never rendered locally; check them on GitHub after the first push.
-- `tests/test_live.py::test_the_app_gets_a_snapshot_then_every_update_as_it_happens` failed once
+- `tests/devices/test_live.py::test_the_app_gets_a_snapshot_then_every_update_as_it_happens` failed once
   in 75 runs (`CancelledError` in `websocket_connect`): TestClient timing, not hub logic.
 - The ring sound uses the media volume; at zero only the vibration works.
 - The map was white in the first release app; it draws in the new UI (checked on the phone).

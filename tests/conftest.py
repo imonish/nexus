@@ -7,9 +7,9 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
+from hub.devices.protocol import BatteryStatus, ProcessInfo, StatusReport, SystemStatus
+from hub.devices.store import Store
 from hub.main import create_app
-from hub.protocol import BatteryStatus, ProcessInfo, StatusReport, SystemStatus
-from hub.store import Store
 from tests.helpers import hub_client, hub_settings
 
 

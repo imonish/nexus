@@ -8,7 +8,7 @@ from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
 
-from hub.protocol import (
+from hub.devices.protocol import (
     DEVICE_ID_PATTERN,
     RESERVED_DEVICE_IDS,
     AppName,

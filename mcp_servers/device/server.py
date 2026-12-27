@@ -21,7 +21,7 @@ from mcp.server import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from pydantic import Field
 
-from hub.protocol import ProcessInfo
+from hub.devices.protocol import ProcessInfo
 from hub.schemas import (
     ActionRequest,
     ActionResponse,

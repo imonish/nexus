@@ -5,7 +5,7 @@ from pathlib import Path
 from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-from hub.protocol import DEVICE_ID_PATTERN
+from hub.devices.protocol import DEVICE_ID_PATTERN
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
@@ -21,7 +21,7 @@ class WakeSettings(BaseSettings):
 
     hub_url: str = "http://127.0.0.1:8000"
     device_id: str = Field(default="wake", pattern=DEVICE_ID_PATTERN)
-    token: SecretStr = SecretStr("")  # scripts/pair_device.py wake --kind app
+    token: SecretStr = SecretStr("")  # scripts/devices/pair_device.py wake --kind app
     word: str = "hey_jarvis"  # a stand-in until a "Hey Nexus" model is trained
     threshold: float = Field(default=0.5, gt=0, lt=1)
 

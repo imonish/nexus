@@ -13,8 +13,8 @@ from typing import Literal
 from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-from hub.guard import Network, parse_networks
-from hub.scenes import Scenes, parse_scenes
+from hub.devices.scenes import Scenes, parse_scenes
+from hub.security.guard import Network, parse_networks
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 # Model weights that Ollama and Hugging Face do not manage live here, outside the repo.
@@ -73,7 +73,7 @@ class Settings(BaseSettings):
     rate_limit_per_minute: int = Field(default=300, ge=1)
     assistant_limit_per_minute: int = Field(default=30, ge=1)
     wrong_tokens_per_minute: int = Field(default=20, ge=1)
-    # Scenes, as name=step,step pairs split by ";" (hub/scenes.py explains the steps).
+    # Scenes, as name=step,step pairs split by ";" (hub/devices/scenes.py explains the steps).
     scenes: str = "home=vscode,chrome,music"
     # Spotify, optional (hub/spotify). The client id is not a secret; the token file is.
     spotify_client_id: str = ""

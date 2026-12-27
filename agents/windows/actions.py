@@ -18,7 +18,7 @@ from collections.abc import Callable, Mapping
 import psutil
 
 from agents.windows.collector import PROCESS_FIELDS, busiest_processes
-from hub.protocol import (
+from hub.devices.protocol import (
     PROTECTED_PROCESSES,
     AgentCommand,
     CommandResult,

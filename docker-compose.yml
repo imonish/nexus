@@ -1,7 +1,7 @@
 # The hub and Ollama in containers. Optional: on Windows, scripts\run_hub.ps1 is simpler.
 #
 #   docker compose up -d --build
-#   docker compose exec hub python scripts/download_models.py --core    (once, about 9 GB)
+#   docker compose exec hub python scripts/setup/download_models.py --core    (once, about 9 GB)
 #   docker compose restart hub
 #
 # Needs Docker with NVIDIA GPU support, and a .env with a long random PAIRING_SECRET.

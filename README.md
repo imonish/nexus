@@ -7,7 +7,7 @@
 **My own AI assistant, living on my own computer.**<br>
 One phone app for my laptops, my phone, my meals and my notes. No cloud AI. No monthly bill.
 
-[See it](#-see-it-work) · [Say this](#-things-you-can-say) · [Run it yourself](#-run-it-on-your-own-computer) · [Phone app](#-the-phone-app) · [How it works](#-how-it-works) · [Results](#-is-it-any-good)
+[See it](#-see-it-work) · [Say this](#-things-you-can-say) · [Run it yourself](#-run-it-on-your-own-computer) · [Phone app](#-the-phone-app) · [How it works](#-how-it-works) · [Folders](#-where-is-what) · [Results](#-is-it-any-good)
 
 <a href="docs/demo/nexus-demo.mp4"><img src="docs/images/hero.webp" width="840" alt="Moving preview of the film: the app answers a question, closes an app, reads a receipt and finds a note"></a>
 
@@ -79,7 +79,7 @@ Open `.env`, put a long random text behind `PAIRING_SECRET=`, and start the hub:
 **2. Connect this computer.** In a second window. The first command prints two lines for your `.env`:
 
 ```powershell
-.\.venv\Scripts\python.exe scripts\pair_device.py legion
+.\.venv\Scripts\python.exe scripts\devices\pair_device.py legion
 .\scripts\run_agent.ps1
 ```
 
@@ -91,18 +91,18 @@ Open `.env`, put a long random text behind `PAIRING_SECRET=`, and start the hub:
 
 <br>
 
-Ollama must be running. The list, and how much memory each model needs: [docs/models.md](docs/models.md).
+Ollama must be running. The list, and how much memory each model needs: [docs/guides/models.md](docs/guides/models.md).
 
 ```powershell
 # 8. Model runtimes (speech, OCR, wake word), then the model weights
 .\.venv\Scripts\python.exe -m pip install -r requirements-ai.txt
-.\.venv\Scripts\python.exe scripts\download_models.py
+.\.venv\Scripts\python.exe scripts\setup\download_models.py
 
 # 9. Smoke-test every model: time, VRAM, pass/fail
-.\.venv\Scripts\python.exe scripts\check_models.py
+.\.venv\Scripts\python.exe scripts\setup\check_models.py
 
 # Quick check of just the brain: reply, response time, tokens/s
-.\.venv\Scripts\python.exe scripts\check_ollama.py
+.\.venv\Scripts\python.exe scripts\setup\check_ollama.py
 ```
 
 Then restart the hub. Use a **short folder** like `C:\dev\nexus`: some AI packages cannot load from a very long path.
@@ -115,8 +115,8 @@ Then restart the hub. Use a **short folder** like `C:\dev\nexus`: some AI packag
 <br>
 
 ```powershell
-.\scripts\install_hub_task.ps1
-.\scripts\install_agent_task.ps1
+.\scripts\setup\install_hub_task.ps1
+.\scripts\setup\install_agent_task.ps1
 ```
 
 No window opens, and a hub that crashed is back within a minute. `-Uninstall` undoes it.
@@ -129,11 +129,11 @@ No window opens, and a hub that crashed is back within a minute. `-Uninstall` un
 <br>
 
 - **A second laptop:** it only needs the small agent, see [agents/windows/README.md](agents/windows/README.md).
-- **Spotify (optional):** `.\.venv\Scripts\python.exe scripts\spotify_login.py` tells you what to do.
+- **Spotify (optional):** `.\.venv\Scripts\python.exe scripts\setup\spotify_login.py` tells you what to do.
 - **A server with Docker (optional):** `docker-compose.yml` starts the hub and Ollama on a computer with an NVIDIA card. Its settings
-  are tested, but the image has **not been built yet**: my laptop has no Docker ([ADR-024](docs/decisions.md)).
+  are tested, but the image has **not been built yet**: my laptop has no Docker ([ADR-024](docs/design/decisions.md)).
 - **It does not answer?** The hub talks only to this computer and to your Tailscale devices. Plain home Wi-Fi is refused on purpose.
-  Setup: [docs/setup-tailscale.md](docs/setup-tailscale.md).
+  Setup: [docs/guides/setup-tailscale.md](docs/guides/setup-tailscale.md).
 
 </details>
 
@@ -215,7 +215,7 @@ flowchart TB
     basket --> servers
 ```
 
-Every part explained, and one request from start to end: [docs/architecture.md](docs/architecture.md).
+Every part explained, and one request from start to end: [docs/design/architecture.md](docs/design/architecture.md).
 
 </details>
 
@@ -236,7 +236,7 @@ Every part explained, and one request from start to end: [docs/architecture.md](
 | Vision and OCR | Small vision-language model, PaddleOCR | Meal photos and receipts |
 | Notes search | ChromaDB | Local vector store for RAG |
 | Phone app | Expo / React Native (TypeScript) | One codebase, fast Android iteration |
-| 3D lion | WebGL in a WebView, fully offline | No heavy 3D library ([ADR-025](docs/decisions.md)) |
+| 3D lion | WebGL in a WebView, fully offline | No heavy 3D library ([ADR-025](docs/design/decisions.md)) |
 | Device agents | Python, psutil, websockets | System stats over one live connection to the hub |
 | Network | Tailscale | Private encrypted network, no open router ports |
 | Quality | pytest, ruff, jest | Tests and linting |
@@ -244,9 +244,24 @@ Every part explained, and one request from start to end: [docs/architecture.md](
 
 </details>
 
+## 📂 Where is what?
+
+| Folder | What is inside |
+|---|---|
+| 📱 [`mobile/`](mobile) | **The phone app:** screens, the lion, and the part that lets the hub find and ring the phone |
+| 🧠 [`hub/`](hub) | **The server on my computer:** [`devices`](hub/devices), [`security`](hub/security), [`brain`](hub/brain), [`speech`](hub/speech), [`readers`](hub/readers) (computer vision), [`basket`](hub/basket), [`life`](hub/life), [`reports`](hub/reports) |
+| 🔧 [`mcp_servers/`](mcp_servers) | **The tools the AI may use,** one folder per tool |
+| 💻 [`agents/`](agents) | **The small program on each laptop** that reports its status and opens apps |
+| 🚀 [`scripts/`](scripts) | **Start here to run it:** [`setup`](scripts/setup), [`devices`](scripts/devices) (pairing), [`evaluate`](scripts/evaluate) |
+| ✅ [`tests/`](tests) | **465 tests,** sorted like the hub |
+| 📊 [`data/`](data) | **Food table and test questions** (never personal data) |
+| 📚 [`docs/`](docs) | **To read more:** [`design`](docs/design), [`guides`](docs/guides), [`results`](docs/results), [`launch`](docs/launch) |
+
+Every folder has a short README that explains its files.
+
 ## 🎯 Is it any good?
 
-I measured it, the good and the bad ([how](docs/evaluation.md)):
+I measured it, the good and the bad ([how](docs/results/evaluation.md)):
 
 | | |
 |---|---|
@@ -265,7 +280,7 @@ I measured it, the good and the bad ([how](docs/evaluation.md)):
 - **Everything is written down.** An audit log shows who did what, and when.
 - **No open doors.** No router port is opened, and strangers get no answer.
 
-More, with what it does *not* protect against: [docs/security.md](docs/security.md).
+More, with what it does *not* protect against: [docs/design/security.md](docs/design/security.md).
 
 ## 🛠️ For developers
 
@@ -281,33 +296,13 @@ cd mobile; npm test
 
 ```powershell
 # 10. How good is the assistant? 162 questions on made-up devices, about a minute
-.\.venv\Scripts\python.exe scripts\eval_assistant.py
+.\.venv\Scripts\python.exe scripts\evaluate\eval_assistant.py
 
 # 11. How long does a spoken question take? Needs the running hub, about a minute
-.\.venv\Scripts\python.exe scripts\measure_voice.py
+.\.venv\Scripts\python.exe scripts\evaluate\measure_voice.py
 
 # 12. Optional: Spotify. Without a client id it tells you how to get one
-.\.venv\Scripts\python.exe scripts\spotify_login.py
-```
-
-</details>
-
-<details>
-<summary><b>Project layout</b></summary>
-
-<br>
-
-```
-hub/              FastAPI app, brain, speech, security, database
-mcp_servers/      one folder per MCP tool server
-agents/windows/   Python laptop agent
-agents/wake/      wake word listener for the Legion (optional)
-mobile/           Expo React Native app (+ Android agent)
-models/           model configs only, never weights
-data/             nutrition table, evaluation test sets
-tests/            pytest tests
-docs/             architecture, decisions, evaluation, security, progress, setup guides
-scripts/          setup and helper scripts
+.\.venv\Scripts\python.exe scripts\setup\spotify_login.py
 ```
 
 </details>
@@ -323,8 +318,8 @@ scripts/          setup and helper scripts
 | 2 | 6–10 | **Brain and voice** | Android agent, MCP + brain, voice pipeline, scenes and security pass, evaluation | Done |
 | 3 | 11–15 | **Life tracker** | Basket and notes RAG, routines and check-ins, vision + OCR + nightly batch, reports and evaluation, launch | Done |
 
-Daily log: [docs/progress.md](docs/progress.md). Choices and their reasons: [docs/decisions.md](docs/decisions.md). What went well and what did not:
-[docs/retrospective.md](docs/retrospective.md).
+Daily log: [docs/progress.md](docs/progress.md). Choices and their reasons: [docs/design/decisions.md](docs/design/decisions.md). What went well and what did not:
+[docs/results/retrospective.md](docs/results/retrospective.md).
 
 **Next:** correct the foods of a meal by hand, tokens that expire, an assistant that remembers the question before.
 

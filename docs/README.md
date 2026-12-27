@@ -1,21 +1,15 @@
 # docs/
 
-Start here:
+**New here?** Read [the main README](../README.md) first, then [the architecture](design/architecture.md).
 
-- `architecture.md`: system diagram and what each component does.
-- `decisions.md`: why we chose things (short decision records, ADR-001 to ADR-024).
-- `progress.md`: daily log of tickets done and blockers.
+| Folder | What you find there |
+|--------|---------------------|
+| [`design/`](design) | How Nexus is built and why: [architecture](design/architecture.md), [decisions](design/decisions.md) (ADR-001 to ADR-027), [security](design/security.md) |
+| [`guides/`](guides) | How to set things up: [the private network](guides/setup-tailscale.md), [the AI models](guides/models.md) |
+| [`results/`](results) | How well it works: [measurements](results/evaluation.md), [what went well and what did not](results/retrospective.md) |
+| [`launch/`](launch) | Showing it to people: [demo script](launch/demo-script.md), [LinkedIn post](launch/linkedin.md), [résumé lines](launch/resume.md), one slide |
+| [`demo/`](demo) | `nexus-demo.mp4`, the narrated film, and `sprint2.mp4`, an older clip; both from the browser version of the app |
+| [`images/`](images) | The pictures in the README |
 
-The AI and the checks:
-
-- `evaluation.md`: how good and how fast the assistant is, and the mistakes we fixed.
-- `models.md`: every AI model, its speed and GPU memory, and the problems we fixed.
-- `security.md`: what protects Nexus, what the review found, and the known limits.
-
-Guides:
-
-- `setup-tailscale.md`: checklist for the private network.
-- `project-context.md`: the whole project in one file, to give a new Claude chat full context.
-- `demo-script.md`: what to show in three minutes, and likely questions.
-- `demo/`: `nexus-demo.mp4`, the narrated film (2:21), and `sprint2.mp4`, an older clip; both from the browser version of the app
-  with the real hub.
+Two diaries stay on top: [`progress.md`](progress.md), the daily log of tickets, and [`project-context.md`](project-context.md), the whole
+project in one long file.

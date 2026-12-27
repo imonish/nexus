@@ -12,7 +12,7 @@ from typing import Literal
 from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-from hub.protocol import APP_NAME_PATTERN, DEVICE_ID_PATTERN
+from hub.devices.protocol import APP_NAME_PATTERN, DEVICE_ID_PATTERN
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
@@ -54,7 +54,7 @@ class AgentSettings(BaseSettings):
 
     hub_url: str = "ws://127.0.0.1:8000/ws/agent"
     device_id: str = Field(default_factory=default_device_id, pattern=DEVICE_ID_PATTERN)
-    token: SecretStr = SecretStr("")  # made on the hub by scripts/pair_device.py
+    token: SecretStr = SecretStr("")  # made on the hub by scripts/devices/pair_device.py
     interval_seconds: float = Field(default=5.0, gt=0)
     top_processes: int = Field(default=15, ge=1, le=100)
     # When the hub is offline: retry after about this long, doubling up to the maximum.

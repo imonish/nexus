@@ -41,7 +41,7 @@ class Device(SQLModel, table=True):
 
 
 class PairCode(SQLModel, table=True):
-    """A one-time code that waits for a phone (hub/joining.py). Only its hash is kept."""
+    """A one-time code that waits for a phone (hub/security/joining.py). Only its hash is kept."""
 
     __tablename__ = "pair_codes"
 

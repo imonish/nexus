@@ -12,11 +12,11 @@ from typing import Any
 
 from starlette.datastructures import State
 
-from hub.auth import Caller
 from hub.brain.topics import is_about_music, is_about_notes
 from hub.brain.when import said_days, said_time
 from hub.life.models import LiveLife, RoutineInput
 from hub.life.store import sunday_first
+from hub.security.auth import Caller
 from mcp_servers.routine import RoutineLine
 
 ROUTINES = re.compile(

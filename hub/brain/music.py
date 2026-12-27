@@ -5,7 +5,7 @@ from collections.abc import Awaitable
 
 from starlette.datastructures import State
 
-from hub.auth import Caller
+from hub.security.auth import Caller
 from hub.spotify import SpotifyError
 from mcp_servers.music import MusicError
 

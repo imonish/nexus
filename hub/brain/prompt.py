@@ -1,7 +1,7 @@
 """What the brain is told before every question (NX-704).
 
-Tuned against data/eval/assistant.json with scripts/eval_assistant.py. Change a line here, run
-it, and keep the change only if the score does not drop. What we learned with qwen2.5:3b:
+Tuned against data/eval/assistant.json with scripts/evaluate/eval_assistant.py. Change a line here,
+run it, and keep the change only if the score does not drop. What we learned with qwen2.5:3b:
 
 - "Call X for ..." per tool works better than a list of general rules (33 -> 37 of 38).
 - Example conversations made it worse (30): the model copied the last sentence of an example,

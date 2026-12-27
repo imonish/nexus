@@ -13,7 +13,7 @@ from typing import Any
 
 import psutil
 
-from hub.protocol import BatteryStatus, ProcessInfo, StatusReport, SystemStatus
+from hub.devices.protocol import BatteryStatus, ProcessInfo, StatusReport, SystemStatus
 
 MB = 1024**2
 GB = 1024**3

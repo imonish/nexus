@@ -39,7 +39,7 @@ docs/demo/sprint1.mp4
 # --- Runtime data ---
 data/chroma/
 data/photos/
-# Free photos that scripts/get_meal_photos.py downloads (licences: data/eval/meals/sources.json)
+# Free photos that scripts/evaluate/get_meal_photos.py downloads (licences: data/eval/meals/sources.json)
 data/eval/meals/*.jpg
 logs/
 *.log

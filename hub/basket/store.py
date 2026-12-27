@@ -1,4 +1,7 @@
-"""The basket's rows in SQLite and its photos on disk (NX-1101). Blocking, like hub/store.py."""
+"""The basket's rows in SQLite and its photos on disk (NX-1101).
+
+Blocking, like hub/devices/store.py.
+"""
 
 import uuid
 from datetime import UTC, datetime

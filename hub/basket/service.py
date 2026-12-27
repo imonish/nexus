@@ -12,7 +12,7 @@ from hub.database import BasketRecord
 
 logger = logging.getLogger("nexus.hub.basket")
 
-# Below this, notes have nothing to do with the question (docs/evaluation.md).
+# Below this, notes have nothing to do with the question (docs/results/evaluation.md).
 MIN_SIMILARITY = 0.55
 
 

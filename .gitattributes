@@ -3,3 +3,5 @@
 * text=auto eol=lf
 *.bat text eol=crlf
 *.cmd text eol=crlf
+# Built from mobile/stage by a script (3 MB, the lion is inside): GitHub should not count it as code.
+mobile/assets/lion/stage.html linguist-generated=true

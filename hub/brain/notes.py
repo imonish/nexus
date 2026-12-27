@@ -5,9 +5,9 @@ import re
 
 from starlette.datastructures import State
 
-from hub.auth import Caller
 from hub.basket import NotesUnavailable
 from hub.basket.models import MAX_NOTE, LiveBasket
+from hub.security.auth import Caller
 from mcp_servers.notes import NoteError
 
 FEW = 3  # notes for one answer: more only confuse a 3B model

@@ -14,9 +14,9 @@ Sprint 1 · Device hub · budget 5.5 h
 |--------|-------|--------|-------|
 | NX-101 | GitHub repo and folder structure | ✅ Done | Folders with READMEs, `.gitignore`, `.env.example`, MIT `LICENSE`, `CLAUDE.md`, all committed. On GitHub since 2026-12-27: <https://github.com/imonish/nexus>. |
 | NX-102 | Python and Node environments | ✅ Done | Python 3.11.9, Node 26.13.0, npm 11.20.0, Git 2.56.0. `.venv` + pinned `requirements.txt`, `hub/config.py`, `GET /health`. Expo CLI runs (`create-expo-app --help`). |
-| NX-103 | Ollama and the brain model | ✅ Done | Ollama 0.40.24 installed, `qwen2.5:3b` pulled. `scripts/check_ollama.py` got a reply in 0.23 s at 128 tokens/s. ADR-001 updated with the measurements. |
-| NX-104 | Tailscale network | 🟡 Docs done, manual steps open | `docs/setup-tailscale.md` checklist and `scripts/run_hub.ps1`. Tailscale is not installed on any device yet. |
-| NX-105 | Architecture diagram and README | ✅ Done | `docs/architecture.md` (Mermaid + one paragraph per component) and full `README.md`. |
+| NX-103 | Ollama and the brain model | ✅ Done | Ollama 0.40.24 installed, `qwen2.5:3b` pulled. `scripts/setup/check_ollama.py` got a reply in 0.23 s at 128 tokens/s. ADR-001 updated with the measurements. |
+| NX-104 | Tailscale network | 🟡 Docs done, manual steps open | `docs/guides/setup-tailscale.md` checklist and `scripts/run_hub.ps1`. Tailscale is not installed on any device yet. |
+| NX-105 | Architecture diagram and README | ✅ Done | `docs/design/architecture.md` (Mermaid + one paragraph per component) and full `README.md`. |
 
 ### Verified today
 
@@ -25,19 +25,19 @@ Sprint 1 · Device hub · budget 5.5 h
 - `ruff check` and `ruff format --check`: clean.
 - `scripts/run_hub.ps1` started the hub; `http://127.0.0.1:8000/health` returned
   `{"status":"ok","service":"nexus-hub","version":"0.1.0"}`.
-- `scripts/check_ollama.py` with Ollama not running: prints a clear error and exits with code 1.
+- `scripts/setup/check_ollama.py` with Ollama not running: prints a clear error and exits with code 1.
   With Ollama running: a one-sentence reply in 0.23 s.
-- `scripts/check_models.py`: all nine models pass.
-- `scripts/download_models.py` run again with everything present: 19 s, nothing downloaded twice.
+- `scripts/setup/check_models.py`: all nine models pass.
+- `scripts/setup/download_models.py` run again with everything present: 19 s, nothing downloaded twice.
 
 ### Extra: every AI model installed and tested
 
 - Downloaded all nine models on the model list, about 10 GB: brain, speech to text, text to
   speech, notes search, receipt OCR and meal photos, plus the wake word and two backups.
-- New scripts with tests: `scripts/download_models.py`, and `scripts/check_models.py` with its
-  checks in `scripts/model_checks.py`.
+- New scripts with tests: `scripts/setup/download_models.py`, and `scripts/setup/check_models.py` with its
+  checks in `scripts/setup/model_checks.py`.
 - All nine pass their smoke test. Speeds, GPU memory and the problems we fixed are in
-  [models.md](models.md). Speech and OCR run on the CPU: ADR-002 in [decisions.md](decisions.md).
+  [models.md](guides/models.md). Speech and OCR run on the CPU: ADR-002 in [decisions.md](design/decisions.md).
 - **Main finding:** the brain (2.1 GB) and the meal-photo model `qwen2.5vl:3b` (4.0 GB) cannot
   share the 6 GB GPU. Ollama swaps them by itself, and the brain takes ~3 s to come back.
   The notes-search model and `moondream` fit next to the brain. This supports running photos in
@@ -48,14 +48,14 @@ Sprint 1 · Device hub · budget 5.5 h
 - [ ] Repo pushed to GitHub with the full folder structure: committed locally, push pending (owner)
 - [x] `pytest` passes
 - [x] `GET /health` works on the Legion at `http://localhost:8000/health`
-- [x] `python scripts/check_ollama.py` prints a reply and response time
+- [x] `python scripts/setup/check_ollama.py` prints a reply and response time
 - [ ] The same `/health` URL opens from the phone over Tailscale: needs Tailscale + firewall rule
 - [x] `docs/progress.md` updated
 
 ### Blocked / waiting on the owner
 
 - **Tailscale** on the Legion, Yoga and phone, plus the firewall rule: follow
-  `docs/setup-tailscale.md`.
+  `docs/guides/setup-tailscale.md`.
 - **GitHub push:** create an empty repo called `nexus` on github.com (no README, licence or
   `.gitignore`; the repo already has them), then push the local commits to it.
 
@@ -91,9 +91,9 @@ Sprint 1 · Device hub
 |--------|-------|--------|-------|
 | NX-201 | Battery, charging, CPU, RAM, uptime | ✅ Done | `agents/windows/collector.py`, plus disk use and the computer's name. psutil cannot tell "charging" from "plugged in and full", so the field is called `plugged_in`. |
 | NX-202 | Running processes | ✅ Done | Name, PID, CPU (a share of the whole CPU, as in Task Manager) and memory. Sends the total count and the 15 busiest. |
-| NX-203 | Status JSON to the hub every 5 s | ✅ Done | WebSocket `/ws/agent` on the hub; shared message models in `hub/protocol.py`; per-device pairing tokens (`hub/security.py`, `scripts/pair_device.py`); `GET /devices` and `scripts/show_devices.py` to see the result. ADR-003, ADR-004. |
+| NX-203 | Status JSON to the hub every 5 s | ✅ Done | WebSocket `/ws/agent` on the hub; shared message models in `hub/devices/protocol.py`; per-device pairing tokens (`hub/security/tokens.py`, `scripts/devices/pair_device.py`); `GET /devices` and `scripts/devices/show_devices.py` to see the result. ADR-003, ADR-004. |
 | NX-204 | Auto-reconnect when the hub is offline | ✅ Done | Waits about 1, 2, 4 … at most 30 s between tries. Stops with a clear message if the hub refuses its token. Tested by killing and restarting the real hub. |
-| NX-205 | Unit tests for the status collector | ✅ Done | `tests/test_agent_collector.py`: 12 tests. 60 new tests today, 77 in total. |
+| NX-205 | Unit tests for the status collector | ✅ Done | `tests/laptop_agent/test_agent_collector.py`: 12 tests. 60 new tests today, 77 in total. |
 
 ### Verified today
 
@@ -178,9 +178,9 @@ Sprint 1 · Device hub · budget 6 h
 
 | Ticket | Title | Status | Notes |
 |--------|-------|--------|-------|
-| NX-301 | SQLite schema: devices, status, actions_log | ✅ Done | `hub/database.py` (SQLModel tables) and `hub/store.py` (every read and write). Reports older than 24 h are deleted. ADR-006. |
-| NX-302 | REST endpoints: register device, latest status | ✅ Done | `hub/api.py`: `POST /devices`, `GET /devices`, `GET /devices/{id}`, `GET /devices/{id}/status`, `GET /devices/{id}/history`, `DELETE /devices/{id}`, `GET /actions`. |
-| NX-303 | WebSocket that pushes live status to clients | ✅ Done | `hub/live.py`: `/ws/live` sends a snapshot, then every report and every connect or disconnect as it happens. |
+| NX-301 | SQLite schema: devices, status, actions_log | ✅ Done | `hub/database.py` (SQLModel tables) and `hub/devices/store.py` (every read and write). Reports older than 24 h are deleted. ADR-006. |
+| NX-302 | REST endpoints: register device, latest status | ✅ Done | `hub/devices/api.py`: `POST /devices`, `GET /devices`, `GET /devices/{id}`, `GET /devices/{id}/status`, `GET /devices/{id}/history`, `DELETE /devices/{id}`, `GET /actions`. |
+| NX-303 | WebSocket that pushes live status to clients | ✅ Done | `hub/devices/live.py`: `/ws/live` sends a snapshot, then every report and every connect or disconnect as it happens. |
 | NX-304 | Device pairing token so only your agents can connect | ✅ Done | Random token per device, only its SHA-256 hash stored; kinds `laptop`, `phone`, `app`; `PAIRING_SECRET` is now the owner key. Replaces ADR-004 with ADR-005. The agent did not change. |
 | NX-305 | Swagger docs check and error handling | ✅ Done | `/docs` has an Authorize button and lists every error answer; all errors are `{"detail": "..."}`; a bug answers 500 without inner details. |
 
@@ -254,11 +254,11 @@ Sprint 1 · Device hub · budget 5.5 h
 
 | Ticket | Title | Status | Notes |
 |--------|-------|--------|-------|
-| NX-401 | Endpoint: list processes for a device | ✅ Done | `GET /devices/{id}/processes?sort=cpu|memory|name&limit=`: the hub asks the agent live over its WebSocket (`hub/commands.py`). |
+| NX-401 | Endpoint: list processes for a device | ✅ Done | `GET /devices/{id}/processes?sort=cpu|memory|name&limit=`: the hub asks the agent live over its WebSocket (`hub/devices/commands.py`). |
 | NX-402 | Kill process and open app actions in the agent | ✅ Done | `agents/windows/actions.py`. Kill checks the PID still has the expected name; open uses only the laptop's `AGENT_APPS`. |
 | NX-403 | Confirmation step required for risky actions | ✅ Done | `POST /devices/{id}/actions` answers 202 + action id for `kill_process`; `POST /actions/{id}/confirm` or `/cancel`, same caller only, within 60 s. ADR-007. |
 | NX-404 | Write every action to the audit log | ✅ Done | requested, refused, cancelled, expired, done/failed; also pushed to `/ws/live` as `{"type":"action"}`. |
-| NX-405 | Install agent on the Yoga as a startup service | 🟡 Script ready, Yoga install waits | `scripts/install_agent_task.ps1` (Task Scheduler at logon; `-DryRun` checked on the Legion). Installing on the Yoga needs the Yoga, Tailscale (NX-104) and the repo copied (NX-101). |
+| NX-405 | Install agent on the Yoga as a startup service | 🟡 Script ready, Yoga install waits | `scripts/setup/install_agent_task.ps1` (Task Scheduler at logon; `-DryRun` checked on the Legion). Installing on the Yoga needs the Yoga, Tailscale (NX-104) and the repo copied (NX-101). |
 
 ### Verified today
 
@@ -302,7 +302,7 @@ Sprint 1 · Device hub · budget 6 h
 |--------|-------|--------|-------|
 | NX-501 | Expo app: device cards with battery, online, CPU | ✅ Done | `mobile/` (Expo SDK 58, TypeScript). Live over `/ws/live` on the phone; polls every 5 s in a browser. |
 | NX-502 | Task manager screen with close-app button | ✅ Done | Sort by CPU / memory / name, search by name or PID, Refresh, Close, and Open buttons for the laptop's `AGENT_APPS`. |
-| NX-503 | Connect over Tailscale on mobile data | ✅ Done | Tested on the OnePlus 11 with Expo Go: the hub saw the phone's requests from its Tailscale address (100.x) and it opened Calculator and Notepad on the Legion. Checklist: [mobile/README.md](../mobile/README.md#on-the-phone-owner-checklist-nx-503). |
+| NX-503 | Connect over Tailscale on mobile data | ✅ Done | Tested on the OnePlus 11 with Expo Go: the hub saw the phone's requests from its Tailscale address (100.x) and it opened Calculator and Notepad on the Legion. Checklist: [mobile/README.md](../mobile/README.md#first-setup-on-the-phone-owner-checklist-nx-503). |
 | NX-504 | App PIN lock before any control action | ✅ Done | Salted SHA-256, 5 wrong tries = 30 s lock; the PIN sheet is the hub's confirm step for Close. ADR-008. |
 | NX-505 | Sprint 1 review: record a 30-second demo clip | ✅ Done | The phone app opening Notepad on the Legion. The clip is not in git: it shows the phone's clipboard with an old device key. |
 
@@ -522,7 +522,7 @@ Sprint 2 · Brain and voice · "The local LLM understands a request and calls th
 
 The owner asked for the most efficient one. `qwen2.5:3b` stays (2.2 GB on the GPU, 0.3 s per answer).
 `qwen3:4b` always thinks first and did not finish the test in three minutes. Two newer ones are worth a
-try ([models.md](models.md#is-there-a-better-brain-2026-12-22), ADR-012).
+try ([models.md](guides/models.md#is-there-a-better-brain-2026-12-22), ADR-012).
 
 ## Day 8 (2026-12-22): Voice pipeline
 
@@ -533,7 +533,7 @@ try ([models.md](models.md#is-there-a-better-brain-2026-12-22), ADR-012).
 | NX-801 | Push-to-talk in the app | ✅ Done | Hold the mic, talk, let go. |
 | NX-802 | faster-whisper on the hub | ✅ Done | `small`, int8, on the CPU. It gets a list of our names, else "Legion" becomes "region". |
 | NX-803 | Piper, audio back to the phone | ✅ Done | The answer is kept in memory for ten minutes, only for the device that asked. Long answers are cut to about 14 s; the screen shows all of it. |
-| NX-804 | Measure voice-to-action latency | ✅ Done | `scripts/measure_voice.py`: **3.3 s** in the middle, 4.4 s at worst: hear 2.0, think 1.1, speak 0.1 ([evaluation.md](evaluation.md)). |
+| NX-804 | Measure voice-to-action latency | ✅ Done | `scripts/evaluate/measure_voice.py`: **3.3 s** in the middle, 4.4 s at worst: hear 2.0, think 1.1, speak 0.1 ([evaluation.md](results/evaluation.md)). |
 | NX-805 | Wake word on the Legion | 🟡 Built, not tried with a real microphone | `agents/wake/`, off until started. With recordings: 4 of 4 woke it, no false alarm. The phrase is "Hey Jarvis" for now. |
 
 ### Bugs found and fixed
@@ -548,9 +548,9 @@ try ([models.md](models.md#is-there-a-better-brain-2026-12-22), ADR-012).
 | Ticket | Title | Status | Notes |
 |--------|-------|--------|-------|
 | NX-901 | Scene "I'm home" opens work apps and music | ✅ Done | One tap on Home, or say it. Tried for real: VS Code, Chrome and Spotify opened in about a second. Scenes are a line in `.env` (ADR-014). |
-| NX-902 | Spotify: play, pause, search a song | 🟡 Built and tested with a pretend Spotify | Needs the owner's free Spotify developer app and Premium: `scripts\spotify_login.py` shows the steps (ADR-015). Until then "I'm home" opens Spotify's page. |
-| NX-903 | Security review | ✅ Done | Seven findings fixed, limits written down: [security.md](security.md). |
-| NX-904 | Rate limit and input validation on all endpoints | ✅ Done | `hub/guard.py`; request sizes; unknown fields refused. A test walks through every route. |
+| NX-902 | Spotify: play, pause, search a song | 🟡 Built and tested with a pretend Spotify | Needs the owner's free Spotify developer app and Premium: `scripts\setup\spotify_login.py` shows the steps (ADR-015). Until then "I'm home" opens Spotify's page. |
+| NX-903 | Security review | ✅ Done | Seven findings fixed, limits written down: [security.md](design/security.md). |
+| NX-904 | Rate limit and input validation on all endpoints | ✅ Done | `hub/security/guard.py`; request sizes; unknown fields refused. A test walks through every route. |
 
 ### The most important finding
 
@@ -570,7 +570,7 @@ our careful "Tailscale only" rule did nothing. The hub now checks the address it
 |--------|-------|--------|-------|
 | NX-1001 | 50 test commands with expected tool calls | ✅ Done | 126 in [data/eval/assistant.json](../data/eval/assistant.json). |
 | NX-1002 | Run them; record accuracy and latency | ✅ Done | **22 of 24** on questions it had never seen; 126 of 126 after the fixes; 0.30 s per answer. |
-| NX-1003 | Fix the top 5 failures | ✅ Done | The five worst and three smaller ones, each with a test ([evaluation.md](evaluation.md)). |
+| NX-1003 | Fix the top 5 failures | ✅ Done | The five worst and three smaller ones, each with a test ([evaluation.md](results/evaluation.md)). |
 | NX-1004 | Sprint 2 demo clip | ✅ Done | [demo/sprint2.mp4](demo/sprint2.mp4), 59 s. The phone was not connected, so it shows the browser version of the app with the real hub; the question is a computer voice. It was recorded while VS Code and Chrome were starting, so the spoken answer takes longer than usual. |
 
 ### Verified
@@ -585,7 +585,7 @@ our careful "Tailscale only" rule did nothing. The hub now checks the address it
 - "Is Notepad running?" "No", although it was.
 - The test set said 98 of 98 at that time. It asks about both now.
 - **Charging was often wrong** (17 of 48): "running on battery power" with the charger in. Found while rehearsing
-  the demo, when the set said 110 of 110. Fixed with clearer words and a check ([evaluation.md](evaluation.md)).
+  the demo, when the set said 110 of 110. Fixed with clearer words and a check ([evaluation.md](results/evaluation.md)).
 
 ### Sprint 2 review
 
@@ -601,8 +601,8 @@ model was never needed.
 ### Still open (only the owner can do these)
 
 - **Install the last build:** plug the phone in. Then check "I'm home" and the long tool lines on it.
-- **Spotify (NX-902):** make the developer app, put its Client ID in `.env`, run `scripts\spotify_login.py`.
-- **The two `python.exe` firewall rules:** the command is in [security.md](security.md#known-limits).
+- **Spotify (NX-902):** make the developer app, put its Client ID in `.env`, run `scripts\setup\spotify_login.py`.
+- **The two `python.exe` firewall rules:** the command is in [security.md](design/security.md#known-limits).
 - **Where the project lives:** it is inside OneDrive, so `.env` and the database go to Microsoft's cloud.
 - **Try with your own voice:** the mic in the app, the wake word (`python -m agents.wake`), and closing an app
   with the PIN.
@@ -625,7 +625,7 @@ model was never needed.
 |--------|-------|--------|-------|
 | NX-1101 | Basket: upload a photo or receipt to a queue with a type tag | ✅ Done | `POST /basket/photo?kind=meal` or `receipt`. Photos wait as "pending"; Day 13 reads them. |
 | NX-1102 | Notes MCP server: `save_note`, `search_notes` | ✅ Done | The assistant offers them only when the question is about notes. |
-| NX-1103 | ChromaDB embeddings for note search (RAG) | ✅ Done | Right note first for **12 of 12** questions; about 0.3 s per search ([evaluation.md](evaluation.md)). |
+| NX-1103 | ChromaDB embeddings for note search (RAG) | ✅ Done | Right note first for **12 of 12** questions; about 0.3 s per search ([evaluation.md](results/evaluation.md)). |
 | NX-1104 | Voice note: speak a diary entry, saved as text | ✅ Done | Tap, talk (up to 2 minutes), tap. Five seconds of speech take 2.5 s. |
 
 ### Verified
@@ -649,7 +649,7 @@ model was never needed.
 
 - Names are hard to hear: "Ravi" became "Revy". Tap the note to correct it.
 - A note or photo can be corrected, not deleted yet. *(Day 15: it can.)*
-- Notes and photos are in the project folder, which OneDrive copies to Microsoft's cloud ([security.md](security.md)).
+- Notes and photos are in the project folder, which OneDrive copies to Microsoft's cloud ([security.md](design/security.md)).
 
 **Next:** Day 12, routines and check-ins.
 
@@ -673,7 +673,7 @@ model was never needed.
 | NX-1302 | Vision server: meal photo to foods and portions | ✅ Done | Finds about two thirds of the foods on real photos (see NX-1404). 2 s for each photo. |
 | NX-1303 | Calorie range from an Indian nutrition table | ✅ Done | 101 foods. The values are approximate ([data/README.md](../data/README.md)). |
 | NX-1304 | Nightly batch: load each model once, process, unload | ✅ Done | At 02:00, or **Read now** in the Basket tab. |
-| NX-1305 | Record peak VRAM and load times | ✅ Done | In the table `batch_runs`; numbers in [evaluation.md](evaluation.md). |
+| NX-1305 | Record peak VRAM and load times | ✅ Done | In the table `batch_runs`; numbers in [evaluation.md](results/evaluation.md). |
 
 ## Day 14 (2026-12-23): Reports and final evaluation
 
@@ -682,7 +682,7 @@ model was never needed.
 | NX-1401 | Daily summary by the brain | ✅ Done | The hub counts, the brain only writes the sentence, and the hub checks it. |
 | NX-1402 | Weekly report: sleep, meals, gym, spending | ✅ Done | Sleep is typed in (Life → Sleep last night). |
 | NX-1403 | Evaluate 20 receipts: % of fields right | ✅ Done | **77 of 80 fields (96%)**, on receipts we made ourselves. |
-| NX-1404 | Evaluate 20 meal photos: calorie error | ✅ Done | On the 10 test photos: **64% of foods found, calories 27% off on average**, 20% in the middle ([evaluation.md](evaluation.md#meals-nx-1404-the-weakest-part)). |
+| NX-1404 | Evaluate 20 meal photos: calorie error | ✅ Done | On the 10 test photos: **64% of foods found, calories 27% off on average**, 20% in the middle ([evaluation.md](results/evaluation.md#meals-nx-1404-the-weakest-part)). |
 
 ### Verified (Days 12 to 14)
 
@@ -707,9 +707,9 @@ There was no board for this day, so there are no ticket numbers.
 |------|--------|-------|
 | Delete a note or photo | ✅ Done | In the app, with "Are you sure?". The file and the search entry go too. |
 | Add and ask about routines by voice | ✅ Done | New `routine` MCP server (ADR-023). |
-| Start the hub at sign-in | ✅ Script ready | `scripts/install_hub_task.ps1`. Only the dry run was tried; **the owner installs it**. |
+| Start the hub at sign-in | ✅ Script ready | `scripts/setup/install_hub_task.ps1`. Only the dry run was tried; **the owner installs it**. |
 | Docker files | 🟡 Written, not tried | Docker is not installed here (ADR-024). |
-| README, demo script, picture of the app | ✅ Done | [demo-script.md](demo-script.md) |
+| README, demo script, picture of the app | ✅ Done | [demo-script.md](launch/demo-script.md) |
 | Android app 1.0.0 | ✅ Built | **Not on the phone yet**: it was not connected. |
 
 ### Verified (Day 15)
@@ -738,7 +738,7 @@ The list is in [project-context.md](project-context.md), section 12.
 | NX-1502 | README: setup guide, architecture diagram, results | ✅ Done | With the new look and the QR pairing. |
 | NX-1503 | Record a 2–3 minute demo video | ✅ Done | [demo/nexus-demo.mp4](demo/nexus-demo.mp4), 2:21. The browser version of the app, a computer voice, sample data, the real models. |
 | NX-1504 | Resume line, LinkedIn post, college PPT slide | ✅ Written | In [launch/](launch/). **The owner posts it himself.** |
-| NX-1505 | Retrospective | ✅ Done | [retrospective.md](retrospective.md) |
+| NX-1505 | Retrospective | ✅ Done | [retrospective.md](results/retrospective.md) |
 
 Also done, without a ticket:
 
@@ -789,6 +789,8 @@ Also done, without a ticket:
   Now the app waits only for the quick lists; reports and note searches refresh on their own (`lib/hooks/refresh.ts`, with a test).
 - **New film and README (NX-1502, NX-1503):** the film (2:21, narrated) explains what Nexus is, shows every feature in the real app, and how to run
   it on your own computer and phone. The README has moving previews of the app, things to say, and three steps to run it; the technical parts fold out.
+- **Files sorted into folders by topic (ADR-027):** `hub/devices`, `hub/security`, and tests, scripts and docs in groups. 76 files moved, no change in
+  what the code does. The README has a map of the folders.
 - **On GitHub (NX-101):** before the upload, every version of every file was searched for keys and private details. The search found nothing, but
   watching the clips did: the Sprint 1 clip showed the phone's clipboard with an old device key (replaced since). The public history is a cleaned
   copy: the same commits without that clip, and with GitHub's private address instead of the owner's e-mail.

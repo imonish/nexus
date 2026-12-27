@@ -10,7 +10,7 @@ from fastapi.testclient import TestClient
 from pydantic import SecretStr
 
 from hub.config import Settings
-from hub.protocol import DEVICE_HEADER
+from hub.devices.protocol import DEVICE_HEADER
 
 SECRET = "s" * 40
 OWNER = {"Authorization": f"Bearer {SECRET}"}
@@ -37,7 +37,7 @@ def hub_settings(folder: Path, secret: str = SECRET, **overrides: Any) -> Settin
 
 
 def hub_client(app: FastAPI, **options: Any) -> TestClient:
-    """A client on "this laptop": the hub refuses addresses it does not know (hub/guard.py)."""
+    """A client on "this laptop": hub/security/guard.py refuses addresses it does not know."""
     return TestClient(app, client=("127.0.0.1", 50_000), **options)
 
 

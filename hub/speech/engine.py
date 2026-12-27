@@ -58,13 +58,13 @@ class SpeechEngine:
                     device=s.whisper_device,
                     compute_type=s.whisper_compute_type,
                     # Without this it asks huggingface.co for a newer model at every start.
-                    # Nexus is local-first: only scripts/download_models.py goes online.
+                    # Nexus is local-first: only scripts/setup/download_models.py goes online.
                     local_files_only=True,
                 )
             except Exception as exc:  # a missing or broken download
                 logger.exception("Whisper did not load")
                 raise SpeechError(
-                    "The hub could not load its speech model (scripts/download_models.py)"
+                    "The hub could not load its speech model (scripts/setup/download_models.py)"
                 ) from exc
             logger.info(
                 "Whisper %s loaded in %.1f s", s.whisper_model, time.perf_counter() - started
@@ -75,7 +75,9 @@ class SpeechEngine:
         if self._voice is None:
             path = self._settings.piper_voice
             if not path.exists():
-                raise SpeechError("The hub's voice file is missing (scripts/download_models.py)")
+                raise SpeechError(
+                    "The hub's voice file is missing (scripts/setup/download_models.py)"
+                )
             try:
                 from piper_tts import PiperVoice
             except ImportError:

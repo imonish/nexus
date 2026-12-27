@@ -18,7 +18,7 @@ import { TypeCode } from './TypeCode';
 
 /**
  * Step 1 of pairing. The laptop shows a QR code with the hub's address and a code that works once
- * (scripts/pair_phone.py). The app scans it, swaps the code for its own token and is connected.
+ * (scripts/devices/pair_phone.py). The app scans it, swaps the code for its own token and is connected.
  * The same two things can be typed.
  *
  * Scanning here connects at once: pointing the camera at the laptop is the owner's yes. A link

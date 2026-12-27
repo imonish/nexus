@@ -1,6 +1,6 @@
 # Resume lines (NX-1504)
 
-Pick **one** size. Every number is measured and written down in [evaluation.md](../evaluation.md), so you can prove it.
+Pick **one** size. Every number is measured and written down in [evaluation.md](../results/evaluation.md), so you can prove it.
 
 ## One line
 

@@ -9,8 +9,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Path, Query, Request, Response, status
 
-from hub.api import errors
-from hub.auth import Caller, require_controller
+from hub.devices.api import errors
 from hub.life.models import (
     CheckIn,
     CheckInAnswer,
@@ -21,6 +20,7 @@ from hub.life.models import (
     RoutineInput,
     SleepInput,
 )
+from hub.security.auth import Caller, require_controller
 
 router = APIRouter(tags=["life"])
 

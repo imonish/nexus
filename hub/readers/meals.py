@@ -18,7 +18,7 @@ LONGEST_SIDE = 1024  # enough to tell dishes apart; every extra pixel costs GPU 
 MAX_FOODS = 12
 
 # The small model sees the food but does not know the Indian names: poha was "rice", upma "dal".
-# With these hints before the task it finds more foods (docs/evaluation.md, NX-1404).
+# With these hints before the task it finds more foods (docs/results/evaluation.md, NX-1404).
 QUESTION = """This photo shows a meal, probably Indian food. List every food and drink you can see, also the
 small bowls of sauce.
 Hints for the name:
