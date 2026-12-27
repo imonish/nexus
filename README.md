@@ -40,7 +40,7 @@ Think of a smart assistant, but **the brain is in your own room** and not in som
 </tr>
 </table>
 
-<sub>These are recordings of the real app (its browser version) with the real AI models on my laptop. The data is made up, and the narrator is a computer voice.</sub>
+<sub>These are recordings of the real app (its browser version) with the real AI models on my laptop. The data is made up, and the narrator is an AI voice too.</sub>
 
 ## 💬 Things you can say
 
@@ -330,5 +330,7 @@ Daily log: [docs/progress.md](docs/progress.md). Choices and their reasons: [doc
 - **Lion:** "Panthera spelaea" by Joanna Kobierska, lion base by Ken Barthelmey, CC BY. Splat version by
   [Three Blocks](https://threejs-blocks.com/license/). Re-lit and animated for Nexus.
 - **Font:** Host Grotesk, SIL Open Font License 1.1 ([licence](mobile/assets/fonts/OFL.txt)). **Icons:** Lucide, ISC.
+- **Narrator of the film:** [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M), an open voice model, Apache 2.0. It ran on my laptop, like
+  everything else.
 
 **Licence:** the code is [MIT](LICENSE). Use it, change it, have fun.

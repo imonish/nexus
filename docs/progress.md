@@ -736,7 +736,7 @@ The list is in [project-context.md](project-context.md), section 12.
 |--------|-------|--------|-------|
 | NX-1501 | docker-compose for hub and MCP servers | 🟡 Written, not tried | From Day 15. The image was never built: Docker is not installed here (ADR-024). |
 | NX-1502 | README: setup guide, architecture diagram, results | ✅ Done | With the new look and the QR pairing. |
-| NX-1503 | Record a 2–3 minute demo video | ✅ Done | [demo/nexus-demo.mp4](demo/nexus-demo.mp4), 2:21. The browser version of the app, a computer voice, sample data, the real models. |
+| NX-1503 | Record a 2–3 minute demo video | ✅ Done | [demo/nexus-demo.mp4](demo/nexus-demo.mp4), 2:21. The browser version of the app, an AI narrator, sample data, the real models. |
 | NX-1504 | Resume line, LinkedIn post, college PPT slide | ✅ Written | In [launch/](launch/). **The owner posts it himself.** |
 | NX-1505 | Retrospective | ✅ Done | [retrospective.md](results/retrospective.md) |
 
@@ -789,6 +789,8 @@ Also done, without a ticket:
   Now the app waits only for the quick lists; reports and note searches refresh on their own (`lib/hooks/refresh.ts`, with a test).
 - **New film and README (NX-1502, NX-1503):** the film (2:21, narrated) explains what Nexus is, shows every feature in the real app, and how to run
   it on your own computer and phone. The README has moving previews of the app, things to say, and three steps to run it; the technical parts fold out.
+- **A more natural narrator (NX-1503):** the owner found the film's voice robotic. Kokoro-82M speaks it now, on the laptop's processor. Whisper
+  hears all 23 lines right; with Piper it got 4 wrong. The app itself still answers with Piper.
 - **Files sorted into folders by topic (ADR-027):** `hub/devices`, `hub/security`, and tests, scripts and docs in groups. 76 files moved, no change in
   what the code does. The README has a map of the folders.
 - **On GitHub (NX-101):** before the upload, every version of every file was searched for keys and private details. The search found nothing, but
