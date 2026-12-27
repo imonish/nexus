@@ -6,7 +6,9 @@
     Registers a Windows Task Scheduler task, "Nexus Agent", that runs at your logon:
         .venv\Scripts\pythonw.exe -m agents.windows --log-file logs\agent.log
     pythonw runs it without a window; the log goes to logs\agent.log (1 MB, 3 old copies).
-    If the agent stops, Windows starts it again after 1 minute. It keeps running on battery.
+    Windows looks once a minute whether the agent still runs, and starts it again if not. It keeps
+    running on battery. To stop it for a while: Disable-ScheduledTask "Nexus Agent", then
+    Stop-ScheduledTask "Nexus Agent"; Enable-ScheduledTask "Nexus Agent" brings it back.
 
     Why a logon task and not a Windows service: a service runs in a hidden session, so the
     "open app" action could never show a window on your screen. A logon task runs as you,
@@ -75,21 +77,25 @@ if ($Problems) {
 
 $Action = New-ScheduledTaskAction -Execute $Pythonw `
     -Argument "-m agents.windows --log-file `"$LogFile`"" -WorkingDirectory $RepoRoot
-$Trigger = New-ScheduledTaskTrigger -AtLogOn -User $User
+# The second trigger brings it back after a crash. Task Scheduler's own "restart if the task fails" does
+# not: it only helps when the program could not be started. IgnoreNew keeps it to one at a time.
+$Triggers = @(
+    (New-ScheduledTaskTrigger -AtLogOn -User $User),
+    (New-ScheduledTaskTrigger -Once -At (Get-Date) -RepetitionInterval (New-TimeSpan -Minutes 1))
+)
 $Settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries `
-    -StartWhenAvailable -MultipleInstances IgnoreNew -ExecutionTimeLimit ([TimeSpan]::Zero) `
-    -RestartCount 999 -RestartInterval (New-TimeSpan -Minutes 1)
+    -StartWhenAvailable -MultipleInstances IgnoreNew -ExecutionTimeLimit ([TimeSpan]::Zero)
 $Principal = New-ScheduledTaskPrincipal -UserId $User -LogonType Interactive -RunLevel Limited
 
 if ($DryRun) {
     Write-Host "Setup looks fine. Would register '$TaskName' for $User :"
     Write-Host "  run:  $Pythonw -m agents.windows --log-file `"$LogFile`""
     Write-Host "  in:   $RepoRoot"
-    Write-Host "  when: at logon; restart after 1 minute if it stops; also on battery"
+    Write-Host "  when: at logon; started again within a minute if it stops; also on battery"
     exit 0
 }
 
-Register-ScheduledTask -TaskName $TaskName -Action $Action -Trigger $Trigger `
+Register-ScheduledTask -TaskName $TaskName -Action $Action -Trigger $Triggers `
     -Settings $Settings -Principal $Principal -Force `
     -Description "Nexus laptop agent: reports status to the hub and answers its commands." | Out-Null
 Start-ScheduledTask -TaskName $TaskName

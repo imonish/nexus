@@ -116,7 +116,7 @@ Once step 3 works, let Windows start the agent every time you sign in, with no w
 - It is a Task Scheduler task that runs **as you, at logon**. Not a Windows service: a
   service runs in a hidden session, so "open app" could never show a window on your screen.
   It needs no administrator rights.
-- If the agent stops, Windows starts it again after 1 minute. It keeps running on battery.
+- Windows looks once a minute whether the agent still runs, and starts it again if not. It keeps running on battery.
 - Its log is `logs\agent.log` (rolls over at 1 MB, keeps 3 old files).
 - Check it: `Get-ScheduledTask "Nexus Agent"`. Remove it: `.\scripts\install_agent_task.ps1 -Uninstall`.
 - Stop `run_agent.ps1` first if it is running, or the laptop connects twice.

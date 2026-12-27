@@ -69,3 +69,11 @@ def test_start_without_a_window(tmp_path: Path, monkeypatch: pytest.MonkeyPatch)
     assert "a line for the log" in log.read_text("utf-8")
     assert (given["app"], given["port"], given["log_config"]) == ("hub.main:app", 8123, None)
     assert given["proxy_headers"] is False
+
+
+@pytest.mark.parametrize("name", ["install_hub_task.ps1", "install_agent_task.ps1"])
+def test_windows_brings_it_back_after_a_crash(name: str) -> None:
+    script = (REPO_ROOT / "scripts" / name).read_text("utf-8-sig")
+    assert "-RepetitionInterval (New-TimeSpan -Minutes 1)" in script
+    assert "-MultipleInstances IgnoreNew" in script  # never two at the same time
+    assert "-Trigger $Triggers" in script

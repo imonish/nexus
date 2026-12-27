@@ -358,7 +358,8 @@ loses unsaved work, so it must not happen by a mis-tap.
   `action.expired`, `action.kill_process` / `action.open_app` with `ok` or `error`, and the
   same steps pushed to apps on `/ws/live`.
 - **Start at logon (NX-405):** a Task Scheduler task running `pythonw -m agents.windows` as the
-  signed-in user, restarted after 1 minute if it stops, logging to `logs/agent.log`.
+  signed-in user, started again within a minute if it stops (Windows looks every minute; its own
+  "restart on failure" did not bring back a crashed hub), logging to `logs/agent.log`.
 
 ### Why
 
