@@ -658,7 +658,7 @@ model was never needed.
 | Ticket | Title | Status | Notes |
 |--------|-------|--------|-------|
 | NX-1201 | Routine screen: add, edit, delete with times | ✅ Done | Life tab. Saved on the hub, so the reports can use them. |
-| NX-1202 | Local notification for each routine | ✅ Built | The phone rings by itself, without the hub, with Done and Skip. **To try on the phone.** |
+| NX-1202 | Local notification for each routine | ✅ Done | The phone rings by itself, without the hub, with Done and Skip. Tried on the phone on launch day. |
 | NX-1203 | Yes/no check-ins saved to the hub | ✅ Done | One answer per routine and day; it can be changed. |
 | NX-1204 | Geofence: log leaving home and reaching college | ✅ Built | Off until you turn it on in Life. The places stay on the phone. **To try on the phone.** |
 
@@ -758,12 +758,21 @@ Also done, without a ticket:
 - **Bug found on the phone:** the first build with the scanner crashed at the start (`Cannot find native module 'ExpoCamera'`). The
   script that copies the app to the build folder skipped every folder called `android`, also the one inside the new package. All
   tests had passed: only opening it on the real phone showed it.
+- **Bug found on the phone: reminders rang late.** A reminder for 18:40 rang at 18:41:40, and Android was allowed to delay the
+  others by up to an hour, to save battery. Reminders are set as alarm-clock alarms now (`delivery: 'alarmClock'`), which Android does
+  not move: the next one, for 18:50, rang at 18:50:01. The price is a small alarm icon in the phone's top bar.
+- **Bug found on the phone: the keyboard hid "Save note" and "Add routine".** Android 15 and later draw the keyboard over the app, so the sheet
+  has to make room itself. It gets shorter now, stays above the keyboard and below the clock, and its content scrolls.
 
 ### Verified
 
-- `pytest`: 463 passed. App: 102 jest tests. `ruff`, `tsc` and ESLint are clean.
+- `pytest`: 463 passed. App: 104 jest tests. `ruff`, `tsc` and ESLint are clean.
 - The QR picture is read back by OpenCV before it is shown, and again from a picture of the page.
 - **On the phone (OnePlus 11R):** the app opens without a crash, the lion draws well, and the scanner's camera opens by itself. The
   phone is paired and Home shows the real laptop, live: it reaches the hub over Tailscale and swapped a one-time code for its own token (`device.repaired` in the log).
   That code came over the cable, through the app's Connect screen.
-- **Not yet tried on the phone:** reading a QR code from the screen with the real camera, and everything that waits since Days 12 to 15.
+- **Also on the phone, with the real hub:** a question about the laptop answered in about 2 seconds; "Open the calculator" opened it, and
+  "close the calculator" asked first; Listen read an answer aloud; a note was saved, found again by its meaning and deleted; a reminder rang and
+  its Done button reached the hub (NX-1202); "Remind me to drink water every day at 8 PM" made the routine and the phone's alarms; Weekly report, laptop screen and activity opened without an error.
+- **Not yet tried on the phone:** a spoken question, a photo of a meal or a receipt, the home and college log (NX-1204), and reading a QR
+  code from the screen. They need the owner: to allow the microphone and the location, to speak, and to hold the phone.

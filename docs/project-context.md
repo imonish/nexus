@@ -612,7 +612,7 @@ Everything is merged to `main`, tag `v1.0.0`, only on the Legion.
 Branch `feat/lion-ui`. The owner gave a 3D lion (`lion.sog.zip`) and a preview app to use as the look: it is behind the whole app,
 with three home screens to choose from (ADR-025). Phones pair by scanning a QR code inside the app (`Pair a phone.cmd`, `hub/joining.py`,
 ADR-026). The hub no longer asks huggingface.co at the start. Resume lines, a LinkedIn post and a college slide are in `docs/launch/`,
-the retrospective in `docs/retrospective.md`. Tests: 463 hub, 102 app.
+the retrospective in `docs/retrospective.md`. Tests: 463 hub, 104 app.
 
 ## 12. Where things stand now (2026-12-27)
 
@@ -672,7 +672,7 @@ the retrospective in `docs/retrospective.md`. Tests: 463 hub, 102 app.
 If Windows ever shows a "blocked some features of Python" pop-up, its Cancel button makes Block
 rules that beat the Allow rule: list the Python rules, read them, remove only the pop-up ones.
 
-**Next: install app 1.0.0 on the phone and try Days 12 to 15 (checklist in `mobile/README.md`).** Ideas for later:
+**Next: on the phone, try a spoken question, a photo, the home and college log, and the QR scan (checklist in `mobile/README.md`).** The rest was tried on 2026-12-27. Ideas for later:
 correcting the foods of a meal by hand; one-time reminders; token expiry or
 last-used checks; biometrics for the app; sending the process list less often; Alembic migrations when a table must
 change; the assistant remembering the question before; trying the Docker files.
