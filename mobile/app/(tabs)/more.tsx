@@ -23,6 +23,7 @@ import { ActivityRow } from '@/components/ActivityRow';
 import { AppearancePicker } from '@/components/AppearancePicker';
 import { HomeLookPicker } from '@/components/HomeLookPicker';
 import { ConnectionPill } from '@/components/ConnectionPill';
+import { LeaveSheet } from '@/components/pairing/LeaveSheet';
 import { ChangePinSheet } from '@/components/settings/ChangePinSheet';
 import { ListRow, RowDivider } from '@/components/ListRow';
 import { QueryView } from '@/components/QueryView';
@@ -43,12 +44,10 @@ import { useAutoSpeak } from '@/lib/assistant/speech';
 import { toUserMessage } from '@/lib/api/errors';
 import { getMockHub } from '@/lib/api/mock';
 import { timeAgo } from '@/lib/format';
-import { errorHaptic } from '@/lib/haptics';
 import { useAuditLog } from '@/lib/hooks/queries';
 import { useApi } from '@/lib/hooks/useApi';
 import { useNow } from '@/lib/hooks/useNow';
 import { remindersSupported, useReminders } from '@/lib/reminders/reminders';
-import { usePlaces } from '@/lib/places/geofence';
 import { selectApiMode, useSession } from '@/lib/store/session';
 
 /** The lion's licence (CC BY) asks for these names to be shown. */
@@ -63,7 +62,6 @@ export default function MoreScreen() {
   const now = useNow();
   const hubUrl = useSession((state) => state.hubUrl);
   const demoMode = useSession((state) => state.demoMode);
-  const reset = useSession((state) => state.reset);
   const isMock = useSession(selectApiMode) === 'mock';
   const recent = useAuditLog(5);
   const [aboutOpen, setAboutOpen] = useState(false);
@@ -97,20 +95,6 @@ export default function MoreScreen() {
         message: `Hub is reachable · ${ms} ms${isMock ? ' (demo)' : ''}`,
       }),
     onError: (error) => toast.show({ tone: 'error', message: toUserMessage(error) }),
-  });
-
-  // Clearing the session flips the gate in the root layout, which swaps the
-  // tabs for the pairing screen. Nothing to navigate by hand.
-  const unpair = useMutation({
-    mutationFn: async () => {
-      // Without a hub there is nobody to log for, so Android must stop watching home and college.
-      await usePlaces.getState().turnOff();
-      await reset();
-    },
-    onError: () => {
-      errorHaptic();
-      toast.show({ tone: 'error', message: "Couldn't reset this phone. Try again." });
-    },
   });
 
   const sharing = useLocationSharing();
@@ -347,35 +331,7 @@ export default function MoreScreen() {
         />
       </GlassCard>
 
-      <BottomSheet
-        visible={unpairOpen}
-        onClose={() => setUnpairOpen(false)}
-        dismissible={!unpair.isPending}
-        title={`${leaveLabel}?`}>
-        <View style={styles.sheetBody}>
-          <AppText variant="callout" tone="secondary">
-            {demoMode
-              ? 'The sample data and your PIN are removed from this phone.'
-              : 'This phone forgets the hub address, its access key and your PIN. You can pair it again any time with a new code from the hub.'}
-          </AppText>
-          <View style={styles.buttons}>
-            <GlassButton
-              label="Cancel"
-              onPress={() => setUnpairOpen(false)}
-              disabled={unpair.isPending}
-              style={styles.button}
-            />
-            <GlassButton
-              label={demoMode ? 'Leave' : 'Unpair'}
-              variant="danger"
-              loading={unpair.isPending}
-              onPress={() => unpair.mutate()}
-              style={styles.button}
-            />
-          </View>
-        </View>
-      </BottomSheet>
-
+      <LeaveSheet visible={unpairOpen} onClose={() => setUnpairOpen(false)} />
       <ChangePinSheet visible={changePinOpen} onClose={() => setChangePinOpen(false)} />
 
       <BottomSheet visible={aboutOpen} onClose={() => setAboutOpen(false)} title="About Nexus">
@@ -420,13 +376,6 @@ const styles = StyleSheet.create({
   },
   sheetBody: {
     gap: spacing.xl,
-  },
-  buttons: {
-    flexDirection: 'row',
-    gap: spacing.md,
-  },
-  button: {
-    flex: 1,
   },
   infoTable: {
     borderRadius: 18,

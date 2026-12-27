@@ -29,7 +29,7 @@ It was designed on demo data; under it sit our tested hub parts (ADR-010):
 
 **Pairing.** Double-click `Pair a phone.cmd` on the laptop and scan the QR code inside the app (`expo-camera`). The app
 swaps the one-time code for its own token (`POST /join`), and keeps that only in secure storage (Android Keystore),
-never in React state. You do it once; the code can also be typed (ADR-026). "Use demo mode" runs everything on
+never in React state. You do it once; the code can also be typed (ADR-026). "Look around without a laptop" (demo mode) runs everything on
 sample data with no hub.
 
 **PIN.** Only closing an app needs it. After 5 wrong tries the app locks for 30 s, then twice as long each

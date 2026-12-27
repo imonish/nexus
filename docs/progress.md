@@ -749,14 +749,21 @@ Also done, without a ticket:
   It loads only local files now.
 - **Bug found while recording:** if the sound of an answer did not load, its button said "Stop" forever. The phone's own voice
   reads the answer then.
+- **Demo mode looked real:** the owner was in it without knowing, because Home said "Live" over sample data and the way out was far
+  down in More. Home now says "Sample data · Connect", and a tap leads to the scanner.
+- **The phone got 41 °C warm:** the lion never stopped drawing while the screen was on. Untouched, it now draws half as often after
+  7 s, a third after 20 s, and holds still after a minute. A touch or news from the hub wakes it. Counted in a browser: 144, 72, 48,
+  then 0 drawings per second. On the phone: 20, then 0. The phone was still 43 °C (on the charger) two minutes
+  later, so whether it stays cooler is not measured yet.
 - **Bug found on the phone:** the first build with the scanner crashed at the start (`Cannot find native module 'ExpoCamera'`). The
   script that copies the app to the build folder skipped every folder called `android`, also the one inside the new package. All
   tests had passed: only opening it on the real phone showed it.
 
 ### Verified
 
-- `pytest`: 463 passed. App: 100 jest tests. `ruff`, `tsc` and ESLint are clean.
+- `pytest`: 463 passed. App: 102 jest tests. `ruff`, `tsc` and ESLint are clean.
 - The QR picture is read back by OpenCV before it is shown, and again from a picture of the page.
-- **On the phone (OnePlus 11R):** the build with the scanner is installed and opens without a crash. An earlier build of the same day
-  drew about 60 frames per second.
-- **Not yet tried on the phone:** scanning with the real camera, the lion up close, and everything that waits since Days 12 to 15.
+- **On the phone (OnePlus 11R):** the app opens without a crash, the lion draws well, and the scanner's camera opens by itself. The
+  phone is paired and Home shows the real laptop, live: it reaches the hub over Tailscale and swapped a one-time code for its own token (`device.repaired` in the log).
+  That code came over the cable, through the app's Connect screen.
+- **Not yet tried on the phone:** reading a QR code from the screen with the real camera, and everything that waits since Days 12 to 15.

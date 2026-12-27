@@ -23,7 +23,7 @@ phone, talk to a local LLM by voice, and track daily life, with all AI running o
 | Receipts: fields read correctly | **77 of 80**, on receipts I made myself |
 | Meal photos: foods found | **64%**, calories 27% off on average: a hint, not a measurement |
 | GPU memory | **2.2 GB** all day, at most 5.4 of 6 GB in the nightly batch |
-| Automated tests | **463** for the hub and agent, **100** for the app |
+| Automated tests | **463** for the hub and agent, **102** for the app |
 
 ## What it does
 

@@ -158,10 +158,15 @@
     if (['view', 'live', 'talking', 'scene', 'hour'].some(changed)) {
       light(jump ? 60 : changed('talking') ? 4 : changed('hour') ? 7 : 0);
     }
-    if (changed('running') && !jump) run();
+    if (jump) return;
+    if (changed('running')) run();
+    else if (['view', 'live', 'talking', 'scene', 'shape', 'still'].some(changed)) wakeUp();
+    else if (resting) wakeUp(3); // the sun moved a little: long enough to draw that
   }
 
   function run() {
+    restTimers.forEach(clearTimeout);
+    resting = false;
     if (state.running) {
       wakeUp();
       stage.start();
@@ -184,14 +189,27 @@
   let press = null;
   let sun = null;
   let idleTimer = 0;
-  let ecoTimer = 0;
-  // Nobody is touching the screen: draw half as often, to save battery.
-  function wakeUp() {
-    if (S) S.eco = false;
-    clearTimeout(ecoTimer);
-    ecoTimer = setTimeout(() => {
-      if (S) S.eco = !state.talking;
-    }, 7000);
+  let restTimers = [];
+  let resting = false;
+  /*
+   * Nobody is touching the screen: draw less and less, then hold still. A phone that lies on the
+   * table with Home open got 41 °C warm before this. A touch, or news from the app, wakes it.
+   */
+  function wakeUp(forSeconds = 60) {
+    if (!S || !state.running) return;
+    S.eco = 0;
+    if (resting) stage.start();
+    resting = false;
+    restTimers.forEach(clearTimeout);
+    const later = (seconds, act) => setTimeout(() => state.talking || act(), seconds * 1000);
+    restTimers = [
+      later(7, () => (S.eco = 2)),
+      later(20, () => (S.eco = 3)),
+      later(forSeconds, () => {
+        resting = true;
+        stage.stop();
+      }),
+    ];
   }
   const H0 = 5.4; // the sun can be dragged from dawn
   const H1 = 20; // until night
@@ -280,7 +298,10 @@
     apply({ ...state, shape: null, talking: false }, true);
     await stage.settle();
     S.wake = state.still ? 1 : 0;
-    addEventListener('resize', () => frame(true));
+    addEventListener('resize', () => {
+      frame(true);
+      wakeUp();
+    });
     run();
     post({ type: 'ready' });
   }

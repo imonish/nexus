@@ -86,9 +86,11 @@ export function PinSetupStep() {
       <View style={styles.body}>
         <GlassPill
           label={
-            demoMode ? 'Demo mode' : `Paired · ${hubUrl?.replace(/^https?:\/\//, '') ?? 'hub'}`
+            demoMode
+              ? 'Sample data · not connected'
+              : `Paired · ${hubUrl?.replace(/^https?:\/\//, '') ?? 'hub'}`
           }
-          tone={demoMode ? 'accent' : 'success'}
+          tone={demoMode ? 'warning' : 'success'}
           size="sm"
         />
         <AppText
@@ -113,7 +115,7 @@ export function PinSetupStep() {
           scaleTo={0.97}
           style={styles.link}>
           <AppText variant="subhead" tone="accent">
-            {demoMode ? 'Leave demo mode' : 'Use a different hub'}
+            {demoMode ? 'Connect your laptop instead' : 'Use a different hub'}
           </AppText>
         </PressableScale>
       </View>

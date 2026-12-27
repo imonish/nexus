@@ -15,6 +15,7 @@ import { PointsOfLight } from '@/components/home/PointsOfLight';
 import { QuickScenes } from '@/components/home/QuickScenes';
 import { TalkOverlay } from '@/components/home/TalkOverlay';
 import { LionBackdrop } from '@/components/lion/LionBackdrop';
+import { LeaveSheet } from '@/components/pairing/LeaveSheet';
 import { dayInk, nightInk } from '@/constants/ink';
 import { TAB_BAR_HEIGHT, tabBarBottomOffset } from '@/constants/layout';
 import { toUserMessage } from '@/lib/api/errors';
@@ -43,6 +44,11 @@ export default function HomeScreen() {
   const live = useSteadyLive();
   const ownId = useOwnDeviceId();
   const isDemo = useSession(selectApiMode) === 'mock';
+  const demoMode = useSession((state) => state.demoMode);
+  const setPreferDemo = useSession((state) => state.setPreferDemo);
+  const [leaveOpen, setLeaveOpen] = useState(false);
+  // A paired phone only looks at the samples: one tap brings its own hub back.
+  const leaveDemo = () => (demoMode ? setLeaveOpen(true) : setPreferDemo(false));
   const insets = useSafeAreaInsets();
   const reduceMotion = useReducedMotion();
   const visible = useAppInForeground();
@@ -180,10 +186,16 @@ export default function HomeScreen() {
               {content}
             </PointsOfLight>
           ) : null}
-          <HomeHeader top={top} live={live} demo={isDemo} onRefresh={refresh} />
+          <HomeHeader
+            top={top}
+            live={live}
+            onLeaveDemo={isDemo ? leaveDemo : null}
+            onRefresh={refresh}
+          />
         </Animated.View>
 
         <TalkOverlay middle={middle} bottom={bottomSpace + 6} />
+        <LeaveSheet visible={leaveOpen} onClose={() => setLeaveOpen(false)} />
       </View>
     </InkProvider>
   );

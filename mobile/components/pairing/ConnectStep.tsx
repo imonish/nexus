@@ -111,7 +111,7 @@ export function ConnectStep() {
 
       <View style={styles.actions}>
         <GlassButton
-          label="Use demo mode"
+          label="Look around without a laptop"
           icon={Sparkles}
           fullWidth
           loading={demo.isPending}
@@ -120,7 +120,7 @@ export function ConnectStep() {
           accessibilityHint="Explore the app with sample data. No hub needed."
         />
         <AppText variant="footnote" tone="tertiary" align="center">
-          Try everything with sample data. No laptop needed.
+          This shows sample data. It does not connect your laptop.
         </AppText>
       </View>
     </OnboardingScreen>

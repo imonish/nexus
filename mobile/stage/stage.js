@@ -409,7 +409,7 @@ async function create(canvas, { image, meta, onReady } = {}) {
     cam: { yaw: 0, pitch: 0, dist: 5.2, w: 1.06, h: 1.7, x: 0, y: -.02 }, camTo: null,
     rig: { ...BASE }, rigTo: { ...BASE }, rigK: 2.2,
     wake: 0, wakeTo: 1, dis: 0, disTo: 0, level: 0, levelTo: 0, blink: 0, fade: 1, part: .55,
-    look: [0, 0], lookTo: [0, 0], head: [0, 0], gaze: [0, 0], ring: { x: 0, y: .12, r: .30 }, morph: 0, morphTo: 0, points: 0, pointsTo: 0, touch: [0, 0], push: 0, pushTo: 0, headBias: [0, 0], biasTo: [0, 0], calm: 0, calmTo: 0, onStep: null, eco: false,
+    look: [0, 0], lookTo: [0, 0], head: [0, 0], gaze: [0, 0], ring: { x: 0, y: .12, r: .30 }, morph: 0, morphTo: 0, points: 0, pointsTo: 0, touch: [0, 0], push: 0, pushTo: 0, headBias: [0, 0], biasTo: [0, 0], calm: 0, calmTo: 0, onStep: null, eco: 0,
   };
   const life = { breath: 0, nextBlink: 5, blinkT: -1, nextEar: 4, ear: 0, earT: -1, nextGlance: 5, glance: [0, 0] };
 
@@ -490,9 +490,9 @@ async function create(canvas, { image, meta, onReady } = {}) {
   }
 
   /* the loop, with a guard that lowers sharpness if the phone can't keep up */
-  let raf = 0, last = 0, slow = 0, fast = 0, frames = 0, skip = false;
+  let raf = 0, last = 0, slow = 0, fast = 0, frames = 0, skip = 0;
   const loop = now => { raf = requestAnimationFrame(loop); if (S.paused || document.hidden) { last = now; return; } const ms = last ? now - last : 16; last = now;
-    step(Math.min(ms / 1000, .05)); if (S.eco && (skip = !skip)) return; // nobody is touching: half the frames, half the battery
+    step(Math.min(ms / 1000, .05)); if (S.eco && (skip = (skip + 1) % S.eco)) return; // nobody is touching: only every 2nd or 3rd frame, to save battery
     draw(); frames++; if (S.eco) return;
     if (frames > 40) { if (ms > 26) { slow++; fast = 0; } else if (ms < 18) { fast++; slow = Math.max(0, slow - 1); } if (slow > 24 && scale > .45) { scale = Math.max(.45, scale * .85); slow = 0; frames = 20; } if (fast > 600 && scale < 1) { scale = Math.min(1, scale * 1.1); fast = 0; frames = 20; } } };
   return {
