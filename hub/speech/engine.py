@@ -54,11 +54,18 @@ class SpeechEngine:
             s = self._settings
             try:
                 self._whisper = WhisperModel(
-                    s.whisper_model, device=s.whisper_device, compute_type=s.whisper_compute_type
+                    s.whisper_model,
+                    device=s.whisper_device,
+                    compute_type=s.whisper_compute_type,
+                    # Without this it asks huggingface.co for a newer model at every start.
+                    # Nexus is local-first: only scripts/download_models.py goes online.
+                    local_files_only=True,
                 )
             except Exception as exc:  # a missing or broken download
                 logger.exception("Whisper did not load")
-                raise SpeechError("The hub could not load its speech model") from exc
+                raise SpeechError(
+                    "The hub could not load its speech model (scripts/download_models.py)"
+                ) from exc
             logger.info(
                 "Whisper %s loaded in %.1f s", s.whisper_model, time.perf_counter() - started
             )

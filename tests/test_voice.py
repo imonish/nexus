@@ -1,12 +1,16 @@
 """Tests for voice (NX-801 to NX-803) with a pretend speech engine: fast, no models needed."""
 
+import sys
+from types import SimpleNamespace
+
 import httpx
 import pytest
 from fastapi.testclient import TestClient
 
 from hub.assistant import MAX_VOICE_BYTES
 from hub.brain.ollama import ModelAnswer
-from hub.speech import SpeechError, SpokenReplies, UnreadableAudio, spoken
+from hub.config import Settings
+from hub.speech import SpeechEngine, SpeechError, SpokenReplies, UnreadableAudio, spoken
 from hub.speech.replies import KEEP_COUNT, KEEP_SECONDS, MAX_SPOKEN
 from tests.helpers import OWNER, pair
 from tests.test_assistant import script
@@ -124,3 +128,17 @@ def test_what_is_read_aloud() -> None:
     assert spoken(long_answer).startswith("Your laptop is busy. Another app")
     assert len(spoken(long_answer)) <= MAX_SPOKEN
     assert len(spoken("x" * 2000)) == MAX_SPOKEN  # no sentence end to stop at
+
+
+def test_loading_whisper_never_goes_online(monkeypatch: pytest.MonkeyPatch) -> None:
+    asked: dict[str, object] = {}
+
+    def missing_model(_name: str, **options: object) -> None:
+        asked.update(options)
+        raise FileNotFoundError("not in the cache")
+
+    package = SimpleNamespace(WhisperModel=missing_model)
+    monkeypatch.setitem(sys.modules, "faster_whisper", package)
+    with pytest.raises(SpeechError, match="download_models"):
+        SpeechEngine(Settings(_env_file=None)).transcribe(b"sound")
+    assert asked["local_files_only"] is True
