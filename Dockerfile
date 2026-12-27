@@ -8,7 +8,7 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
-COPY requirements*.txt ./
+COPY requirements*.txt constraints.txt ./
 # The wake word needs a microphone, so it does not belong in a container.
 RUN grep -vE "^(openwakeword|sounddevice)" requirements-ai.txt > requirements-hub.txt \
     && pip install --no-cache-dir -r requirements-hub.txt

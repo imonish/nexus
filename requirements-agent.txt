@@ -2,6 +2,9 @@
 # On a laptop that only runs the agent, such as the Yoga, install just this:
 #   .\.venv\Scripts\python.exe -m pip install -r requirements-agent.txt
 
+# The exact versions of these packages and of everything behind them
+-c constraints.txt
+
 # Data models and config
 pydantic==2.14.4
 pydantic-settings==2.16.4

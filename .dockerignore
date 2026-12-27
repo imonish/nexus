@@ -5,4 +5,5 @@
 !scripts
 !data/nutrition_in.csv
 !requirements*.txt
+!constraints.txt
 **/__pycache__
