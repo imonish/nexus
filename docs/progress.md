@@ -783,5 +783,7 @@ Also done, without a ticket:
   instead of "battery", the answer was still right, and it was read aloud. Hearing took 4.5 s, thinking 1.1 s, speaking 1.8 s.
 - **Photos from the phone's gallery:** a sample meal was read in 7 s (all three foods right) and a sample receipt in 50 s (shop, amount, date
   and category right). Both come from our own test sets, so this shows that the way from the phone works, not a new accuracy number.
-- **Not yet tried on the phone:** the "Take photo" button, the home and college log (NX-1204), and reading a QR code from the screen. They
-  need the owner: to hold the phone and to allow the location.
+- **QR pairing with the real camera:** the phone was unpaired, the owner pointed it at the code on the laptop's screen, and it connected by
+  itself (`device.repaired` at 19:37, seconds after the code appeared).
+- **Not yet tried on the phone:** the "Take photo" button and the home and college log (NX-1204). They need the owner: to take a photo and to
+  allow the location.
