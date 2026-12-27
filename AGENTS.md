@@ -70,7 +70,7 @@ computer is.
 1. Install Tailscale on the computer and on the phone, and sign in to the same account on both.
 2. On the computer, allow the phone in: the one firewall command in
    [docs/guides/setup-tailscale.md](docs/guides/setup-tailscale.md), part 5. It needs an administrator window.
-3. Put the Nexus app on the phone: see "The phone app" in [README.md](README.md).
+3. On the phone, open <https://github.com/imonish/nexus> and download `nexus.apk` ("The phone app" in the README says how).
 4. Double-click `Pair a phone.cmd` and scan the code inside the app.
 
 **Step 7, only if they want it: start Nexus at every sign-in.** Ask first, because it adds two scheduled tasks:

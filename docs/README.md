@@ -4,7 +4,7 @@
 
 | Folder | What you find there |
 |--------|---------------------|
-| [`design/`](design) | How Nexus is built and why: [architecture](design/architecture.md), [decisions](design/decisions.md) (ADR-001 to ADR-028), [security](design/security.md) |
+| [`design/`](design) | How Nexus is built and why: [architecture](design/architecture.md), [decisions](design/decisions.md) (ADR-001 to ADR-029), [security](design/security.md) |
 | [`guides/`](guides) | How to set things up: [what computer you need](guides/computer.md), [the private network](guides/setup-tailscale.md), [the AI models](guides/models.md) |
 | [`results/`](results) | How well it works: [measurements](results/evaluation.md), [what went well and what did not](results/retrospective.md) |
 | [`launch/`](launch) | Showing it to people: [demo script](launch/demo-script.md), [LinkedIn post](launch/linkedin.md), [résumé lines](launch/resume.md), one slide |

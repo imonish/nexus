@@ -799,6 +799,8 @@ Also done, without a ticket:
   instead of 2 s. `scripts/evaluate/benchmark.py` tests any computer, [guides/computer.md](guides/computer.md) has the table.
 - **A new computer installs in one go:** a test on a fresh copy showed that pip went back through dozens of old package versions, for many
   minutes. `constraints.txt` has the exact versions now; finding them takes 17 s, on Python 3.11, 3.12 and 3.13.
+- **The app as a download (ADR-029):** signed with our own key instead of the public test key. A search inside the app found the laptop's private
+  address and the Windows user name; the release script leaves both out.
 - **Old paths fixed:** after the move, the help texts of 16 scripts and two error messages still showed the old folders.
 - **On GitHub (NX-101):** before the upload, every version of every file was searched for keys and private details. The search found nothing, but
   watching the clips did: the Sprint 1 clip showed the phone's clipboard with an old device key (replaced since). The public history is a cleaned

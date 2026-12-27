@@ -115,7 +115,7 @@ Open `.env`, put a long random text behind `PAIRING_SECRET=`, and start the hub:
 .\scripts\run_agent.ps1
 ```
 
-**3. Connect the phone.** Put the app on it ([how to build it](#-the-phone-app)), switch Tailscale on, double-click
+**3. Connect the phone.** Put the app on it ([how](#-the-phone-app)), switch Tailscale on, double-click
 **`Pair a phone.cmd`** and scan the code. Done! 🎉
 
 </details>
@@ -176,8 +176,22 @@ No window opens, and a hub that crashed is back within a minute. `-Uninstall` un
 An Android app made with React Native (Expo), tested on a real OnePlus 11R. The lion on the home screen is a live 3D model: it looks around,
 follows the light of the day, and turns into a ring of sparks when it listens.
 
-There is no app store version. You build it once with Android Studio, every step is in [mobile/README.md](mobile/README.md). Want to look first?
-It has a **demo mode** with sample data that needs no laptop:
+**⬇️ [Download the app (nexus.apk)](https://github.com/imonish/nexus/releases/latest/download/nexus.apk)**, 68 MB, for Android 7 and newer
+
+1. Open this page **on the phone** and tap the download.
+2. Open the file. Android asks if your browser may install apps: allow it, for this one time. Google Play Protect may also ask, because the
+   app is not from the Play Store.
+3. No laptop yet? Tap **Look around without a laptop**: a demo with sample data.
+
+The app talks only to your own hub. It asks for the camera (to scan the code), the microphone (to hear you) and the location (to find
+a lost phone), each one when you first need it.
+
+<details>
+<summary><b>Build it yourself</b>, or try it in a browser</summary>
+
+<br>
+
+Every step to build the app with Android Studio is in [mobile/README.md](mobile/README.md). The demo also runs in a browser:
 
 ```powershell
 cd mobile
@@ -185,7 +199,7 @@ npm install
 npx expo start --web
 ```
 
-Then choose **Look around without a laptop**.
+</details>
 
 ## 🧠 How it works
 

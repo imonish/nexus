@@ -1050,3 +1050,25 @@ one big model fits on the GPU.
 ### What it costs
 
 The packages need Python 3.11 to 3.13, and the setup is for Windows only, like the laptop agent.
+
+## ADR-029: The app as a download, with our own signing key
+
+**Date:** 2026-12-27
+**Status:** Accepted
+
+### Decision
+
+- The finished app is a file on the project's GitHub page (Releases). Building it needs Android Studio and a lot of time; nobody does that just to look.
+- It is signed with our own key. Until now it used the test key that comes with every React Native project. That key is public, so anybody
+  could have made a fake update that Android accepts, with access to the pairing token on the phone.
+- `mobile/scripts/release-apk.ps1` builds it. The key stays in the owner's user folder, never in git.
+
+### What we found inside our own app
+
+Before the upload, the APK was searched like the code before. No key and no token, but two private details: the
+laptop's Tailscale address, which React Native writes into every build, and the Windows user name, in the paths that C++ keeps for error
+messages. Two build settings take them out.
+
+### What it costs
+
+A phone with the older app has to install it anew and pair again, once, because the key changed. If the key gets lost, no update is possible.
