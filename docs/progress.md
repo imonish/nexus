@@ -779,5 +779,9 @@ Also done, without a ticket:
 - **Also on the phone, with the real hub:** a question about the laptop answered in about 2 seconds; "Open the calculator" opened it, and
   "close the calculator" asked first; Listen read an answer aloud; a note was saved, found again by its meaning and deleted; a reminder rang and
   its Done button reached the hub (NX-1202); "Remind me to drink water every day at 8 PM" made the routine and the phone's alarms; Weekly report, laptop screen and activity opened without an error.
-- **Not yet tried on the phone:** a spoken question, a photo of a meal or a receipt, the home and college log (NX-1204), and reading a QR
-  code from the screen. They need the owner: to allow the microphone and the location, to speak, and to hold the phone.
+- **Voice on the phone:** the laptop's speaker asked "How is my laptop battery?" while the mic button was held. Whisper heard "better"
+  instead of "battery", the answer was still right, and it was read aloud. Hearing took 4.5 s, thinking 1.1 s, speaking 1.8 s.
+- **Photos from the phone's gallery:** a sample meal was read in 7 s (all three foods right) and a sample receipt in 50 s (shop, amount, date
+  and category right). Both come from our own test sets, so this shows that the way from the phone works, not a new accuracy number.
+- **Not yet tried on the phone:** the "Take photo" button, the home and college log (NX-1204), and reading a QR code from the screen. They
+  need the owner: to hold the phone and to allow the location.
