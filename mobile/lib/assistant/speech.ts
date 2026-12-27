@@ -1,8 +1,9 @@
 import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from 'expo-audio';
 import * as Speech from 'expo-speech';
+import { Platform } from 'react-native';
 import { create } from 'zustand';
 
-import { hubFile } from '@/lib/hub/files';
+import { hubFile, type HubFile } from '@/lib/hub/files';
 import { readPreference, writePreference } from '@/lib/preferences';
 
 const AUTO_SPEAK_KEY = 'nexus.speakReplies';
@@ -48,9 +49,17 @@ export async function speakMessage(message: {
   if (message.audioUrl) {
     try {
       // The hub gives a spoken answer only to the device that asked for it.
-      player = createAudioPlayer(await hubFile(message.audioUrl));
+      const source = await playable(await hubFile(message.audioUrl));
+      if (useSpeaking.getState().id !== message.id) return; // stopped while it loaded
+      player = createAudioPlayer(source);
       playerSubscription = player.addListener('playbackStatusUpdate', (status) => {
         if (status.didJustFinish) stopSpeaking();
+        else if (status.error) {
+          // The file is gone or the hub is away: without this, it would say "Stop" forever.
+          stopSpeaking();
+          useSpeaking.setState({ id: message.id });
+          speakWithPhone(message.text);
+        }
       });
       player.play();
       return;
@@ -59,9 +68,18 @@ export async function speakMessage(message: {
     }
   }
 
-  Speech.speak(message.text, {
-    onDone: () => useSpeaking.setState({ id: null }),
-    onStopped: () => useSpeaking.setState({ id: null }),
-    onError: () => useSpeaking.setState({ id: null }),
-  });
+  speakWithPhone(message.text);
+}
+
+function speakWithPhone(text: string): void {
+  const done = () => useSpeaking.setState({ id: null });
+  Speech.speak(text, { onDone: done, onStopped: done, onError: done });
+}
+
+/** A browser can't send the token when it plays a sound, so there the file is fetched first. */
+async function playable(file: HubFile): Promise<HubFile> {
+  if (Platform.OS !== 'web' || !file.headers) return file;
+  const answer = await fetch(file.uri, { headers: file.headers });
+  if (!answer.ok) throw new Error(`HTTP ${answer.status}`);
+  return { uri: URL.createObjectURL(await answer.blob()) };
 }
