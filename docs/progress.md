@@ -304,7 +304,7 @@ Sprint 1 · Device hub · budget 6 h
 | NX-502 | Task manager screen with close-app button | ✅ Done | Sort by CPU / memory / name, search by name or PID, Refresh, Close, and Open buttons for the laptop's `AGENT_APPS`. |
 | NX-503 | Connect over Tailscale on mobile data | ✅ Done | Tested on the OnePlus 11 with Expo Go: the hub saw the phone's requests from its Tailscale address (100.x) and it opened Calculator and Notepad on the Legion. Checklist: [mobile/README.md](../mobile/README.md#on-the-phone-owner-checklist-nx-503). |
 | NX-504 | App PIN lock before any control action | ✅ Done | Salted SHA-256, 5 wrong tries = 30 s lock; the PIN sheet is the hub's confirm step for Close. ADR-008. |
-| NX-505 | Sprint 1 review: record a 30-second demo clip | ✅ Done | [docs/demo/sprint1.mp4](demo/sprint1.mp4) (8.9 MB): the phone app opening Notepad on the Legion. |
+| NX-505 | Sprint 1 review: record a 30-second demo clip | ✅ Done | The phone app opening Notepad on the Legion. The clip is not in git: it shows the phone's clipboard with an old device key. |
 
 Hub change: an optional `CORS_ORIGINS` setting (empty by default) so the app can be tried in
 a browser on the Legion.

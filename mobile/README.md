@@ -122,7 +122,7 @@ build from a short folder (a copy in `C:\nx\mobile`), and use CMake 3.31.6, whos
 can use long paths (Windows' `LongPathsEnabled` is already on). CMake 3.22.1's Ninja cannot.
 
 ```powershell
-robocopy "C:\Users\imoni\OneDrive\Documents\New folder\mobile" C:\nx\mobile /MIR /XD android .cxx .expo /XF .env
+robocopy "C:\path\to\nexus\mobile" C:\nx\mobile /MIR /XD android .cxx .expo /XF .env
 ```
 
 ```powershell
@@ -243,8 +243,8 @@ Record the phone screen (Android: quick settings → _Screen record_) while you:
 2. open the Legion's task manager, sort by memory, search `notepad`;
 3. tap **Close**, type the PIN, show "Closed notepad.exe" and Notepad gone on the laptop.
 
-Save it as `docs/demo/sprint1.mp4` only if it is under ~10 MB; otherwise keep it out of git
-and link to it (for example in a GitHub release) from `docs/progress.md`.
+`docs/demo/sprint1.mp4` is ignored by git. A screen recording can show the clipboard, a PIN or an
+address, so watch it frame by frame before you share it.
 
 ## NX-1004: the Sprint 2 demo clip
 

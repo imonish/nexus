@@ -220,7 +220,7 @@ Planned as 15 days in three sprints. What went well and what did not: [docs/retr
 | 2 | 6–10 | **Brain and voice** | Android agent, MCP + brain, voice pipeline, scenes and security pass, evaluation | Done |
 | 3 | 11–15 | **Life tracker** | Basket and notes RAG, routines and check-ins, vision + OCR + nightly batch, reports and evaluation, launch | Done |
 
-Older clips: [Sprint 1](docs/demo/sprint1.mp4) on the phone, [Sprint 2](docs/demo/sprint2.mp4) in the browser version. What to
+Older clip: [Sprint 2](docs/demo/sprint2.mp4) in the browser version. What to
 show live in three minutes: [docs/demo-script.md](docs/demo-script.md).
 
 **What I would do next:** correct the foods of a meal by hand, tokens that expire,

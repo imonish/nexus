@@ -33,6 +33,9 @@ dist/
 *.pth
 *.onnx
 
+# --- Private recordings (this one shows the phone's clipboard) ---
+docs/demo/sprint1.mp4
+
 # --- Runtime data ---
 data/chroma/
 data/photos/

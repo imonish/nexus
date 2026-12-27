@@ -411,7 +411,7 @@ protected list.
 | NX-502 Task manager screen with close-app button (1.5 h, P0) | ✅ `mobile/src/ProcessesScreen.tsx` |
 | NX-503 Connect over Tailscale on mobile data (1 h, P0) | ✅ tested on the OnePlus 11 through Tailscale; it opened Calculator and Notepad on the Legion |
 | NX-504 App PIN lock before any control action (1 h, P1) | ✅ `mobile/src/pin.ts`, `ConfirmSheet.tsx` (ADR-008) |
-| NX-505 Sprint 1 review: record a 30-second demo clip (0.5 h, P1) | ✅ `docs/demo/sprint1.mp4` |
+| NX-505 Sprint 1 review: record a 30-second demo clip (0.5 h, P1) | ✅ Recorded; only on the Legion, not in git (it shows an old device key) |
 
 **The app (`mobile/`, Expo SDK 58.1, React Native 0.88, React 19.3, TypeScript 6.0):** all in
 the one project folder. Screens: Connect (hub address, device id, token; tested with
@@ -820,7 +820,7 @@ expo-doctor (20/20) are clean; ADR-005 to ADR-008 written; no secret in git or i
 3. `phone-app` paired by the owner himself, so only he saw the token.
 4. App loaded in Expo Go from `exp://<legion>:8081`; hub address `http://<legion>:8000`.
 5. From the phone: Calculator and Notepad opened on the Legion; the hub log shows the requests
-   coming from the phone's Tailscale address. Clip saved as `docs/demo/sprint1.mp4`.
+   coming from the phone's Tailscale address. The clip stays on the Legion, not in git.
 
 **Problems hit and how they were fixed (good interview stories)**
 - *Flaky test (Day 4):* the hub's last audit line when an agent disconnects was sometimes lost,
