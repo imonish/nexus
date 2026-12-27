@@ -91,9 +91,8 @@ export function BottomSheet({
       statusBarTranslucent
       navigationBarTranslucent
       onRequestClose={requestClose}>
-      <KeyboardAvoidingView
-        style={styles.root}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      {/* Android draws the keyboard over the app too, so both systems need the padding. */}
+      <KeyboardAvoidingView style={styles.root} behavior="padding">
         <Animated.View style={[styles.backdrop, backdropStyle]}>
           <Pressable
             style={StyleSheet.absoluteFill}
@@ -106,7 +105,11 @@ export function BottomSheet({
           accessibilityViewIsModal
           style={[
             styles.sheetWrap,
-            { paddingBottom: Math.max(insets.bottom, spacing.md) + spacing.xs },
+            {
+              // Never under the clock and the camera, also when the keyboard pushes it up.
+              marginTop: insets.top + spacing.sm,
+              paddingBottom: Math.max(insets.bottom, spacing.md) + spacing.xs,
+            },
             sheetStyle,
           ]}>
           <GlassSurface
@@ -157,6 +160,8 @@ const styles = StyleSheet.create({
     backgroundColor: colors.scrim,
   },
   sheetWrap: {
+    // Gives way to the keyboard: a tall sheet gets shorter and its content scrolls.
+    flexShrink: 1,
     paddingHorizontal: spacing.sm,
     width: '100%',
     maxWidth: 560,
@@ -166,6 +171,7 @@ const styles = StyleSheet.create({
     flexGrow: 0,
   },
   sheet: {
+    flexShrink: 1,
     paddingHorizontal: spacing.xl,
     paddingBottom: spacing.xl,
   },

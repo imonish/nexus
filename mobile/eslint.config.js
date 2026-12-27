@@ -14,6 +14,11 @@ module.exports = defineConfig([
     },
   },
   {
+    // Helper scripts run in Node, not in the app.
+    files: ['scripts/*.js'],
+    languageOptions: { globals: { __dirname: 'readonly' } },
+  },
+  {
     ignores: ['dist/*', '.expo/*', 'node_modules/*', 'expo-env.d.ts', 'stage/*'],
   },
 ]);

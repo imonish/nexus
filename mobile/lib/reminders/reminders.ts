@@ -89,6 +89,8 @@ export async function syncReminders(routines: Routine[], enabled: boolean): Prom
           weekday: day + 1, // The API counts 1 = Sunday; routines use 0 = Sunday.
           hour,
           minute,
+          // Some phones (OnePlus) ring other alarms up to an hour late, to save battery.
+          delivery: 'alarmClock',
         },
       });
     }

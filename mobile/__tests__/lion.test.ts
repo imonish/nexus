@@ -6,6 +6,8 @@ import { parseStageMessage, stateScript, type StageState } from '@/lib/lion/mess
 import { beginLionStart, endLionStart, useLion } from '@/lib/lion/store';
 import { awakeSummary, clockText, sortDevices } from '@/lib/lion/summary';
 
+// A plain Node script, so it is loaded the Node way.
+// eslint-disable-next-line @typescript-eslint/no-require-imports
 const { buildStage, TARGET } = require('../scripts/build-stage') as {
   buildStage: () => string;
   TARGET: string;
